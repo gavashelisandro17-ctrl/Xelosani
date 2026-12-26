@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+<meta charset="utf-8">
+<title>მწვანე ხეობა</title>
+<meta name="claude:search" content="A 3D fantasy action RPG in Georgian, played in the browser on a phone or computer. The player walks a valley with moving grass, water and evening light with a joystick, fights slimes, wolves and a golem boss, gains levels and finishes three quests. Dark green panels. Also: 3D RPG game, MMO prototype, Green Valley.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Georgian:wght@500;700&family=Noto+Serif+Georgian:wght@800&display=swap">
+<style>
+:root{color-scheme:dark;--panel:#14302bd9;--ink:#fff6df;--soft:#c9d6c4;--gold:#ffcf5c;--red:#e2473f;--blue:#4c8fe8;--green:#7be07f;
+  --t:max(12px,env(safe-area-inset-top,0px));--b:max(16px,env(safe-area-inset-bottom,0px));--l:max(12px,env(safe-area-inset-left,0px));--r:max(12px,env(safe-area-inset-right,0px))}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;background:#24463d;color:var(--ink);font:500 15px/1.35 "Noto Sans Georgian",system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
+canvas#view{position:fixed;inset:0;width:100%;height:100%;display:block}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:none}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+svg{display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+[hidden]{display:none!important}
+
+#hud{position:fixed;inset:0;pointer-events:none;text-shadow:0 1px 2px #0009}
+#hud button{pointer-events:auto}
+#me{position:absolute;top:var(--t);left:var(--l);width:min(52vw,230px);padding:8px 10px 10px;background:var(--panel);border-radius:12px}
+#me b{display:flex;justify-content:space-between;margin-bottom:5px}
+.bar{position:relative;height:18px;margin-top:4px;background:#0008;border-radius:5px;overflow:hidden}
+.bar i{position:absolute;inset:0;transform-origin:0 0;background:var(--c)}
+.bar span{position:absolute;inset:0;text-align:center;font-size:13px;line-height:18px}
+.bar.thin{height:6px}
+#quest{position:absolute;top:calc(var(--t) + 104px);left:var(--l);width:min(52vw,230px);padding-left:2px;font-size:14px}
+#quest b{display:block;color:var(--gold)}
+#quest small{display:block;font-size:13px;color:var(--ink)}
+#map{position:absolute;top:var(--t);right:var(--r);width:104px;height:104px;border-radius:50%;border:3px solid #14302b}
+#sound{position:absolute;top:calc(var(--t) + 112px);right:var(--r);width:44px;height:44px;padding:10px;border-radius:50%;background:var(--panel)}
+#quality{position:absolute;top:calc(var(--t) + 164px);right:var(--r);width:44px;height:44px;padding:10px;border-radius:50%;background:var(--panel)}
+#foe{position:absolute;left:50%;top:calc(var(--t) + 190px);width:220px;transform:translateX(-50%);padding:6px 10px 9px;background:var(--panel);border-radius:12px;text-align:center}
+#say{position:absolute;left:16px;right:16px;top:36%;text-align:center;font:800 24px/1.2 "Noto Serif Georgian",serif;transition:opacity .3s}
+#plates .plate{position:absolute;left:0;top:0;width:160px;margin:-34px 0 0 -80px;text-align:center;font-size:13px;will-change:transform}
+#plates .bar{width:70px;height:6px;margin:2px auto 0}
+#plates .on{font-weight:700;color:var(--gold)}
+.hit{position:absolute;left:0;top:0;font-weight:700;font-size:20px}
+.hit span{display:block;transform:translate(-50%,-50%);animation:rise .9s ease-out forwards}
+.hit.crit{font-size:30px}
+@keyframes rise{to{transform:translate(-50%,-70px);opacity:0}}
+
+#stick{position:absolute;width:124px;height:124px;margin:-62px 0 0 -62px;left:calc(var(--l) + 84px);bottom:calc(var(--b) + 22px);border-radius:50%;background:#fff6df1f;border:2px solid #fff6df66}
+#stick i{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px;border-radius:50%;background:#fff6dfcc}
+#pad{position:absolute;right:var(--r);bottom:var(--b);width:204px;height:204px}
+#pad button{position:absolute;width:62px;height:62px;border-radius:50%;background:var(--panel);border:2px solid var(--c);color:var(--c);display:grid;place-items:center;overflow:hidden}
+#pad button:active,#pad .down{background:#2b5a50}
+#pad svg{width:28px;height:28px}
+#pad u{position:absolute;inset:0;background:#000a;transform-origin:0 100%;transform:scaleY(0)}
+#pad .poor{opacity:.45}
+#slash{--c:var(--ink);width:92px!important;height:92px!important;right:0;bottom:0}
+#slash svg{width:42px;height:42px}
+#firebolt{--c:#ff9a4d;right:104px;bottom:4px}
+#heal{--c:var(--green);right:88px;bottom:80px}
+#jump{--c:#a9d4ff;right:14px;bottom:106px}
+#next{--c:var(--gold);right:82px;bottom:154px;width:50px!important;height:50px!important}
+#keys{position:absolute;left:var(--l);bottom:var(--b);font-size:13px;color:var(--soft)}
+#dead{position:absolute;inset:0;background:#4a0f0f8c;display:grid;place-content:center;text-align:center}
+#dead b{font:800 34px/1.2 "Noto Serif Georgian",serif}
+
+#title{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:space-between;padding:calc(var(--t) + 28px) max(22px,var(--r)) calc(var(--b) + 14px) max(22px,var(--l));background:linear-gradient(#12302ab3,#12302a00 42%,#12302a00 58%,#12302ae6)}
+h1{margin:0;font:800 clamp(38px,11vw,68px)/1.05 "Noto Serif Georgian",serif;text-shadow:0 3px 14px #0007}
+#title p{margin:10px 0 0;max-width:30em;font-size:16px;text-shadow:0 1px 4px #000a}
+#title footer{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#play{min-height:54px;padding:0 30px;border-radius:14px;background:var(--gold);color:#23200f;font-weight:700;font-size:18px}
+#reset{min-height:54px;padding:0 18px;border-radius:14px;background:var(--panel)}
+#note{flex-basis:100%;font-size:13px;color:var(--ink)}
+@media(min-width:700px){#foe{top:var(--t);width:280px}}
+@media(max-height:460px){#quality{top:calc(var(--t) + 58px);right:calc(var(--r) + 116px)}#sound{top:var(--t);right:calc(var(--r) + 116px)}#foe{top:var(--t);width:200px}#say{top:26%;left:29%;right:29%;font-size:20px}#quest{top:calc(var(--t) + 100px)}#title p{margin-top:6px}}
+@media(hover:hover) and (pointer:fine){#stick{display:none}}
+@media(hover:none){#keys{display:none}}
+@media(prefers-reduced-motion:reduce){.hit span{animation-timing-function:steps(2)}}
+</style>
+</head>
+<body>
+<canvas id="view" aria-label="თამაშის სამყარო"></canvas>
+
+<div id="hud" hidden>
+  <div id="plates"></div>
+  <div id="me">
+    <b><span>გმირი</span><span id="level"></span></b>
+    <div class="bar" style="--c:var(--red)"><i id="hp"></i><span id="hpText"></span></div>
+    <div class="bar" style="--c:var(--blue)"><i id="mana"></i><span id="manaText"></span></div>
+    <div class="bar thin" style="--c:var(--gold)"><i id="xp"></i></div>
+  </div>
+  <div id="quest"><b id="questTitle"></b><small id="questGoal"></small><small id="questHint"></small></div>
+  <canvas id="map" width="208" height="208" aria-label="რუკა"></canvas>
+  <button id="sound" aria-label="ხმა"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path id="waves" d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/></svg></button>
+  <button id="quality" aria-label="გრაფიკის ხარისხი"><svg viewBox="0 0 24 24"><path d="M12 3l1.800 5.700L19.500 10.500l-5.700 1.800L12 18l-1.800-5.700L4.500 10.500l5.700-1.800zM19 16v4M17 18h4"/></svg></button>
+  <div id="foe" hidden><span id="foeName"></span><div class="bar" style="--c:var(--red)"><i id="foeHp"></i><span id="foeText"></span></div></div>
+  <div id="say" role="status"></div>
+  <div id="stick"><i></i></div>
+  <div id="pad">
+    <button id="slash" aria-label="დარტყმა"><svg viewBox="0 0 24 24"><path d="M20 4 9.5 14.5M20 4l-5 .8L7.5 12.300l4.200 4.200L19.200 9z"/><path d="m5.500 12.500 6 6M8 16l-4 4"/></svg><u></u></button>
+    <button id="firebolt" aria-label="ცეცხლი"><svg viewBox="0 0 24 24"><path d="M12 3c1 4 5.500 6 5.500 11a5.500 5.500 0 0 1-11 0c0-2 1-3.500 2-4.500 0 2 1 3 2 3 1.500-2 .5-6 1.500-9.500z"/></svg><u></u></button>
+    <button id="heal" aria-label="განკურნება"><svg viewBox="0 0 24 24"><path d="M12 20S4 15 4 9.500A4.300 4.300 0 0 1 12 7a4.300 4.300 0 0 1 8 2.500C20 15 12 20 12 20zM12 10v5M9.500 12.500h5"/></svg><u></u></button>
+    <button id="jump" aria-label="ახტომა"><svg viewBox="0 0 24 24"><path d="m6 13 6-6 6 6M6 19l6-6 6 6"/></svg></button>
+    <button id="next" aria-label="შემდეგი მტერი"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></svg></button>
+  </div>
+  <div id="keys">WASD სიარული · Space ახტომა · მაუსით კამერა · Tab მტერი · 1 2 3 უნარები</div>
+  <div id="dead" hidden><b>დაეცი ბრძოლაში</b><span id="deadIn"></span></div>
+</div>
+
+<div id="title">
+  <header><h1>მწვანე ხეობა</h1><p>დაიცავი სოფელი ლორწოების, მგლებისა და ქვის გოლემისგან.</p></header>
+  <footer>
+    <button id="play" disabled>იტვირთება…</button>
+    <button id="reset" hidden>თავიდან დაწყება</button>
+    <span id="note">მარცხენა ცერით იარე, მარჯვენათი ატრიალე კამერა და იბრძოლე.</span>
+  </footer>
+</div>
+
+<script src="three.min.js"></script>
+<script src="core.js"></script>
+<script src="art.js"></script>
+<script src="models.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
