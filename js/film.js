@@ -97,4 +97,12 @@
     clearTimeout(idle); idle = setTimeout(() => { led.firstChild.className = ''; }, 180);
     for (const l of cop.children) l.toggleAttribute('aria-current', l.firstChild.textContent === String(f));
   }, { passive: true });
+
+  /* ლოგო: კაბინა ადის ჩატვირთვისას, მაუსის მიტანისას და ფუტერის გამოჩენისას */
+  document.querySelectorAll('.mark').forEach(m => {
+    const play = c => { if (!m.classList.contains('go') && !m.classList.contains('trip')) m.classList.add(c); };
+    m.addEventListener('animationend', e => { if (e.animationName === 'open' && e.target.matches('.dr')) m.classList.remove('go', 'trip'); });
+    m.parentNode.addEventListener('pointerenter', () => play('trip'));
+    if (m.closest('footer')) new IntersectionObserver(es => es.forEach(e => e.isIntersecting && play('go')), { threshold: .6 }).observe(m);
+  });
 }

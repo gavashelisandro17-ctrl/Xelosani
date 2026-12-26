@@ -18,7 +18,7 @@ button{cursor:pointer;border:0;background:none;padding:0}
 [hidden]{display:none!important}
 :focus-visible{outline:3px solid var(--k);outline-offset:3px}
 /* მთავრული: სათაურები იწყობა ვიწრო, მძიმე შრიფტით, როგორც ქარხნული ფირფიტა */
-h1,h2,.lv h3,footer>b,.logo b{text-transform:uppercase;font-weight:900;font-stretch:62.5%;line-height:.98;text-wrap:balance}
+h1,h2,.lv h3{text-transform:uppercase;font-weight:900;font-stretch:62.5%;line-height:.98;text-wrap:balance}
 h2{font-size:clamp(36px,5vw,68px)}
 section{padding:clamp(48px,7vw,104px) var(--pad)}
 .head{display:grid;gap:14px;margin-bottom:clamp(24px,3vw,44px)}
@@ -150,7 +150,7 @@ textarea{resize:vertical}
 pre{font:inherit;font-size:16px;margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
 
 footer{background:var(--k);color:#fff;padding:clamp(36px,5vw,64px) var(--pad);display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:24px 56px;align-items:end}
-footer>b{font-size:clamp(48px,8vw,120px);color:var(--y);line-height:.8}
+.sign{margin:0}.sign .mark{height:clamp(64px,9vw,132px)}
 footer nav{display:flex;flex-wrap:wrap;gap:4px 24px}
 footer a{text-decoration:none;display:inline-block;padding:6px 0}footer a:hover{text-decoration:underline}
 footer :focus-visible{outline-color:#fff}
@@ -162,8 +162,24 @@ footer :focus-visible{outline-color:#fff}
 .past .top{background:#fff;color:var(--k);box-shadow:0 1px 0 var(--c2)}
 .top :focus-visible,.film :focus-visible{outline-color:currentColor}
 .logo{display:flex;align-items:center;gap:9px;text-decoration:none;margin-right:auto}
-.logo svg{width:34px;fill:var(--y)}.logo path{fill:var(--k)}
-.logo b{font-size:27px}.logo span{font-stretch:62.5%;font-size:19px;padding-top:2px}
+/* ლოგო: „i“ ლიფტის რელსია, მისი წერტილი კი კაბინა */
+.mark{display:block;height:36px;width:auto;overflow:visible;fill:none;stroke:currentColor;stroke-width:18}
+.mark .rail{stroke-width:12}
+.mark .cab *{stroke:none}
+.mark .frame{fill:currentColor}.mark .glow{fill:#fff6d6}.mark .up{fill:#17181a;opacity:0}
+.mark .dl,.mark .dr{fill:var(--y);transform-box:fill-box}
+.mark .dl{transform-origin:0 50%}.mark .dr{transform-origin:100% 50%}
+.mark.go .word,.mark.go .rail{animation:draw 1.5s cubic-bezier(.45,0,.2,1) both}
+.mark.go .cab{animation:lift 1.5s cubic-bezier(.45,0,.2,1) both}
+.mark.trip .cab{animation:trip 2.2s cubic-bezier(.5,0,.3,1)}
+.mark.go .dl,.mark.go .dr{animation:open 1.5s 1.5s ease-in-out}
+.mark.trip .dl,.mark.trip .dr{animation:open 1.5s 2.1s ease-in-out}
+@keyframes draw{from{clip-path:inset(100% -20px -4px)}to{clip-path:inset(-12px -20px -4px)}}
+@keyframes lift{from{transform:translateY(78px)}}
+.mark.go .up{animation:call 1.5s 1.5s}.mark.trip .up{animation:call 1.5s 2.1s}
+@keyframes call{15%,80%{opacity:1}}
+@keyframes trip{45%,55%{transform:translateY(78px)}}
+@keyframes open{30%,65%{transform:scaleX(.12)}}
 .top nav{display:flex;gap:24px}
 .top nav a{text-decoration:none;font-weight:600;font-size:16px;padding:10px 0}.top nav a:hover{text-decoration:underline;text-decoration-thickness:2px}
 .call{font-weight:800;text-decoration:none;white-space:nowrap}
@@ -285,7 +301,7 @@ dialog::backdrop{background:#120d0ad9}
   .four{grid-template-columns:1fr 1fr}.four img{aspect-ratio:4/3}
   .grid{grid-template-columns:1fr 1fr}
   .install{grid-template-columns:minmax(0,1fr)}.install figure{margin-top:28px}
-  footer{grid-template-columns:1fr 1fr}footer>b{grid-column:1/-1}
+  footer{grid-template-columns:1fr 1fr}.sign{grid-column:1/-1}
 }
 @media(max-width:800px){
   .act{width:auto;right:var(--pad)}
@@ -315,6 +331,6 @@ dialog::backdrop{background:#120d0ad9}
   th,td{padding:10px 8px;font-size:14px;overflow-wrap:break-word}thead th{min-width:116px;font-size:16px}tbody th{font-size:13px;overflow-wrap:normal}
 }
 @media(prefers-reduced-motion:reduce){*,::before,::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
-@media(max-width:384px){.logo{gap:7px}.logo svg{width:30px}.logo b{font-size:23px}.logo span{font-size:16px}}
+@media(max-width:384px){.logo .mark{height:32px}}
 [data-mail]{overflow-wrap:anywhere}
 @media(max-width:560px){footer{grid-template-columns:minmax(0,1fr)}}
