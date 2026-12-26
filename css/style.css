@@ -316,3 +316,5 @@ dialog::backdrop{background:#120d0ad9}
 }
 @media(prefers-reduced-motion:reduce){*,::before,::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 @media(max-width:384px){.logo{gap:7px}.logo svg{width:30px}.logo b{font-size:23px}.logo span{font-size:16px}}
+[data-mail]{overflow-wrap:anywhere}
+@media(max-width:560px){footer{grid-template-columns:minmax(0,1fr)}}

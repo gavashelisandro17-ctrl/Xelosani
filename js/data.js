@@ -2,9 +2,9 @@
 window.SITE = {
   film: 56, // კადრების რაოდენობა img/film-ში
   contact: {
-    phone: '+995 555 00 00 00',
-    whatsapp: '995555000000',
-    email: 'info@example.com',
+    phone: '+995 555 27 72 33',
+    whatsapp: '995555277233',
+    email: 'gavashelisandro17@gmail.com',
     area: 'თბილისი და შემოგარენი',
   },
 
