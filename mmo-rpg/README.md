@@ -3,7 +3,14 @@
 A third-person fantasy RPG, built step by step towards an online game.
 **Step 1 is done: a playable single-player world.** It is not online yet; that is step 2.
 
-## Run it
+## Two versions
+
+- **Unity** (`Assets`): the main project, for a computer. See "Run it" below.
+- **Browser** (`web`): the same game for phones, in Georgian, with touch controls. Open `web/index.html` in any browser.
+  Its rules (`web/core.js`) are a JavaScript port of `Assets/Game/Core`, so a balance change must be made in both places.
+  Test with `node --test web/core.test.js`. `web/three.min.js` is three.js 0.170 (MIT licence).
+
+## Run it (Unity)
 
 1. Install Unity Hub and a **Unity 6** editor (the project names 6000.0.32f1; if you have another Unity 6 version, accept the upgrade prompt).
 2. In Unity Hub: **Add > Add project from disk**, choose this `mmo-rpg` folder, and open it.
