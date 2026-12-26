@@ -1,5 +1,4 @@
 /* 3D ლიფტი: მოდელი იგება კოდით, გარე ფაილების გარეშე.
-   Lift3D.hero(canvas, stage, cb)  – მოძრავი ლიფტი მთავარ ეკრანზე
    Lift3D.parts(canvas, cb)        – დაშლილი ხედი ნაწილების კატალოგისთვის */
 window.Lift3D = (() => {
   const T = THREE;
@@ -268,32 +267,6 @@ window.Lift3D = (() => {
     return g;
   }
 
-  function person(coat, skin, hair, tall = 1) {
-    const g = new T.Group();
-    const c = std(coat, 0, .85), s = std(skin, 0, .7), k = std(hair, 0, .9), p = std(0x2b2f3a, 0, .9);
-    for (const x of [-.08, .08]) { put(g, new T.CapsuleGeometry(.068, .62, 4, 10), p, x, .4, 0); soft(g, k, .1, .07, .22, x, .04, .03); }
-    const b = put(g, new T.CapsuleGeometry(.17, .42, 6, 16), c, 0, 1.06, 0); b.scale.z = .75;
-    for (const x of [-1, 1]) { const a = put(g, new T.CapsuleGeometry(.052, .46, 4, 10), c, x * .22, 1.04, .02); a.rotation.z = x * .1; put(g, new T.SphereGeometry(.05, 10, 8), s, x * .25, .75, .03); }
-    put(g, new T.CylinderGeometry(.05, .06, .1, 12), s, 0, 1.44, 0);
-    put(g, new T.SphereGeometry(.115, 20, 16), s, 0, 1.57, 0);
-    const h = put(g, new T.SphereGeometry(.125, 20, 16, 0, 6.3, 0, 1.5), k, 0, 1.59, -.015); h.rotation.x = -.35;
-    g.scale.setScalar(tall);
-    return g;
-  }
-
-  function plant(M) {
-    const g = new T.Group();
-    put(g, new T.CylinderGeometry(.17, .12, .32, 24), M.white, 0, .16, 0);
-    for (let i = 0; i < 9; i++) {
-      const l = put(g, new T.SphereGeometry(.09, 10, 8), M.leaf, 0, 0, 0);
-      const a = i * 2.4, r = .05 + i * .016;
-      l.scale.set(.5, 3 - i * .12, .9);
-      l.position.set(Math.cos(a) * r, .62 - i * .015, Math.sin(a) * r);
-      l.rotation.set(Math.sin(a) * .5, 0, -Math.cos(a) * .5);
-    }
-    return g;
-  }
-
   /* ---------- რენდერის საერთო ნაწილი ---------- */
   function stageOn(canvas, exposure) {
     const r = new T.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
@@ -334,172 +307,6 @@ window.Lift3D = (() => {
       if (on) { last = performance.now(); raf = requestAnimationFrame(tick); }
     }, { rootMargin: '80px' });
     seen.observe(canvas);
-  }
-
-  function numeral(n) {
-    const c = document.createElement('canvas');
-    c.width = c.height = 256;
-    const x = c.getContext('2d');
-    x.fillStyle = '#f6f5f0'; x.fillRect(0, 0, 256, 256);
-    x.fillStyle = '#17181a';
-    x.font = '900 250px "Noto Georgian", "Arial Narrow", sans-serif';
-    x.textAlign = 'center'; x.textBaseline = 'alphabetic';
-    x.fillText(n, 128, 220);
-    const t = new T.CanvasTexture(c);
-    t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4;
-    return new T.MeshStandardMaterial({ map: t, roughness: .85 });
-  }
-
-  /* ---------- მთავარი ეკრანი ---------- */
-  function hero(canvas, stage, cb) {
-    const N = 8, H = 3.1, TOP = N * H + .9;
-    const { r, scene, sun, cam } = stageOn(canvas, 1.08);
-    const M = palette();
-    const xL = -1.12, xR = 1.5, zB = -.95, zF = .86;
-
-    // შახტის კარკასი
-    for (const x of [xL, xR]) for (const z of [zB, zF]) box(scene, M.dark, .09, TOP + 1.6, .09, x, TOP / 2 - .8, z);
-    for (const s of [-1, 1]) { const q = rail(M, TOP + 1.4); q.position.set(s * 1.02, -1.5, 0); if (s > 0) q.rotation.y = Math.PI; scene.add(q); }
-    for (const z of [-.6, .6]) box(scene, M.steel, .05, TOP + 1.4, .03, CW, TOP / 2 - .8, z);
-
-    const doors = [];
-    for (let f = 0; f < N; f++) {
-      const g = new T.Group(); g.position.y = f * H; scene.add(g);
-      const cx = (xL + xR) / 2, w = xR - xL;
-      for (const z of [zB, zF]) box(g, M.dark, w, .09, .09, cx, -.15, z);
-      for (const x of [xL, xR]) box(g, M.dark, .09, .09, zF - zB, x, -.15, 0);
-      box(g, M.glass, .02, H - .1, zF - zB, xR, H / 2 - .15, -.04);
-      box(g, M.glass, .02, H - .1, zF - zB, xL, H / 2 - .15, -.04);
-      // სართულის ფილა და კედელი ნომრით
-      box(g, M.slab, 4.7, .24, 1.75, -.85, -.12, 1.78);
-      box(g, M.yellow, 4.7, .05, .02, -.85, -.03, 2.665);
-      box(g, M.white, 1.9, H - .24, .14, -2.2, H / 2 - .12, .98);
-      put(g, new T.PlaneGeometry(1.15, 1.15), numeral(f + 1), -2.2, 1.6, 1.056).castShadow = false;
-      // კარის პორტალი
-      box(g, M.steel, .2, 2.2, .1, -.57, 1.1, .92); box(g, M.steel, .2, 2.2, .1, .57, 1.1, .92);
-      box(g, M.steel, 1.34, .26, .1, 0, 2.33, .92);
-      box(g, M.dark, .3, .12, .02, 0, 2.33, .98);
-      box(g, M.glass, .45, 2.4, .02, -.89, 1.2, .92); box(g, M.glass, .8, 2.4, .02, 1.08, 1.2, .92);
-      soft(g, M.dark, .1, .26, .03, .57, 1.12, .98, .01);
-      rod(g, M.lamp, .022, .02, .57, 1.17, 1, 'z', 16);
-      const d = doorPair(M, true); d.position.z = .87; g.add(d); doors.push(d);
-      if (f % 3 === 0) { const p = plant(M); p.position.set(1.2, 0, 1.5); p.scale.setScalar(1.35); g.add(p); }
-      if (f % 3 === 1) {
-        soft(g, M.wood, 1.3, .08, .4, -2.2, .46, 1.4, .02);
-        for (const x of [-2.7, -1.7]) box(g, M.dark, .05, .44, .34, x, .22, 1.4);
-      }
-    }
-    const wait = [[1, 0xd3231a, 0xe0ac86, 0x2a1a12, .98, 1.02], [2, 0x2f5d8a, 0xc98f68, 0x17181a, 1.04, -1.2], [4, 0x2f5d8a, 0xe6b793, 0x5a3218, .96, 1.3], [6, 0x33363b, 0xd7a07a, 0x8a8a8a, 1, 1.0]];
-    for (const [f, c, s, h, t, x] of wait) { const p = person(c, s, h, t); p.position.set(x, f * H, 1.75); p.rotation.y = x > 0 ? -2.5 : 2.4; scene.add(p); }
-
-    // ორმო და ბუფერები
-    box(scene, M.slab, 5.2, .3, 4, -.6, -1.75, .7);
-    for (const x of [0, CW]) { const b = buffer(M); b.position.set(x, -1.6, 0); b.scale.y = .8; scene.add(b); }
-
-    // სამანქანო
-    const mach = new T.Group(); mach.position.set(R, TOP + 1.35, 0); scene.add(mach);
-    mach.add(motor(M)); const sh = sheave(M); mach.add(sh);
-    box(scene, M.slab, 3.1, .18, 2.3, .19, TOP + .02, -.05).visible = false;
-    for (const z of [-.95, .42]) box(scene, M.dark, 3, .2, .16, .19, TOP + .62, z);
-    const gov = governor(M); gov.position.set(-.8, TOP + 1.03, -.25); scene.add(gov);
-    const cbt = cabinet(M); cbt.position.set(-2.1, TOP - .1, 1.5); scene.add(cbt);
-    box(scene, M.slab, 4.7, .24, 1.75, -.85, N * H - .12, 1.78);
-    box(scene, M.yellow, 4.7, .05, .02, -.85, N * H - .03, 2.665);
-    cbt.position.y = N * H;
-
-    // კაბინა
-    const car = new T.Group(); scene.add(car); car.add(cab(M));
-    const cd = doorPair(M, false); cd.position.z = .76; car.add(cd);
-    const op = operator(M); op.position.set(0, 2.24, .74); car.add(op);
-    const panel = cop(M); panel.position.set(.62, 1.25, .68); panel.rotation.y = Math.PI; car.add(panel);
-    const glow = new T.PointLight(0xffe9bd, 5, 4, 1.8); glow.position.set(0, 1.9, .1); car.add(glow);
-    const p1 = person(0x1f6f78, 0xe0ac86, 0x3a2417, 1.02); p1.position.set(-.36, .02, -.2); p1.rotation.y = .25; car.add(p1);
-    const p2 = person(0xd3231a, 0xe6b793, 0x7a4a22, .7); p2.position.set(.18, .02, -.3); p2.rotation.y = -.1; car.add(p2);
-
-    const cw = counterweight(M, M.red); cw.position.x = CW; scene.add(cw);
-    const ropes = new T.Group(), rCar = [], rCw = []; scene.add(ropes);
-    for (const z of ropeZ) { rCar.push(rod(ropes, M.dark, .013, 1, 0, 0, z, 'y', 8)); rCw.push(rod(ropes, M.dark, .013, 1, CW, 0, z, 'y', 8)); }
-
-    /* მართვა: რიგი, მოძრაობა, კარი */
-    let y = 0, floor = 1, door = 0, mode = 'idle', trip = null, hold = 0, dir = 0, look = 0, shown = 0;
-    const queue = new Set();
-    const say = () => cb && cb({ floor: shown, dir, mode, queue: [...queue] });
-    function call(n) {
-      if (n === floor && mode !== 'move') { mode = 'opening'; hold = 0; say(); return; }
-      queue.add(n); say();
-    }
-    function next() {
-      if (!queue.size) return 0;
-      const q = [...queue], near = a => a.sort((a, b) => Math.abs(a - floor) - Math.abs(b - floor))[0];
-      const same = dir ? q.filter(n => (n - floor) * dir > 0) : [];
-      return near(same.length ? same : q);
-    }
-    function depart() {
-      const n = next();
-      if (!n) { if (dir) { dir = 0; say(); } return; }
-      dir = Math.sign(n - floor);
-      trip = { a: y, b: (n - 1) * H, n, t: 0, T: calm ? .01 : 1.1 + Math.abs(n - floor) * .55 };
-      mode = 'move'; say();
-    }
-    function run(dt) {
-      if (mode === 'idle') depart();
-      else if (mode === 'move') {
-        trip.t = Math.min(trip.t + dt / trip.T, 1);
-        const k = trip.t, e = k * k * k * (k * (6 * k - 15) + 10);
-        y = lerp(trip.a, trip.b, e);
-        if (k === 1) { floor = trip.n; queue.delete(floor); mode = 'opening'; hold = 0; say(); }
-      } else if (mode === 'opening') {
-        door = calm ? 1 : Math.min(door + dt / .75, 1);
-        if (door === 1) { hold += dt; if (hold > (queue.size ? .9 : 3.2)) mode = 'closing'; }
-      } else if (mode === 'closing') {
-        door = calm ? 0 : Math.max(door - dt / .85, 0);
-        if (door === 0) { mode = 'idle'; if (!queue.size) dir = 0; say(); }
-      }
-      const f = Math.round(y / H) + 1;
-      if (f !== shown) { shown = f; say(); }
-    }
-
-    /* კამერა: მოდელი ჩაჯდეს stage ელემენტის ადგილას */
-    let W = 0, HH = 0;
-    function fit() {
-      const c = canvas.getBoundingClientRect(), s = stage.getBoundingClientRect();
-      if (!c.width) return;
-      W = c.width; HH = c.height;
-      r.setSize(W, HH, false);
-      const world = Math.max(6.6, 5.4 * s.height / s.width);   // რამდენი მეტრი ჩანს stage-ის სიმაღლეზე
-      cam.fov = 2 * Math.atan(world / s.height * HH / 2 / 15) * 180 / Math.PI;
-      cam.aspect = W / HH;
-      cam.setViewOffset(W, HH, c.left + W / 2 - (s.left + s.width / 2), c.top + HH / 2 - (s.top + s.height / 2), W, HH);
-      cam.updateProjectionMatrix();
-    }
-    const ro = new ResizeObserver(fit); ro.observe(canvas); ro.observe(stage);
-
-    let mx = 0, sx = 0;
-    if (!calm) addEventListener('pointermove', e => { if (e.pointerType === 'mouse') mx = e.clientX / innerWidth - .5; }, { passive: true });
-
-    function draw() {
-      car.position.y = y;
-      cd.open(door);
-      doors.forEach((d, i) => d.open(Math.abs(y - i * H) < .02 ? door : 0));
-      const cy = (N - 1) * H - y - .4;
-      cw.position.y = cy;
-      const axle = TOP + 1.35;
-      const span = (m, a, b) => { m.scale.y = b - a; m.position.y = (a + b) / 2; };
-      rCar.forEach(m => span(m, y + 2.6, axle)); rCw.forEach(m => span(m, cy + 2.4, axle));
-      sh.rotation.z = y / R; gov.wheel.rotation.z = -y / .19;
-      cam.position.set(5.2 + sx * 3, look + 3.6, 14);
-      cam.lookAt(-.45, look + 1.35, .4);
-      sun.position.set(7, look + 11, 9); sun.target.position.set(0, look, 0);
-      r.render(scene, cam);
-    }
-    loop(canvas, r, dt => {
-      run(dt);
-      look = calm ? y : lerp(look, y, 1 - Math.exp(-dt * 4.2));
-      sx = lerp(sx, mx, 1 - Math.exp(-dt * 3));
-      draw();
-    });
-    fit(); say();
-    return { call, floors: N };
   }
 
   /* ---------- დაშლილი ხედი ---------- */
@@ -554,7 +361,7 @@ window.Lift3D = (() => {
       bb.setFromObject(it.g); bb.getCenter(tgtT);
       const rad = bb.getSize(tmp).length() / 2;
       it.g.position.copy(old); root.rotation.y = ry;
-      distT = (2.2 + rad * 4.1) * Math.max(1, .95 / asp);
+      distT = (5.5 + rad * 3.8) * Math.max(1, .95 / asp);
     }
     function fit() {
       const b = canvas.getBoundingClientRect(); if (!b.width) return;
@@ -624,5 +431,5 @@ window.Lift3D = (() => {
     return { select, explode };
   }
 
-  return { hero, parts };
+  return { parts };
 })();

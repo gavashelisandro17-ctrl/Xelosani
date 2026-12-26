@@ -3,102 +3,105 @@
 <head>
 <meta charset="utf-8">
 <title>ხელოსანი ლიფტები</title>
-<meta name="claude:search" content="ლიფტების მონტაჟის, სერვისისა და ნაწილების კომპანიის საიტი ქართულ ენაზე. Elevator service company website in Georgian with a working 3D lift you can call to a floor, a fault finder, an exploded 3D parts catalogue, a lift size calculator, a yearly maintenance plan and a request form. Yellow, black and steel.">
+<meta name="claude:search" content="ლიფტების მონტაჟის, სერვისისა და ნაწილების კომპანიის საიტი ქართულ ენაზე. Elevator company website in Georgian: scrolling walks you through a photoreal lobby into the lift. Has a catalogue of lift models with comparison, a cabin interior picker, a shaft size and ride time calculator, photographed spare parts with a 3D exploded view, a fault finder, a maintenance plan and a request form.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="ლიფტების მონტაჟი, მომსახურება, შეკეთება და სათადარიგო ნაწილები. გაარკვიეთ გაუმართაობის მიზეზი, იპოვეთ ნაწილი და გააგზავნეთ განაცხადი.">
-<meta name="theme-color" content="#ffc40c">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2317181a'/%3E%3Cpath d='M16 6l7 8H9zM16 26l-7-8h14z' fill='%23ffc40c'/%3E%3C/svg%3E">
-<link rel="preload" href="fonts/noto-georgian-georgian.woff2" as="font" type="font/woff2" crossorigin>
+<meta name="description" content="ლიფტების მონტაჟი, მომსახურება, შეკეთება და სათადარიგო ნაწილები. შეარჩიეთ მოდელი და კაბინის ინტერიერი, იპოვეთ ნაწილი და გააგზავნეთ განაცხადი.">
+<meta name="theme-color" content="#17181a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23ffc40c'/%3E%3Cpath d='M16 6l7 8H9zM16 26l-7-8h14z' fill='%2317181a'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-<a class="skip" href="#main">გადასვლა შინაარსზე</a>
+<a class="skip" href="#services">გადასვლა შინაარსზე</a>
 
-<header class="top">
-  <a class="logo" href="#main" aria-label="ხელოსანი ლიფტები, დასაწყისი">
+<header class="top" id="top">
+  <a class="logo" href="#film" aria-label="ხელოსანი ლიფტები, დასაწყისი">
     <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="6"/><path d="M16 6l7 8H9zM16 26l-7-8h14z"/></svg>
     <b>ხელოსანი</b><span>ლიფტები</span>
   </a>
-  <nav id="menu" aria-label="მთავარი მენიუ">
+  <nav aria-label="მთავარი მენიუ">
+    <a href="#catalog">კატალოგი</a>
+    <a href="#parts">ნაწილები</a>
     <a href="#services">სერვისი</a>
     <a href="#diagnose">დიაგნოსტიკა</a>
-    <a href="#parts">ნაწილები</a>
-    <a href="#install">მონტაჟი</a>
-    <a href="#care">მოვლა</a>
     <a href="#contact">კონტაქტი</a>
   </nav>
   <a class="call" data-tel></a>
-  <button class="burger" id="burger" aria-expanded="false" aria-controls="menu">მენიუ</button>
+  <button class="led" id="led" aria-expanded="false" aria-controls="cop" aria-label="სართულების მენიუ"><i></i><b>8</b></button>
 </header>
+<div class="cop" id="cop" hidden></div>
 
-<main id="main">
-
-<section class="hero">
-  <canvas id="lift" aria-hidden="true"></canvas>
-  <div class="say">
-    <h1>ლიფტების მონტაჟი, სერვისი და ნაწილები</h1>
-    <p>ვაყენებთ ახალ ლიფტს, ვუვლით მოქმედს და ვაკეთებთ გაჩერებულს: საცხოვრებელ კორპუსში, ოფისში, საწყობსა და კერძო სახლში.</p>
-    <div class="acts"><a class="btn" href="#contact">გამოიძახეთ ხელოსანი</a><a class="btn line" href="#parts">იპოვეთ ნაწილი</a></div>
-  </div>
-  <div class="stage" id="stage"></div>
-  <div class="cop" id="cop" role="group" aria-label="ლიფტის პანელი: აირჩიეთ სართული">
-    <output id="led" aria-live="off"><i></i><b>1</b></output>
-    <div id="keys"></div>
-    <a class="sos" href="#stuck">გავიჭედე</a>
+<main>
+<section class="film" id="film" aria-label="შესვლა ლიფტში">
+  <div class="shot">
+    <img id="poster" src="img/film/00.webp" alt="მარმარილოს ფოიე ბრინჯაოსფერი ლიფტით" fetchpriority="high">
+    <canvas id="reel" aria-hidden="true"></canvas>
+    <div class="act a1" data-in="-1" data-out=".17">
+      <h1>ლიფტების მონტაჟი, სერვისი და ნაწილები</h1>
+      <p>ვაყენებთ ახალ ლიფტს, ვუვლით მოქმედს და ვაკეთებთ გაჩერებულს.</p>
+      <div class="acts"><button class="btn" id="enter">შედით ლიფტში</button><a class="btn line" href="#contact">გამოიძახეთ ხელოსანი</a></div>
+    </div>
+    <p class="act a2" data-in=".28" data-out=".47">კარი იღება. კაბინა იატაკის დონეზე ზუსტად დგას.</p>
+    <div class="act a3" data-in=".84" data-out="2">
+      <h2>რომელ სართულზე?</h2>
+      <div class="floors" id="floors"></div>
+    </div>
   </div>
 </section>
 
-<section class="stuck" id="stuck">
-  <h2>ლიფტში გაიჭედეთ?</h2>
-  <ol>
-    <li><b>დააჭირეთ განგაშის ღილაკს</b> და დაელოდეთ პასუხს. კაბინა ჰერმეტული არ არის, ჰაერი საკმარისია.</li>
-    <li><b>დაგვირეკეთ</b> და გვითხარით მისამართი და სართული: <a data-tel></a></li>
-    <li><b>ნუ გააღებთ კარს ძალით</b> და ნუ ეცდებით გადმოსვლას. კაბინა ნებისმიერ წამს შეიძლება დაიძრას.</li>
-  </ol>
-  <p>თუ ვინმეს ჯანმრთელობას საფრთხე ემუქრება, ჯერ <a href="tel:112">112</a>-ზე დარეკეთ.</p>
-</section>
-
-<section class="services" id="services">
+<section class="services" id="services" data-floor="8">
   <h2>რას ვაკეთებთ</h2>
-  <article>
-    <h3>მონტაჟი</h3>
-    <p>შახტის აზომვიდან პირველ მგზავრობამდე. ვამონტაჟებთ სამგზავრო, სატვირთო, საავადმყოფოს, პანორამულ და სახლის ლიფტს.</p>
-    <ul><li>შახტის აზომვა და ნახაზი</li><li>მოწყობილობის შერჩევა</li><li>მონტაჟი და გამართვა</li><li>დატვირთვით გამოცდა</li></ul>
-    <a href="#install">შეარჩიეთ ლიფტი</a>
-  </article>
-  <article>
-    <h3>მომსახურება</h3>
-    <p>გეგმური ვიზიტი ყოველთვე, რომ გაცვეთილი დეტალი ლიფტის გაჩერებამდე ვიპოვოთ.</p>
-    <ul><li>შემოწმება სიის მიხედვით</li><li>გაწმენდა და შეზეთვა</li><li>უსაფრთხოების კვანძების გამოცდა</li><li>ჩანაწერი ყოველი ვიზიტის შემდეგ</li></ul>
-    <a href="#care">ნახეთ წლის გეგმა</a>
-  </article>
-  <article>
-    <h3>შეკეთება</h3>
-    <p>ვპოულობთ მიზეზს და მხოლოდ მას ვასწორებთ. სამუშაოსა და ნაწილის ფასს დაწყებამდე გეუბნებით.</p>
-    <ul><li>ელექტრული და მექანიკური დიაგნოსტიკა</li><li>კარისა და ამძრავის შეკეთება</li><li>ბაგირებისა და შკივის შეცვლა</li><li>მართვის დაფების აღდგენა</li></ul>
-    <a href="#diagnose">გაარკვიეთ მიზეზი</a>
-  </article>
-  <article>
-    <h3>მოდერნიზაცია</h3>
-    <p>ძველი ლიფტი ბოლომდე გამოსაცვლელი ხშირად არ არის. შახტა და მიმმართველები რჩება, დანარჩენი ახლდება.</p>
-    <ul><li>ახალი მართვის სისტემა</li><li>სიხშირული მართვა ბიძგის გარეშე</li><li>ავტომატური კარი ფოტობარიერით</li><li>კაბინის ახალი ინტერიერი</li></ul>
-    <a href="#contact" data-topic="მოდერნიზაცია">მოითხოვეთ შეფასება</a>
-  </article>
+  <div class="four">
+    <article><img src="img/models/city-hall.webp" alt="" loading="lazy"><h3>მონტაჟი</h3><p>შახტის აზომვიდან პირველ მგზავრობამდე: ნახაზი, მოწყობილობის შერჩევა, მონტაჟი, გამართვა და გამოცდა დატვირთვით.</p><a href="#catalog">აირჩიეთ მოდელი</a></article>
+    <article><img src="img/parts/governor.webp" alt="" loading="lazy"><h3>მომსახურება</h3><p>გეგმური ვიზიტი ყოველთვე: შემოწმება სიით, შეზეთვა, უსაფრთხოების კვანძების გამოცდა და ჩანაწერი.</p><a href="#care">ნახეთ წლის გეგმა</a></article>
+    <article><img src="img/parts/board.webp" alt="" loading="lazy"><h3>შეკეთება</h3><p>ვპოულობთ მიზეზს და მხოლოდ მას ვასწორებთ. სამუშაოსა და ნაწილის ფასს დაწყებამდე გეუბნებით.</p><a href="#diagnose">გაარკვიეთ მიზეზი</a></article>
+    <article><img src="img/interior/oak-terrazzo.webp" alt="" loading="lazy"><h3>მოდერნიზაცია</h3><p>შახტა და მიმმართველები რჩება. იცვლება მართვა, კარი, კაბინის ინტერიერი და მოძრაობის სიმდოვრე.</p><a href="#interior">შეარჩიეთ ინტერიერი</a></article>
+  </div>
 </section>
 
-<section class="diag" id="diagnose">
-  <div class="head"><h2>რა სჭირს თქვენს ლიფტს?</h2><p>აირჩიეთ, რას ამჩნევთ. გაჩვენებთ სავარაუდო მიზეზს და იმას, რა უნდა გააკეთოთ ახლა.</p></div>
-  <div class="signs" id="signs" role="group" aria-label="ნიშნები"></div>
-  <div class="verdict" id="verdict" aria-live="polite"></div>
+<section class="catalog" id="catalog" data-floor="7">
+  <div class="head"><h2>ლიფტების კატალოგი</h2><p>დააჭირეთ მოდელს სრული მონაცემებისთვის. შესადარებლად მონიშნეთ ორი ან სამი.</p></div>
+  <div class="chips" id="uses2" role="group" aria-label="შენობის ტიპი"></div>
+  <div class="grid" id="models"></div>
+  <div class="versus" id="versus" aria-live="polite"></div>
+  <p class="note">გამოსახულებები კომპიუტერული ვიზუალიზაციაა ნამდვილი ზომებით. საბოლოო მოწყობილობა ობიექტის აზომვის შემდეგ ირჩევა.</p>
 </section>
 
-<section class="parts" id="parts">
-  <div class="head"><h2>ნაწილები</h2><p>დააჭირეთ ნაწილს მოდელზე ან სიაში. მოატრიალეთ თითით ან მაუსით.</p></div>
-  <div class="view">
+<section class="interior" id="interior" data-floor="6">
+  <div class="cabin" id="cabin"><img id="look" src="img/interior/oak-terrazzo.webp" alt="კაბინის ინტერიერი"><i></i><i></i></div>
+  <div class="pick">
+    <h2>კაბინის ინტერიერი</h2>
+    <p>აირჩიეთ კედელი და იატაკი. კარი დაიხურება და ახალ კაბინაში გაიღება.</p>
+    <fieldset><legend>კედელი</legend><div class="sw" id="walls"></div></fieldset>
+    <fieldset><legend>იატაკი</legend><div class="sw" id="grounds"></div></fieldset>
+    <button class="btn" id="addlook">დაამატეთ განაცხადს</button>
+  </div>
+</section>
+
+<section class="install" id="install" data-floor="5">
+  <div class="head"><h2>რა ზომის შახტა გჭირდებათ?</h2><p>მიუთითეთ შენობა. გვერდით კაბინა ნამდვილ დროში გაივლის მთელ სიმაღლეს.</p></div>
+  <form id="plan" autocomplete="off">
+    <fieldset><legend>შენობა</legend><div class="seg" id="uses"></div></fieldset>
+    <label class="slide" for="fl"><span>სართულები <b id="flv"></b></span><input id="fl" type="range" min="2" max="25" value="9"></label>
+    <fieldset><legend>ტვირთამწეობა, კგ</legend><div class="seg" id="kgs"></div></fieldset>
+    <fieldset><legend>სიჩქარე, მ/წმ</legend><div class="seg" id="vs"></div></fieldset>
+    <p class="tip" id="tip" aria-live="polite"></p>
+    <button class="btn" type="submit">დაამატეთ განაცხადს</button>
+  </form>
+  <figure>
+    <div class="tower" id="tower" aria-hidden="true"><div class="lvls" id="lv"></div><div class="hoist" id="car"></div><button type="button" id="ride">გაუშვით</button></div>
+    <div class="plan"><svg id="draw" role="img" aria-label="შახტის გეგმა ზომებით"></svg><dl id="facts"></dl></div>
+    <figcaption>გაანგარიშება საორიენტაციოა: სართულის სიმაღლე 3 მ. ზუსტ ზომებს ობიექტზე ვიღებთ.</figcaption>
+  </figure>
+</section>
+
+<section class="parts" id="parts" data-floor="4">
+  <div class="head"><h2>სათადარიგო ნაწილები</h2><p>აირჩიეთ ნაწილი და ნახეთ, როგორ გამოიყურება და სად დგას ლიფტში.</p></div>
+  <div class="view" id="view">
+    <img id="photo" alt="">
     <canvas id="exploded" tabindex="0" role="img" aria-label="ლიფტის დაშლილი 3D მოდელი. მოსატრიალებლად გამოიყენეთ მარცხენა და მარჯვენა ისარი."></canvas>
     <div class="knobs">
-      <label for="burst">აწყობილი</label><input id="burst" type="range" min="0" max="1" step="0.01" value="1" aria-label="მოდელის დაშლა"><label for="burst">დაშლილი</label>
-      <button id="whole" hidden>მთლიანი ხედი</button>
+      <div class="seg two" role="group" aria-label="ხედი"><button type="button" id="v2" aria-pressed="true">ფოტო</button><button type="button" id="v3" aria-pressed="false">სად დგას</button></div>
+      <label class="burst"><span>აწყობა</span><input id="burst" type="range" min="0" max="1" step="0.01" value="1" aria-label="მოდელის დაშლა"></label>
     </div>
   </div>
   <div class="shelf">
@@ -111,24 +114,23 @@
   </div>
 </section>
 
-<section class="install" id="install">
-  <div class="head"><h2>შეარჩიეთ ახალი ლიფტი</h2><p>მიუთითეთ შენობა და დაინახავთ, რა ზომის შახტა გჭირდებათ და რამდენ ხანს ივლის კაბინა.</p></div>
-  <form id="plan" autocomplete="off">
-    <fieldset><legend>შენობა</legend><div class="seg" id="uses"></div></fieldset>
-    <label class="slide" for="fl"><span>სართულები <b id="flv"></b></span><input id="fl" type="range" min="2" max="25" value="9"></label>
-    <fieldset><legend>ტვირთამწეობა, კგ</legend><div class="seg" id="kgs"></div></fieldset>
-    <fieldset><legend>სიჩქარე, მ/წმ</legend><div class="seg" id="vs"></div></fieldset>
-    <p class="tip" id="tip" aria-live="polite"></p>
-    <button class="btn" type="submit">დაამატეთ განაცხადს</button>
-  </form>
-  <figure>
-    <svg id="draw" role="img" aria-label="შახტის გეგმა ზომებით"></svg>
-    <dl id="facts"></dl>
-    <figcaption>გაანგარიშება საორიენტაციოა: სართულის სიმაღლე 3 მ. ზუსტ ზომებს ობიექტზე ვიღებთ.</figcaption>
-  </figure>
+<section class="diag" id="diagnose" data-floor="3">
+  <div class="head"><h2>რა სჭირს თქვენს ლიფტს?</h2><p>აირჩიეთ, რას ამჩნევთ. გაჩვენებთ სავარაუდო მიზეზს და იმას, რა უნდა გააკეთოთ ახლა.</p></div>
+  <div class="signs" id="signs" role="group" aria-label="ნიშნები"></div>
+  <div class="verdict" id="verdict" aria-live="polite"></div>
 </section>
 
-<section class="care" id="care">
+<section class="stuck" id="stuck">
+  <h2>ლიფტში გაიჭედეთ?</h2>
+  <ol>
+    <li><b>დააჭირეთ განგაშის ღილაკს</b> და დაელოდეთ პასუხს. კაბინა ჰერმეტული არ არის, ჰაერი საკმარისია.</li>
+    <li><b>დაგვირეკეთ</b> და გვითხარით მისამართი და სართული: <a data-tel></a></li>
+    <li><b>ნუ გააღებთ კარს ძალით</b> და ნუ ეცდებით გადმოსვლას. კაბინა ნებისმიერ წამს შეიძლება დაიძრას.</li>
+  </ol>
+  <p>თუ ვინმეს ჯანმრთელობას საფრთხე ემუქრება, ჯერ <a href="tel:112">112</a>-ზე დარეკეთ.</p>
+</section>
+
+<section class="care" id="care" data-floor="2">
   <div class="head"><h2>მოვლის წლიური გეგმა</h2><p>დააჭირეთ თვეს და ნახავთ, რას ვამოწმებთ ამ ვიზიტზე.</p></div>
   <div class="year" id="year"></div>
   <p class="sum" id="sum" aria-live="polite"></p>
@@ -144,7 +146,7 @@
   </div>
 </section>
 
-<section class="contact" id="contact">
+<section class="contact" id="contact" data-floor="1">
   <div class="info">
     <h2>გამოიძახეთ ხელოსანი</h2>
     <p>შეავსეთ განაცხადი და გამოგვიგზავნეთ WhatsApp-ით ან ელფოსტით. თუ ლიფტი გაჩერებულია, ჯობს პირდაპირ დაგვირეკოთ.</p>
@@ -171,16 +173,16 @@
 
 <footer>
   <b>ხელოსანი</b>
-  <nav aria-label="ქვედა მენიუ"><a href="#services">სერვისი</a><a href="#diagnose">დიაგნოსტიკა</a><a href="#parts">ნაწილები</a><a href="#install">მონტაჟი</a><a href="#care">მოვლა</a><a href="#stuck">თუ გაიჭედეთ</a></nav>
+  <nav aria-label="ქვედა მენიუ"><a href="#catalog">კატალოგი</a><a href="#interior">ინტერიერი</a><a href="#install">ზომები</a><a href="#parts">ნაწილები</a><a href="#diagnose">დიაგნოსტიკა</a><a href="#care">მოვლა</a><a href="#stuck">თუ გაიჭედეთ</a></nav>
   <p><a data-tel></a><br><a data-mail></a></p>
 </footer>
 
+<dialog id="sheet" aria-labelledby="sheett"></dialog>
 <a class="dock" id="dock" href="#contact" hidden></a>
 
 <script src="js/data.js"></script>
 <script src="js/app.js"></script>
-<script src="vendor/three.min.js" defer></script>
-<script src="js/lift3d.js" defer></script>
-<script src="js/scenes.js" defer></script>
+<script src="js/film.js"></script>
+<script src="js/scenes.js"></script>
 </body>
 </html>
