@@ -312,6 +312,6 @@ dialog::backdrop{background:#120d0ad9}
   #ask{margin-inline:calc(var(--pad)*-1);grid-template-columns:minmax(0,1fr)}
   .acts .btn{flex:1 1 auto}
   #facts{grid-template-columns:minmax(0,1fr)}#facts div:nth-child(2){border-top:1px solid var(--c2)}
-  th,td{padding:10px 8px;font-size:14px;overflow-wrap:break-word}thead th{min-width:116px;font-size:16px}tbody th{max-width:92px}
+  th,td{padding:10px 8px;font-size:14px;overflow-wrap:break-word}thead th{min-width:116px;font-size:16px}tbody th{font-size:13px;overflow-wrap:normal}
 }
 @media(prefers-reduced-motion:reduce){*,::before,::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
