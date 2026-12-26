@@ -17,27 +17,28 @@
     }
 
     // ---------------------------------------------------------------- scene
-    let quality = Math.min(devicePixelRatio || 1, 2);
     renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = T.PCFShadowMap;
+    renderer.shadowMap.type = T.PCFSoftShadowMap;
+    renderer.toneMapping = T.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.05;
     const scene = new T.Scene();
-    scene.fog = new T.Fog(0xf3dcb4, 55, 210);
+    scene.fog = new T.Fog(0xb8c4c6, 50, 225);
     const cam = new T.PerspectiveCamera(60, 1, 0.1, 600);
-    scene.add(new T.HemisphereLight(0xcfe6f2, 0x7a7a4a, 1.5));
-    const sun = new T.DirectionalLight(0xffd9a0, 2.6);
+    const sun = new T.DirectionalLight(0xffcf96, 4.2);
     sun.castShadow = true;
-    sun.shadow.mapSize.set(1024, 1024);
-    Object.assign(sun.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, near: 1, far: 130 });
-    sun.shadow.normalBias = 0.06;
+    sun.shadow.mapSize.set(2048, 2048);
+    Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, near: 1, far: 150 });
+    sun.shadow.normalBias = 0.05; sun.shadow.bias = -0.0004; sun.shadow.radius = 2.5;
     scene.add(sun, sun.target);
-    const SUN = new T.Vector3(-34, 42, 26);
+    const lamp = new T.PointLight(0xff8a35, 0, 16, 1.6);      // follows the nearest torch or spell
+    scene.add(lamp);
 
     const world = new World(1), map = world.map;
     let player = world.addPlayer('გმირი', hot?.save || loadSave());
-    const sky = Models.sky(scene);
-    Models.world(map, scene);
+    const scenery = Models.world(map, scene, renderer);
 
-    const ringMat = new T.MeshBasicMaterial({ color: 0xffcf5c, transparent: true, opacity: 0.85, depthTest: false });
+    const ringMat = new T.MeshBasicMaterial({ color: 0xffcf5c, transparent: true, opacity: 0.8, depthWrite: false });
+    ringMat.color.multiplyScalar(1.6);
     const ring = new T.Mesh(new T.RingGeometry(0.88, 1, 36).rotateX(-Math.PI / 2), ringMat);
     ring.visible = false;
     scene.add(ring);
@@ -59,20 +60,45 @@
     }
 
     // ---------------------------------------------------------------- state
-    let playing = false, target = null, camYaw = 0, camPitch = 0.42, camDist = 9.5, acc = 0, last = 0, shake = 0;
+    let playing = false, target = null, frames = 0, slow = 0, camYaw = 0, camPitch = 0.42, camDist = 9.5, acc = 0, last = 0, shake = 0;
     let attackHeld = false, sayTimer = 0;
     const keys = new Set(), stick = { id: null, x: 0, y: 0, ox: 0, oy: 0 }, fx = [];
 
+    // Picture quality. "auto" starts at the top and steps down by itself on a slow phone.
+    const LEVELS = [
+      { pixels: 1, grass: 0.15, shadows: false, bloom: false },
+      { pixels: 1.1, grass: 0.35, shadows: true, bloom: false },
+      { pixels: 1.4, grass: 0.65, shadows: true, bloom: true },
+      { pixels: 1.75, grass: 1, shadows: true, bloom: true },
+    ];
+    const MODES = [['auto', 'გრაფიკა: ავტო'], ['3', 'გრაფიკა: მაღალი'], ['2', 'გრაფიკა: საშუალო'], ['0', 'გრაფიკა: დაბალი']];
+    let mode = 'auto', level = 3;
+    try { mode = localStorage.getItem(KEY + '-quality') || 'auto'; } catch {}
+    if (!MODES.some(m => m[0] === mode)) mode = 'auto';
+    if (mode !== 'auto') level = +mode;
+
+    const composer = new T.EffectComposer(renderer, new T.WebGLRenderTarget(1, 1, { type: T.HalfFloatType, samples: 4 }));
+    composer.addPass(new T.RenderPass(scene, cam));
+    composer.addPass(new T.UnrealBloomPass(new T.Vector2(256, 256), 0.42, 0.55, 1.1));
+    composer.addPass(new T.OutputPass());
+
+    function applyLevel() {
+      sun.castShadow = LEVELS[level].shadows;
+      scenery.setGrass(LEVELS[level].grass);
+      resize();
+    }
     function resize() {
-      const w = innerWidth, h = innerHeight;
-      renderer.setPixelRatio(quality);
+      const w = innerWidth, h = innerHeight, ratio = Math.min(devicePixelRatio || 1, LEVELS[level].pixels);
+      renderer.setPixelRatio(ratio);
       renderer.setSize(w, h, false);
+      composer.setPixelRatio(ratio);
+      composer.setSize(w, h);
       cam.aspect = w / h;
       cam.fov = w < h ? 66 : 52;
       cam.updateProjectionMatrix();
     }
     addEventListener('resize', resize);
-    resize();
+    applyLevel();
 
     // ---------------------------------------------------------------- sound
     let audio = null, muted = false;
@@ -211,6 +237,14 @@
     press('heal', () => cast('heal'));
     press('jump', jump);
     press('next', nextTarget);
+    $('quality').addEventListener('click', () => {
+      const i = (MODES.findIndex(m => m[0] === mode) + 1) % MODES.length;
+      mode = MODES[i][0];
+      level = mode === 'auto' ? 3 : +mode;
+      slow = 0;
+      try { localStorage.setItem(KEY + '-quality', mode); } catch {}
+      applyLevel(); say(MODES[i][1], 'var(--ink)', 1.6);
+    });
     $('sound').addEventListener('click', () => { muted = !muted; $('waves').style.display = muted ? 'none' : ''; });
 
     addEventListener('keydown', ev => {
@@ -243,36 +277,79 @@
       $('plates').append(d);
       setTimeout(() => d.remove(), 900);
     }
-    function burst(pos, color, n, speed, life = 0.6) {
+    // Spell effects are soft glowing sprites; colours above 1 make the bloom pick them up.
+    let flare = 0;
+    const flareAt = new T.Vector3(), flareColor = new T.Color();
+    const light = (pos, color, power) => { flareAt.copy(pos).y += 1; flareColor.set(color); flare = power; };
+    function glow(color, size, power = 3) {
+      const s = new T.Sprite(new T.SpriteMaterial({ map: Art.tex.glow, color: new T.Color(color).multiplyScalar(power), blending: T.AdditiveBlending, depthWrite: false, transparent: true, fog: false }));
+      s.scale.setScalar(size);
+      return s;
+    }
+    const drop = o => { scene.remove(o); o.traverse(c => { if (c.isSprite) c.material.dispose(); }); };
+    function burst(pos, color, n, speed, life = 0.6, float = false) {
       const g = new T.Group();
-      g.position.copy(pos);
+      g.position.copy(pos); g.position.y += float ? 0.2 : 0.7;
       const bits = Array.from({ length: n }, () => {
-        const a = Math.random() * 6.28, m = Models.part(g, 'ball', color, [0, 0, 0], [0.18, 0.18, 0.18], null, true);
-        m.castShadow = false;
-        return { m, x: Math.sin(a) * speed, y: speed * (0.6 + Math.random() * 0.8), z: Math.cos(a) * speed };
+        const a = Math.random() * 6.28, k = 0.4 + Math.random() * 0.8, m = glow(color, 0.2 + Math.random() * 0.22);
+        if (float) m.position.set(Math.sin(a) * 0.8, Math.random() * 0.5, Math.cos(a) * 0.8);
+        g.add(m);
+        return { m, s: m.scale.x, a, x: Math.sin(a) * speed * k, y: speed * (0.5 + Math.random() * 0.8), z: Math.cos(a) * speed * k };
       });
       scene.add(g);
-      fx.push({ g, life, t: 0, step(dt, k) { for (const b of bits) { b.y -= 9 * dt; b.m.position.x += b.x * dt; b.m.position.y += b.y * dt; b.m.position.z += b.z * dt; b.m.scale.setScalar(0.2 * (1 - k)); } } });
+      fx.push({ g, life, t: 0, step(dt, k) {
+        for (const b of bits) {
+          if (float) { b.a += dt * 3.5; b.m.position.set(Math.sin(b.a) * 0.8 * (1 - k * 0.5), b.m.position.y + b.y * dt, Math.cos(b.a) * 0.8 * (1 - k * 0.5)); }
+          else { b.y -= 9 * dt; b.m.position.x += b.x * dt; b.m.position.y += b.y * dt; b.m.position.z += b.z * dt; }
+          b.m.scale.setScalar(b.s * (1 - k * k));
+        }
+      } });
+    }
+    function wave(pos, color, size, life = 0.45) {      // ring that spreads over the ground
+      const m = new T.Mesh(waveGeo, new T.MeshBasicMaterial({ color: new T.Color(color).multiplyScalar(2.2), transparent: true, blending: T.AdditiveBlending, depthWrite: false }));
+      m.position.copy(pos); m.position.y += 0.15;
+      scene.add(m);
+      fx.push({ g: m, life, t: 0, step(dt, k) { m.scale.setScalar(0.3 + size * k); m.material.opacity = 1 - k; }, end() { m.material.dispose(); } });
+    }
+    const waveGeo = new T.RingGeometry(0.8, 1, 48).rotateX(-Math.PI / 2);
+    const arcGeo = new T.RingGeometry(0.75, 1.75, 28, 1, -0.5, 2.6).rotateX(-Math.PI / 2);
+    {      // the slash fades along its length and towards the hand
+      const p = arcGeo.attributes.position, c = [];
+      for (let i = 0; i < p.count; i++) { const t = (i % 29) / 28, v = (i < 29 ? 0 : 1) * Math.sin(t * Math.PI) ** 1.5; c.push(v * 1.6, v * 2, v * 2.8); }
+      arcGeo.setAttribute('color', new T.Float32BufferAttribute(c, 3));
+    }
+    function slashArc(v) {
+      const m = new T.Mesh(arcGeo, new T.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: T.AdditiveBlending, side: T.DoubleSide, depthWrite: false }));
+      m.position.copy(v.root.position); m.position.y += 1.05;
+      m.rotation.order = 'YXZ';
+      m.rotation.y = Math.PI - v.e.yaw + 1.1; m.rotation.z = 0.3;
+      scene.add(m);
+      fx.push({ g: m, life: 0.24, t: 0, step(dt, k) { m.rotation.y -= dt * 7; m.material.opacity = 1 - k * k; }, end() { m.material.dispose(); } });
     }
     function bolt(from, to) {
       const g = new T.Group(), a = from.clone(), b = to.clone();
       a.y += 1.3; b.y += 0.8;
-      Models.part(g, 'ball', 0xff9a2e, [0, 0, 0], [0.55, 0.55, 0.55], null, true);
+      g.add(glow(0xff6a1a, 1.5, 3), glow(0xffd27a, 0.6, 5));
       g.position.copy(a);
       scene.add(g);
-      fx.push({ g, life: 0.16, t: 0, step(dt, k) { g.position.lerpVectors(a, b, k); g.scale.setScalar(1 + k * 0.5); }, end() { burst(b, 0xff9a2e, 10, 3); } });
+      const trail = [];
+      fx.push({ g, life: 0.05 + a.distanceTo(b) / 70, t: 0, step(dt, k) {
+        g.position.lerpVectors(a, b, k); light(g.position, 0xff7a2a, 1);
+        if (trail.length < 14) { const s = glow(0xff5a14, 0.7, 2.4); s.position.copy(g.position); scene.add(s); trail.push(s); fx.push({ g: s, life: 0.35, t: 0, step(_, q) { s.scale.setScalar(0.7 * (1 - q)); } }); }
+      }, end() { burst(to, 0xff7a20, 20, 4.2, 0.55); wave(to, 0xff7a20, 2.4); light(b, 0xff7a2a, 1.4); } });
     }
 
     function handle(ev) {
       const s = views.get(ev.source.id), t = views.get(ev.target.id), mine = ev.target === player;
       switch (ev.type) {
         case 'cast':
-          if (ev.ability === 'slash') { s.swing = 1; tone(700, 180, 0.12, 'triangle', 0.08); }
+          if (ev.ability === 'slash') { s.swing = 1; slashArc(s); tone(700, 180, 0.12, 'triangle', 0.08); }
           if (ev.ability === 'firebolt') { s.swing = 1; bolt(s.root.position, t.root.position); tone(180, 640, 0.18, 'sawtooth', 0.06); }
-          if (ev.ability === 'heal') { burst(s.root.position, 0x7be07f, 14, 2.4, 0.9); tune([523, 659, 784]); }
+          if (ev.ability === 'heal') { burst(s.root.position, 0x5dff6a, 22, 1.7, 1.1, true); wave(s.root.position, 0x5dff6a, 1.9, 0.6); light(s.root.position, 0x5dff6a, 1); tune([523, 659, 784]); }
           break;
         case 'damage':
           t.flash = 1;
+          burst(t.root.position, mine ? 0xff3a2a : ev.target.kind === 'golem' ? 0xffa050 : 0xffe0a0, ev.crit ? 12 : 6, 2.6, 0.35);
           if (ev.source.mob) s.swing = 1;
           number(ev.target, ev.amount + (ev.crit ? '!' : ''), mine ? '#ff8a7d' : ev.crit ? '#ffcf5c' : '#fff', ev.crit);
           if (mine && !calm) shake = Math.min(0.35, ev.amount / 90);
@@ -282,9 +359,9 @@
         case 'error': say(ev.text, '#ffb3a8', 1.3); break;
         case 'death':
           if (mine) { target = null; tune([330, 262, 196]); }
-          else { burst(t.root.position, 0xfff0c0, 10, 3); if (target === ev.target) target = null; }
+          else { burst(t.root.position, 0xffe2a0, 18, 2, 0.9, true); if (target === ev.target) target = null; }
           break;
-        case 'level': say(`დონე ${ev.amount}!`); burst(t.root.position, 0xffcf5c, 22, 4, 1); tune([523, 659, 784, 1047]); break;
+        case 'level': say(`დონე ${ev.amount}!`); burst(t.root.position, 0xffc040, 34, 2.4, 1.4, true); wave(t.root.position, 0xffc040, 3.4, 0.8); light(t.root.position, 0xffc040, 1.4); tune([523, 659, 784, 1047]); break;
         case 'quest':
           say(QUESTS[player.quest] ? `შესრულდა: ${ev.text}` : 'გილოცავ! ხეობა გადარჩა', undefined, 4.5);
           tune([392, 523, 659, 784]);
@@ -296,30 +373,60 @@
 
     // ---------------------------------------------------------------- drawing
     const turn = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
+    /** Bends knees, elbows, cape and tail. */
+    function pose(v, dt, time) {
+      const { e, limbs } = v, m = v.moving, idle = Math.sin(time * 1.8 + e.id), hero = !e.mob, hit = Math.sin(v.swing * Math.PI);
+      for (const l of limbs) {
+        const s = Math.sin(v.walk + l.phase), c = Math.cos(v.walk + l.phase);
+        if (l.arm) {
+          l.top.rotation.set(s * (hero ? 0.55 : 0.4) * m + (1 - m) * 0.05 + idle * 0.02, 0, 0);
+          l.low.rotation.x = -0.35 - 0.45 * m;
+          if (hero) l.top.rotation.z = l === v.arm ? -0.13 : 0.16;
+        } else {
+          l.top.rotation.x = s * 0.72 * m - (l.hind ? 0.12 : 0);
+          l.low.rotation.x = Math.max(0, c) * (l.hind === undefined ? 1.05 : 0.8) * m + (l.hind ? 0.12 : 0.03);
+        }
+      }
+      if (e.air > 0) for (const l of limbs) if (!l.arm) { l.top.rotation.x = l.phase ? -0.7 : 0.25; l.low.rotation.x = 0.9; }
+      if (hero && v.swing > 0) {      // wind up overhead, then cut down and across
+        const k = 1 - v.swing, up = Core.smooth(0, 0.28, k) * (1 - Core.smooth(0.72, 1, k)), down = Core.smooth(0.25, 0.55, k);
+        v.arm.top.rotation.x = -2.5 * up + 1.9 * down * up; v.arm.top.rotation.z = -0.5 * up + 1.0 * down * up;
+        v.arm.low.rotation.x = -1.1 * up + 0.8 * down * up;
+        v.body.rotation.y = (0.45 - 0.95 * down) * up;
+      } else v.body.rotation.y = 0;
+      if (e.kind === 'golem' && v.swing > 0) for (const l of limbs) if (l.arm) { l.top.rotation.x = -2.3 * hit; l.low.rotation.x = -0.5; }
+      if (v.head) { v.head.rotation.x = idle * 0.03 + (e.kind === 'wolf' ? -0.35 * hit + 0.12 * (1 - m) : 0); v.head.rotation.y = Math.sin(time * 0.6 + e.id * 2) * 0.18 * (1 - m); }
+      if (v.tail) { v.tail.rotation.y = Math.sin(time * 4 + e.id) * 0.25; v.tail.rotation.x = 0.45 * m; }
+      if (v.cape) {
+        v.lift = (v.lift || 0) + ((m * 0.75 + Math.min(1, e.air) * 0.5) - (v.lift || 0)) * Math.min(1, dt * 5);
+        const p = v.cape.geometry.attributes.position, rest = v.capeRest;
+        for (let i = 0; i < p.count; i++) {
+          const x = rest[i * 3], y = rest[i * 3 + 1], t = -y / 1.12, flow = Math.sin(time * 6.5 + t * 4 + x * 4) * 0.05 * (0.35 + v.lift);
+          p.setXYZ(i, x * (0.8 + t * 0.45), y * (1 - v.lift * 0.28 * t), -t * (0.2 + v.lift * 0.62) - flow * t * 1.6 - Math.cos(x * 5.2) * 0.05 * (1 - t) + Math.sin(x * 21) * 0.022 * t);
+        }
+        p.needsUpdate = true;
+        if ((v.fold = !v.fold)) v.cape.geometry.computeVertexNormals();
+      }
+    }
     function animate(v, alpha, dt, time) {
-      const { e, body, limbs } = v, x = e.px + (e.x - e.px) * alpha, z = e.pz + (e.z - e.pz) * alpha;
+      const { e, body } = v, x = e.px + (e.x - e.px) * alpha, z = e.pz + (e.z - e.pz) * alpha;
       const speed = Core.len(e.x - e.px, e.z - e.pz) / TICK, live = e.hp > 0, go = (a, b, r) => a + Math.max(-r * dt, Math.min(r * dt, b - a));
       v.root.position.set(x, map.height(x, z) + e.pair + (e.air - e.pair) * alpha, -z);
       v.yaw = turn(v.yaw, e.yaw, 1 - Math.exp(-13 * dt));
       v.root.rotation.y = Math.PI - v.yaw;
       v.moving = go(v.moving, live && speed > 0.2 ? 1 : 0, 7);
-      v.walk += speed * dt * 2.1 / Math.max(0.75, e.radius);
+      v.walk += speed * dt * (e.kind === 'golem' ? 1.1 : e.kind === 'wolf' ? 2.4 : 1.75);
       v.swing = go(v.swing, 0, 3.4); v.flash = go(v.flash, 0, 6); v.dead = live ? 0 : go(v.dead, 1, 2.6);
-      limbs.forEach((l, i) => { l.rotation.x = Math.sin(v.walk + (i % 2) * Math.PI) * 0.65 * v.moving; });
-      if (v.arm && v.swing > 0) v.arm.rotation.x = -2.5 * Math.sin(v.swing * Math.PI);
-      if (v.cape) v.cape.rotation.x = 0.12 + v.moving * 0.45 + Math.sin(v.walk * 2) * 0.06 * v.moving + e.air * 0.15;
+      pose(v, dt, time);
       const puff = 1 + v.flash * 0.14, b = e.kind === 'slime' ? Math.sin(time * 5 + e.id) * 0.1 : 0;
       body.scale.set(puff * (1 - b), puff * (1 + b), puff * (1 - b));
-      body.position.set(0, Math.abs(Math.sin(v.walk)) * 0.05 * v.moving + (e.kind === 'slime' ? Math.abs(Math.sin(v.walk)) * 0.3 * v.moving : 0), v.arm ? 0 : Math.sin(v.swing * Math.PI) * 0.6);
+      body.position.set(0, Math.abs(Math.cos(v.walk)) * 0.045 * Math.min(2, e.radius + 0.5) * v.moving + (e.kind === 'slime' ? Math.abs(Math.sin(v.walk)) * 0.3 * v.moving : 0), v.arm ? 0 : Math.sin(v.swing * Math.PI) * 0.6);
       body.rotation.z = v.dead * 1.45;
       v.root.visible = live || !e.mob || e.respawnIn > e.mob.respawn - 2;
     }
 
     // Things that could hide the hero, as spheres; the camera moves in front of them.
-    const blockers = map.props.filter(o => o.kind === 'tree' || o.kind === 'house').map(o => {
-      const tree = o.kind === 'tree';
-      return { x: o.x, y: map.height(o.x, o.z) + (tree ? 3.9 * o.scale : 2.2), z: -o.z, r: tree ? 2.1 * o.scale : 3.3 };
-    });
+    const blockers = map.props.filter(o => o.kind === 'house').map(o => ({ x: o.x, y: map.height(o.x, o.z) + 2.2, z: -o.z, r: 3.3 }));
     function clearDistance(dir, d) {
       for (const b of blockers) {
         const x = b.x - focus.x, y = b.y - focus.y, z = b.z - focus.z, along = x * dir.x + y * dir.y + z * dir.z, r = b.r + 0.3;
@@ -335,8 +442,8 @@
     function camera(dt, time) {
       const p = views.get(player.id).root.position;
       let yaw = camYaw, pitch = camPitch, d = camDist;
-      if (!playing) { yaw = 0.5 + (calm ? 0 : Math.sin(time * 0.12) * 0.5); pitch = 0.16; d = innerWidth < innerHeight ? 6.2 : 7; }
-      focus.set(p.x, p.y + (playing ? 1.6 : 1.5), p.z);
+      if (!playing) { yaw = 0.5 + (calm ? 0 : Math.sin(time * 0.12) * 0.5); pitch = 0.16; d = innerWidth < innerHeight ? 4.9 : 5; }
+      focus.set(p.x, p.y + (playing ? 1.6 : 1.15), p.z);
       const h = Math.cos(pitch), side = playing ? 1 : -1;     // the title looks at the hero's face
       dir.set(-Math.sin(yaw) * h * side, Math.sin(pitch), Math.cos(yaw) * h * side);
       const want = clearDistance(dir, d);
@@ -345,9 +452,22 @@
       cam.position.y = Math.max(cam.position.y, map.height(cam.position.x, -cam.position.z) + 0.6);
       if (shake > 0) { shake = Math.max(0, shake - dt); cam.position.x += Math.sin(time * 70) * shake * 0.5; cam.position.y += Math.cos(time * 83) * shake * 0.4; }
       cam.lookAt(focus);
-      sun.position.copy(p).add(SUN); sun.target.position.copy(p);
-      sky.dome.position.copy(cam.position);
-      if (!calm) sky.clouds.rotation.y = time * 0.004;
+      // Move the shadow in whole texels, otherwise its edges shimmer while walking.
+      const q = 60 / 2048 * 8;
+      sun.target.position.set(Math.round(p.x / q) * q, Math.round(p.y), Math.round(p.z / q) * q);
+      sun.position.copy(sun.target.position).addScaledVector(Models.SUN, 75);
+      cam.updateMatrixWorld();
+      scenery.update(time, p, cam);
+
+      flare = Math.max(0, flare - dt * 2.4);
+      if (flare > 0.05) { lamp.position.copy(flareAt); lamp.color.copy(flareColor); lamp.intensity = flare * 45; }
+      else {
+        let best = null, gap = 24;
+        for (const f of scenery.fires) { const l = f.distanceTo(p); if (l < gap) { gap = l; best = f; } }
+        lamp.color.set(0xff8a35);
+        lamp.intensity = best ? 13 * Math.min(1, (24 - gap) / 6) * (0.88 + 0.12 * Math.sin(time * 11) * Math.sin(time * 7.3)) : 0;
+        if (best) lamp.position.set(best.x, best.y + 0.3, best.z);
+      }
     }
 
     // ---- HUD: only touches the page when a value changed
@@ -422,7 +542,6 @@
     }
 
     // ---------------------------------------------------------------- loop
-    let frames = 0, slow = 0;
     function frame(now) {
       requestAnimationFrame(frame);
       const dt = Math.min(0.25, Math.max(0, (now - last) / 1000)), time = now / 1000;
@@ -437,22 +556,16 @@
       for (let i = fx.length - 1; i >= 0; i--) {
         const f = fx[i];
         f.t += dt;
-        if (f.t >= f.life) { scene.remove(f.g); fx.splice(i, 1); f.end?.(); } else f.step(dt, f.t / f.life);
+        if (f.t >= f.life) { drop(f.g); fx.splice(i, 1); f.end?.(); } else f.step(dt, f.t / f.life);
       }
       camera(dt, time);
-      cam.updateMatrixWorld();
       if (playing) { hud(dt); if (frames % 3 === 0) minimap(); }
-      renderer.render(scene, cam);
+      if (LEVELS[level].bloom) composer.render(dt); else renderer.render(scene, cam);
 
-      // Weak phone: draw fewer pixels first, then switch shadows off.
+      // Slow phone: step the quality down after about two seconds of low frame rate.
       frames++;
-      if (dt < 0.2) slow += dt > 0.03 ? 1 : -0.5;
-      slow = Math.max(0, slow);
-      if (slow > 60) {
-        slow = 0;
-        if (quality > 1) { quality = Math.max(1, quality - 0.35); resize(); }
-        else if (sun.castShadow) sun.castShadow = false;
-      }
+      if (dt < 0.2) slow = Math.max(0, slow + (dt > 0.03 ? 1 : -0.5));
+      if (slow > 60 && mode === 'auto' && level > 0) { slow = 0; level--; applyLevel(); }
     }
     requestAnimationFrame(t => { last = t; frame(t); });
 
@@ -475,9 +588,11 @@
     });
     if (hot?.playing) play();
     window.claude?.hot?.snapshot?.(() => ({ save: saveData(player), playing }));
-    window.game = { world, player, get target() { return target; }, get camYaw() { return camYaw; }, set camYaw(v) { camYaw = v; } };
+    window.game = { world, player, get target() { return target; }, renderer, get level() { return level; }, get camYaw() { return camYaw; }, set camYaw(v) { camYaw = v; } };
   }
 
   const hotApi = window.claude?.hot;
-  if (hotApi?.ready) hotApi.ready(d => start(d)); else start(hotApi?.data);
+  // Let the title appear first: painting textures and shaping models takes a moment.
+  const boot = d => requestAnimationFrame(() => setTimeout(() => start(d), 30));
+  if (hotApi?.ready) hotApi.ready(boot); else boot(hotApi?.data);
 }

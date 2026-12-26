@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>მწვანე ხეობა</title>
-<meta name="claude:search" content="A 3D fantasy action RPG in Georgian, played in the browser on a phone or computer. The player walks a low-poly valley with a joystick, fights slimes, wolves and a golem boss, gains levels and finishes three quests. Warm evening light, dark green panels. Also: 3D RPG game, MMO prototype, Green Valley.">
+<meta name="claude:search" content="A 3D fantasy action RPG in Georgian, played in the browser on a phone or computer. The player walks a valley with moving grass, water and evening light with a joystick, fights slimes, wolves and a golem boss, gains levels and finishes three quests. Dark green panels. Also: 3D RPG game, MMO prototype, Green Valley.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Georgian:wght@500;700&family=Noto+Serif+Georgian:wght@800&display=swap">
 <style>
@@ -30,6 +30,7 @@ svg{display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:ro
 #quest small{display:block;font-size:13px;color:var(--ink)}
 #map{position:absolute;top:var(--t);right:var(--r);width:104px;height:104px;border-radius:50%;border:3px solid #14302b}
 #sound{position:absolute;top:calc(var(--t) + 112px);right:var(--r);width:44px;height:44px;padding:10px;border-radius:50%;background:var(--panel)}
+#quality{position:absolute;top:calc(var(--t) + 164px);right:var(--r);width:44px;height:44px;padding:10px;border-radius:50%;background:var(--panel)}
 #foe{position:absolute;left:50%;top:calc(var(--t) + 190px);width:220px;transform:translateX(-50%);padding:6px 10px 9px;background:var(--panel);border-radius:12px;text-align:center}
 #say{position:absolute;left:16px;right:16px;top:36%;text-align:center;font:800 24px/1.2 "Noto Serif Georgian",serif;transition:opacity .3s}
 #plates .plate{position:absolute;left:0;top:0;width:160px;margin:-34px 0 0 -80px;text-align:center;font-size:13px;will-change:transform}
@@ -66,7 +67,7 @@ h1{margin:0;font:800 clamp(38px,11vw,68px)/1.05 "Noto Serif Georgian",serif;text
 #reset{min-height:54px;padding:0 18px;border-radius:14px;background:var(--panel)}
 #note{flex-basis:100%;font-size:13px;color:var(--ink)}
 @media(min-width:700px){#foe{top:var(--t);width:280px}}
-@media(max-height:460px){#foe{top:var(--t);width:200px}#say{top:26%;left:29%;right:29%;font-size:20px}#quest{top:calc(var(--t) + 100px)}#title p{margin-top:6px}}
+@media(max-height:460px){#quality{top:calc(var(--t) + 58px);right:calc(var(--r) + 116px)}#sound{top:var(--t);right:calc(var(--r) + 116px)}#foe{top:var(--t);width:200px}#say{top:26%;left:29%;right:29%;font-size:20px}#quest{top:calc(var(--t) + 100px)}#title p{margin-top:6px}}
 @media(hover:hover) and (pointer:fine){#stick{display:none}}
 @media(hover:none){#keys{display:none}}
 @media(prefers-reduced-motion:reduce){.hit span{animation-timing-function:steps(2)}}
@@ -86,6 +87,7 @@ h1{margin:0;font:800 clamp(38px,11vw,68px)/1.05 "Noto Serif Georgian",serif;text
   <div id="quest"><b id="questTitle"></b><small id="questGoal"></small><small id="questHint"></small></div>
   <canvas id="map" width="208" height="208" aria-label="რუკა"></canvas>
   <button id="sound" aria-label="ხმა"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path id="waves" d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/></svg></button>
+  <button id="quality" aria-label="გრაფიკის ხარისხი"><svg viewBox="0 0 24 24"><path d="M12 3l1.800 5.700L19.500 10.500l-5.700 1.800L12 18l-1.800-5.700L4.500 10.500l5.700-1.800zM19 16v4M17 18h4"/></svg></button>
   <div id="foe" hidden><span id="foeName"></span><div class="bar" style="--c:var(--red)"><i id="foeHp"></i><span id="foeText"></span></div></div>
   <div id="say" role="status"></div>
   <div id="stick"><i></i></div>
@@ -111,6 +113,7 @@ h1{margin:0;font:800 clamp(38px,11vw,68px)/1.05 "Noto Serif Georgian",serif;text
 
 <script src="three.min.js"></script>
 <script src="core.js"></script>
+<script src="art.js"></script>
 <script src="models.js"></script>
 <script src="game.js"></script>
 </body>

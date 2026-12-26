@@ -6,9 +6,10 @@ A third-person fantasy RPG, built step by step towards an online game.
 ## Two versions
 
 - **Unity** (`Assets`): the main project, for a computer. See "Run it" below.
-- **Browser** (`web`): the same game for phones, in Georgian, with touch controls. Open `web/index.html` in any browser.
+- **Browser** (`web`): the same game for phones, in Georgian, with touch controls and higher-detail graphics. Open `web/index.html` in any browser.
+  `art.js` makes the textures and shapes in code, `models.js` builds the world and characters, `game.js` runs it.
   Its rules (`web/core.js`) are a JavaScript port of `Assets/Game/Core`, so a balance change must be made in both places.
-  Test with `node --test web/core.test.js`. `web/three.min.js` is three.js 0.170 (MIT licence).
+  Test with `node --test web/core.test.js`. `web/three.min.js` is three.js 0.170 with its bloom pass (MIT licence).
 
 ## Run it (Unity)
 
