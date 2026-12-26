@@ -29,6 +29,7 @@
     <a href="#contact">კონტაქტი</a>
   </nav>
   <a class="call" data-tel></a>
+  <button class="user" id="user" aria-haspopup="dialog" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.500" r="4.500"/><path d="M3 22a9 8 0 0 1 18 0z"/></svg><span>შესვლა</span></button>
   <button class="led" id="led" aria-expanded="false" aria-controls="cop" aria-label="სართულების მენიუ"><i></i><b>8</b></button>
 </header>
 <div class="cop" id="cop" hidden></div>
@@ -152,7 +153,7 @@
 <section class="contact" id="contact" data-floor="1">
   <div class="info">
     <h2>გამოიძახეთ ხელოსანი</h2>
-    <p>შეავსეთ განაცხადი და გამოგვიგზავნეთ WhatsApp-ით ან ელფოსტით. თუ ლიფტი გაჩერებულია, ჯობს პირდაპირ დაგვირეკოთ.</p>
+    <p>შეავსეთ განაცხადი და დაგიკავშირდებით. თუ ლიფტი გაჩერებულია, ჯობს პირდაპირ დაგვირეკოთ.</p>
     <a class="big" data-tel></a>
     <p><a data-mail></a><br><span data-area></span></p>
   </div>
@@ -164,9 +165,10 @@
     <div class="f wide"><label for="msg">აღწერა</label><textarea id="msg" name="msg" rows="4" placeholder="რა ხდება, რომელ სართულზე, როდის დაიწყო"></textarea></div>
     <ul class="bag wide" id="bag" aria-label="განაცხადზე დამატებული"></ul>
     <p class="err wide" id="err" role="alert" hidden></p>
-    <button class="btn wide" type="submit">მოამზადეთ განაცხადი</button>
+    <button class="btn wide" type="submit" id="asksend">მოამზადეთ განაცხადი</button>
     <div class="ready wide" id="ready" hidden tabindex="-1">
-      <h3>განაცხადი მზადაა, აირჩიეთ გაგზავნის გზა</h3>
+      <h3 id="readyh">განაცხადი მზადაა, აირჩიეთ გაგზავნის გზა</h3>
+      <p id="readyp" hidden></p>
       <pre id="text"></pre>
       <div class="acts"><a class="btn" id="wa" target="_blank" rel="noopener">WhatsApp</a><a class="btn line" id="mail">ელფოსტა</a><button class="btn line" type="button" id="copy">დააკოპირეთ</button></div>
     </div>
@@ -185,10 +187,12 @@
 </footer>
 
 <dialog id="sheet" aria-labelledby="sheett"></dialog>
+<dialog id="acct" class="acct" aria-labelledby="accth"></dialog>
 <a class="dock" id="dock" href="#contact" hidden></a>
 
 <script src="js/data.js"></script>
 <script src="js/app.js"></script>
+<script src="js/account.js"></script>
 <script src="js/film.js"></script>
 <script src="js/scenes.js"></script>
 </body>

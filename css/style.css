@@ -334,3 +334,31 @@ dialog::backdrop{background:#120d0ad9}
 @media(max-width:384px){.logo .mark{height:32px}}
 [data-mail]{overflow-wrap:anywhere}
 @media(max-width:560px){footer{grid-template-columns:minmax(0,1fr)}}
+
+/* ანგარიში */
+.user{display:flex;align-items:center;gap:8px;min-height:46px;font-weight:700;font-size:16px;white-space:nowrap}
+.user svg{width:22px;fill:currentColor}.user:hover span{text-decoration:underline;text-decoration-thickness:2px}
+.user span{max-width:9ch;overflow:hidden;text-overflow:ellipsis}
+[aria-busy=true]{opacity:.55;cursor:progress}
+dialog.acct[open]{display:block;width:min(480px,calc(100vw - 24px))}
+dialog.acct.wide[open]{width:min(940px,calc(100vw - 24px))}
+.in{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;padding:clamp(18px,3vw,32px)}
+.in .x{position:static;justify-self:end;margin-bottom:-14px}
+.in h2{font-size:clamp(34px,5vw,46px)}
+.in small{margin-top:-10px;color:var(--s);font-size:15px}
+.in .err{color:var(--r);font-weight:700}
+.lks{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 20px}
+.lk{min-height:44px;font-weight:600;text-decoration:underline;text-underline-offset:.2em}.lk:disabled{color:var(--s);text-decoration:none;cursor:default}
+.demo{background:var(--y);padding:12px 14px;font-size:15px;line-height:1.45;font-weight:600}.demo b{font-size:20px;letter-spacing:.08em}
+/* კოდის ველი ლიფტის ტაბლოა */
+.f input.otp{height:84px;background:#0b0605;color:#ff9d3c;border-color:#0b0605;font-size:52px;font-weight:700;font-stretch:62.5%;letter-spacing:.32em;text-align:center;padding:0 0 0 .32em;caret-color:#ff9d3c}
+.ord{border-top:3px solid var(--k);padding:16px 0 26px;display:grid;gap:12px}
+.ord header{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 16px}.ord header b{font-size:19px}.ord time{color:var(--s);font-size:15px}
+.ord dl{display:grid;grid-template-columns:minmax(96px,auto) minmax(0,1fr);gap:4px 18px}.ord dt{color:var(--s)}.ord dd{overflow-wrap:anywhere}
+.st{justify-self:start;padding:3px 10px;font-weight:700;font-size:15px;background:var(--c)}
+.st.new{background:var(--y)}.st.work,.st.accepted{background:var(--k);color:#fff}.st.done{background:#17653a;color:#fff}
+.adm{display:flex;flex-wrap:wrap;align-items:end;gap:10px;background:var(--c);padding:12px}
+.adm label{display:grid;gap:4px;font-weight:600;font-size:15px;flex:0 1 150px}.adm .grow{flex:1 1 220px}
+.adm input,.adm select{min-height:48px;width:100%;padding:8px 10px;border:2px solid var(--k);border-radius:4px;background:#fff}.adm .btn{min-height:48px}
+.tw{overflow-x:auto}.tw table{width:100%}
+@media(max-width:700px){.user span{display:none}.user{min-width:44px;justify-content:center}.top{gap:14px}}

@@ -22,14 +22,15 @@
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(req)); } catch {} };
   const setTopic = t => { $('topic').value = t; req.f.topic = t; };
 
-  function bag() {
-    const rows = [
+  const chosen = () => [
       ...(req.sign ? [['sign', 'ნიშანი', req.sign]] : []),
       ...req.models.map(id => ['m:' + id, 'მოდელი', model(id).n]),
       ...(req.look ? [['look', 'ინტერიერი', req.look]] : []),
       ...(req.plan ? [['plan', 'შახტა', req.plan]] : []),
       ...req.parts.map(id => [id, 'ნაწილი', part(id).n]),
-    ];
+  ];
+  function bag() {
+    const rows = chosen();
     $('bag').innerHTML = rows.map(([k, a, b]) => `<li><span>${a}</span><b>${esc(b)}</b><button type="button" data-drop="${k}" aria-label="${esc(b)}: ამოშლა">ამოშლა</button></li>`).join('');
     $('dock').hidden = !rows.length;
     $('dock').textContent = `განაცხადი: ${rows.length}`;
@@ -46,8 +47,10 @@
     const a = e.target.closest('[data-topic]'); if (a) { setTopic(a.dataset.topic); save(); }
   });
 
-  $('ask').onsubmit = e => {
+  let sending = false;
+  $('ask').onsubmit = async e => {
     e.preventDefault();
+    if (sending) return;
     const v = i => $(i).value.trim();
     const bad = !v('who') ? ['who', 'ჩაწერეთ სახელი, რომ ვიცოდეთ, ვის მივმართოთ.']
       : v('tel').replace(/\D/g, '').length < 9 ? ['tel', 'ტელეფონის ნომერი არასრულია: საჭიროა მინიმუმ 9 ციფრი.'] : null;
@@ -62,6 +65,21 @@
     $('wa').href = `https://wa.me/${S.contact.whatsapp}?text=${encodeURIComponent(text)}`;
     $('mail').href = `mailto:${S.contact.email}?subject=${encodeURIComponent('განაცხადი: ' + v('topic'))}&body=${encodeURIComponent(text)}`;
     $('copy').textContent = 'დააკოპირეთ';
+    /* სერვერი თუ მუშაობს, განაცხადი ბაზაში ინახება. თუ არა, რჩება WhatsApp და ელფოსტა. */
+    const A = window.Account;
+    let head = 'განაცხადი მზადაა, აირჩიეთ გაგზავნის გზა', more = '';
+    if (A?.on) {
+      sending = true; $('asksend').setAttribute('aria-busy', 'true');
+      try {
+        const { id } = await A.order({ name: v('who'), phone: v('tel'), address: v('adr'), topic: v('topic'), note: v('msg'), items: chosen().map(([, a, b]) => [a, b]) });
+        head = A.demo ? `საცდელი განაცხადი №${id} შენახულია ამ ბრაუზერში` : `განაცხადი №${id} მიღებულია`;
+        more = (A.demo ? 'ნამდვილი გაგზავნისთვის გამოიყენეთ WhatsApp ან ელფოსტა.' : 'დაგიკავშირდებით მითითებულ ნომერზე. სურვილისამებრ, ასლი WhatsApp-ითაც გამოგვიგზავნეთ.') + (A.user ? ' სტატუსს ნახავთ თქვენს ანგარიშში.' : ' დარეგისტრირდით იმავე ნომრით და ნახავთ სტატუსს.');
+        Object.assign(req, { parts: [], models: [], plan: '', look: '', sign: '' }); req.f.msg = ''; $('msg').value = '';
+        bag(); list();
+      } catch (x) { head = 'განაცხადი ვერ გაიგზავნა'; more = `${x.message} შეგიძლიათ WhatsApp-ით ან ელფოსტით გამოგვიგზავნოთ.`; }
+      sending = false; $('asksend').removeAttribute('aria-busy');
+    }
+    $('readyh').textContent = head; $('readyp').textContent = more; $('readyp').hidden = !more;
     $('ready').hidden = false; $('ready').focus({ preventScroll: true });
     $('ready').scrollIntoView({ block: 'nearest', behavior: smooth });
   };
