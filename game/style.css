@@ -45,7 +45,7 @@ fieldset p{margin:8px 0 0;font-size:15px;color:var(--soft)}
 #pauseb{pointer-events:auto;right:0;top:min(200px,32vw);width:44px;background:#0006;color:#fff}
 #touch{position:fixed;inset:auto max(14px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));display:flex;justify-content:space-between;align-items:end;gap:12px;pointer-events:none}
 #touch div{display:flex;gap:8px;flex-wrap:wrap;justify-content:end}
-#touch button{pointer-events:auto;touch-action:none;width:76px;height:76px;border-radius:50%;background:#0007;color:#fff;border:2px solid #fff9}
+#touch button{padding:0;line-height:1.15;pointer-events:auto;touch-action:none;width:76px;height:76px;border-radius:50%;background:#0007;color:#fff;border:2px solid #fff9}
 #touch button.on{background:#fff;color:var(--ink)}#touch .hot{background:#cf2027cc}
 #touch>div:last-child{max-width:168px}
 .touch #dial{right:auto;left:0;bottom:92px;transform:scale(.68);transform-origin:left bottom}

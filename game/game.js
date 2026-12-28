@@ -62,7 +62,7 @@ const letGo = () => { for (const k in keys) keys[k] = false; };
 addEventListener('blur', () => { letGo(); if (state === 'race' || state === 'count') pause(); });
 function readInput() {
   const i = { steer: (keys.left ? 1 : 0) - (keys.right ? 1 : 0), gas: keys.up ? 1 : 0, brake: keys.down ? 1 : 0, hand: !!keys.hand, nitro: !!keys.nitro };
-  if (touch && !keys.down) i.gas = 1;
+  if (touch && !keys.down && (keys.hand || keys.nitro)) i.gas = 1;   // one thumb: drift and nitro keep the gas on
   const p = navigator.getGamepads?.()?.[0];
   if (p) { const a = p.axes[0] || 0, b = n => p.buttons[n]?.value || 0; if (Math.abs(a) > .12) i.steer = -a; i.gas = Math.max(i.gas, b(7)); i.brake = Math.max(i.brake, b(6)); i.hand ||= b(0) > .5; i.nitro ||= b(1) > .5 || b(5) > .5; }
   return i;
@@ -181,13 +181,13 @@ const ghostKey = () => `ghost.${opt.sky}`, bestKey = () => `best.${opt.sky}`;
 function start() {
   sound.start(); field(); state = 'count'; count = 3.6; $('menu').hidden = $('card').hidden = true; $('hud').hidden = false; $('touch').hidden = !touch; document.body.classList.toggle('touch', touch); $('last').textContent = ''; $('msg').textContent = ''; $('pos').style.visibility = opt.mode === 'Race' ? '' : 'hidden'; me.rec = []; letGo(); document.activeElement?.blur();
   const g = opt.mode === 'Race' ? null : store.get(ghostKey()); if (g?.p?.length) { const car = makeCar(CARS[g.car] ? g.car : 'Mgeli', 0xffffff, 'G'); car.root.traverse(o => { if (o.isSprite) { o.visible = false; o.scale.setScalar(0); } else if (o.material) { o.material = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .22, depthWrite: false }); o.castShadow = false; } }); car.root.visible = false; scene.add(car.root); ghost = { car, p: g.p }; }
-  say(touch ? 'Gas is automatic. Hold Drift in corners' : 'Arrows drive, Space drifts, Shift is nitro'); popT = 4.5;
+  say(touch ? 'Hold Front to drive, Back to brake' : 'Arrows drive, Space drifts, Shift is nitro'); popT = 4.5;
   camReady = false; resize();
 }
 function toMenu() { state = 'menu'; field(); $('menu').hidden = false; $('hud').hidden = $('touch').hidden = $('card').hidden = true; lights(0); drawMenu(); resize(); }
 let back = 'race';
 function card(title, body, btns) { $('ct').textContent = title; $('cb').innerHTML = body; $('cr').replaceChildren(...btns.map(([t, f]) => { const b = document.createElement('button'); b.textContent = t; b.onclick = f; return b; })); $('card').hidden = false; $('cr').firstChild.focus({ preventScroll: true }); }
-const HELP = touch ? '<dl><dt>Gas</dt><dd>automatic</dd><dt>Drift</dt><dd>hold while steering; it fills the nitro</dd><dt>Khinkali</dt><dd>drive through one for a nitro refill</dd></dl>' : '<dl><dt>Arrows or WASD</dt><dd>drive</dd><dt>Space</dt><dd>drift; it fills the nitro</dd><dt>Shift or N</dt><dd>nitro</dd><dt>C</dt><dd>change camera</dd><dt>R</dt><dd>back to the road</dd><dt>M</dt><dd>sound on or off</dd><dt>P or Esc</dt><dd>pause</dd></dl>';
+const HELP = touch ? '<dl><dt>Front</dt><dd>drive forward</dd><dt>Back</dt><dd>brake, then reverse</dd><dt>Drift</dt><dd>hold while steering; it fills the nitro</dd><dt>Nitro</dt><dd>extra speed</dd><dt>Khinkali</dt><dd>drive through one for a nitro refill</dd></dl>' : '<dl><dt>Arrows or WASD</dt><dd>drive</dd><dt>Space</dt><dd>drift; it fills the nitro</dd><dt>Shift or N</dt><dd>nitro</dd><dt>C</dt><dd>change camera</dd><dt>R</dt><dd>back to the road</dd><dt>M</dt><dd>sound on or off</dd><dt>P or Esc</dt><dd>pause</dd></dl>';
 function pause() { back = state; state = 'pause'; letGo(); card('Paused', HELP, [['Continue', resume], ['Restart', start], ['Menu', toMenu]]); }
 function resume() { $('card').hidden = true; state = back; last = performance.now(); }
 function rescue() { const o = T.pos(me.s, 0); Object.assign(me, { x: o.x, z: o.z, h: o.h, vx: 0, vz: 0, vf: 0, yaw: 0, drift: 0 }); follow(me); }
