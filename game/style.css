@@ -13,12 +13,14 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 #menu{position:fixed;top:0;bottom:0;left:0;width:min(400px,46vw);background:#fff;display:flex;flex-direction:column;touch-action:pan-y}
 #menu header{background:var(--red);color:#fff;padding:max(22px,env(safe-area-inset-top)) 24px 18px max(24px,env(safe-area-inset-left))}
 #menu header p{margin:6px 0 0}
-.opts{flex:1;overflow-y:auto;padding:14px 24px;padding-left:max(24px,env(safe-area-inset-left))}
-fieldset{border:0;padding:0;margin:0 0 13px}
+.opts{flex:1;overflow-y:auto;padding:10px 24px;padding-left:max(24px,env(safe-area-inset-left))}
+fieldset{border:0;padding:0;margin:0 0 10px}
 legend{font-weight:600;padding:0;margin-bottom:4px}
 fieldset p{margin:8px 0 0;font-size:15px;color:var(--soft)}
 .seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:2px;background:var(--line);padding:2px}
 .seg button{padding:0 4px}
+.ic{width:24px;height:24px;display:block;margin:auto;fill:none;stroke:currentColor;stroke-width:2.6}.ic.f{fill:currentColor;stroke:none}
+#menu header{position:relative}#menu header button{position:absolute;right:14px;top:max(14px,env(safe-area-inset-top));width:44px;background:#0003;color:#fff}
 .seg button{background:#fff}.seg button:hover{background:#f1f3f4}
 .seg button[aria-pressed=true]{background:var(--ink);color:#fff}
 #bars{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:center;margin-top:8px;font-size:15px}
@@ -34,15 +36,15 @@ fieldset p{margin:8px 0 0;font-size:15px;color:var(--soft)}
 #hud b{font-variant-numeric:tabular-nums;line-height:.9}
 #pos{left:0;top:0;display:flex;align-items:baseline;gap:8px;font-weight:600;font-size:20px}#pos b{font-size:92px}
 #laps{left:0;top:92px;font-weight:600}#laps p{margin:0}#time{font-size:36px}#last{font-size:15px}
-#map{right:0;top:0;width:min(190px,30vw);height:min(190px,30vw)}
-#msg{left:0;right:0;top:20%;text-align:center;font-size:clamp(60px,14vw,150px);line-height:1}
-#pop{left:0;right:0;top:12%;text-align:center;font-size:clamp(26px,4vw,40px);opacity:0;transition:opacity .25s}
+#hud{--m:min(190px,30vw)}#map{right:0;top:0;width:var(--m);height:var(--m)}
+#msg{left:0;right:0;top:27%;text-align:center;font-size:clamp(60px,14vw,150px);line-height:1}
+#pop{position:fixed;left:16px;right:16px;padding:0 clamp(0px,(100vw - 700px)*9,200px);top:16%;text-align:center;font-size:clamp(26px,4vw,40px);line-height:1.05;color:#fff;text-shadow:0 1px 3px #000b,0 0 14px #0008;opacity:0;transition:opacity .25s;pointer-events:none}
 #dial{right:0;bottom:0;width:200px;height:165px;text-align:center}
 #dial svg{position:absolute;inset:0;overflow:visible;filter:drop-shadow(0 1px 2px #0007)}
 #dial path{fill:none;stroke-width:11;stroke:#fff;stroke-dasharray:0 200}#dial .tr{stroke:#0006;stroke-dasharray:none}#dial .n,#nos{stroke-width:9}#nos{stroke:#ffcc33}
 #dial b{position:absolute;left:0;right:0;top:66px;font-size:52px}#dial span{position:absolute;left:0;right:0;top:118px;font-weight:600}
 #dial i{position:absolute;left:0;right:0;bottom:0;font:600 18px Barlow,system-ui,sans-serif}
-#pauseb{pointer-events:auto;right:0;top:min(200px,32vw);width:44px;background:#0006;color:#fff}
+#tools{right:calc(var(--m) + 12px);top:0;display:flex;gap:6px}#tools button{pointer-events:auto;width:44px;background:#0007;color:#fff}#tools button:hover{background:#000b}
 #touch{position:fixed;inset:auto max(14px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));display:flex;justify-content:space-between;align-items:end;gap:12px;pointer-events:none}
 #touch div{display:flex;gap:8px;flex-wrap:wrap;justify-content:end}
 #touch button{padding:0;line-height:1.15;pointer-events:auto;touch-action:none;width:76px;height:76px;border-radius:50%;background:#0007;color:#fff;border:2px solid #fff9}
@@ -50,16 +52,29 @@ fieldset p{margin:8px 0 0;font-size:15px;color:var(--soft)}
 #touch>div:last-child{max-width:168px}
 .touch #dial{right:auto;left:0;bottom:92px;transform:scale(.68);transform-origin:left bottom}
 #card{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(480px,calc(100vw - 32px));max-height:calc(100% - 32px);overflow:auto;background:#fff;padding:26px;touch-action:pan-y}
+body:has(#card:not([hidden])) :is(#touch,#pop,#msg,#dial,#tools){visibility:hidden}
 #card table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}#card td{padding:7px 6px;border-top:1px solid var(--line)}#card td:last-child{text-align:right}
 #card tr.me{background:var(--red);color:#fff;font-weight:600}
 #card dl{display:grid;grid-template-columns:auto 1fr;gap:6px 18px;margin:0}#card dt{font-weight:600}#card dd{margin:0;color:var(--soft)}
-.row{display:flex;gap:8px;margin-top:20px}.row button{flex:1;background:#e8ebed}.row button:first-child{background:var(--red);color:#fff}
-@media(max-width:700px) and (orientation:portrait){
- #menu{top:auto;right:0;width:auto;height:62%}
- #menu header{padding:14px 18px 10px}#menu header p{margin-top:2px}h1{font-size:40px}
- .opts{padding:12px 18px}
- #touch button{width:66px;height:66px}#touch>div:last-child{max-width:148px}
- #pop{top:24%}
- #pos b{font-size:68px}#laps{top:70px}
+.row{display:flex;gap:8px;margin-top:20px}.row button{flex:1;background:#e8ebed}.row button:first-child{background:var(--red);color:#fff}.row.alt button{background:#fff;color:var(--ink);border:1px solid #b9bfc3;padding:0 4px}
+/* phones: one row per choice, so the whole menu fits without scrolling */
+@media(max-width:900px) and (orientation:portrait),(max-height:560px){
+ #menu header{padding:10px 18px}#menu header p,#note,#best{display:none}#menu header button{top:4px}
+ h1{font-size:34px}.opts{flex:0 1 auto;padding:10px 16px}
+ fieldset{margin-bottom:8px;display:flow-root}legend{float:left;width:82px;line-height:44px;margin:0;font-size:15px}
+ .seg,#paints{margin-left:82px}.seg button{font-size:14px;padding:0 2px;min-height:40px}
+ #paints{gap:4px;justify-content:space-between;flex-wrap:nowrap}#paints button{width:36px;height:36px;min-height:36px;margin:4px 2px}
+ #bars{grid-template-columns:repeat(3,auto minmax(0,1fr));gap:6px;font-size:13px;clear:both}
+ .big{min-height:58px;font-size:26px}
+ #card{padding:18px}#card h2{font-size:32px;margin-bottom:8px}#card td{padding-block:5px}.row{margin-top:12px}.row.alt button{font-size:14px}
 }
-@media(max-height:480px) and (orientation:landscape){h1{font-size:34px}#menu header{padding-block:10px}#pos b{font-size:60px}#laps{top:60px}#time{font-size:26px}#map{width:110px;height:110px}#pauseb{top:0;right:120px}#touch button{width:64px;height:64px}#touch>div:last-child{max-width:none}}
+@media(max-width:900px) and (orientation:portrait){
+ #menu{top:auto;right:0;width:auto;max-height:75%}#menu .opts{padding-bottom:14px}
+ #touch button{width:70px;height:70px}#touch>div:last-child{max-width:148px}
+ #pos b{font-size:64px}#laps{top:64px}#time{font-size:30px}#pop{padding:0;top:max(21%,calc(min(190px,30vw) + 26px))}#msg{top:max(29%,calc(min(190px,30vw) + 96px))}
+}
+@media(max-height:560px) and (orientation:landscape){
+ #menu{width:min(430px,52vw);background:#fff}.opts{flex:1}
+ #hud{--m:120px}#pos b{font-size:58px}#laps{top:56px}#time{font-size:26px}#pop{top:19%;font-size:26px}#msg{font-size:80px}
+ #touch button{width:66px;height:66px}#touch>div:last-child{max-width:none}
+}

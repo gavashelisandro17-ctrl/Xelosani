@@ -50,6 +50,7 @@ addEventListener('keydown', e => {
   if (e.repeat) return;
   if (e.code === 'KeyC' && playing) view = (view + 1) % 3;
   if (e.code === 'KeyM') sound.mute(muted = !muted);
+  if (e.code === 'KeyF') fullscreen();
   if (e.code === 'KeyR' && state === 'race') rescue();
   if (e.code === 'Escape' || e.code === 'KeyP') playing ? pause() : state === 'pause' && resume();
 });
@@ -139,7 +140,7 @@ function rival(r, dt) {
   const k = T.f(T.k, r.s), adv = r.v * dt / Math.max(.5, 1 - k * r.lat); r.prog += adv; r.s = ((r.prog % L) + L) % L;
   const o = T.pos(r.s, r.lat); r.x = o.x; r.z = o.z; r.y = o.y; const slide = clamp(k * r.v * r.v / 27, -1, 1); r.st = clamp(k * 24, -1, 1);
   r.h = o.h + Math.atan2(r.lv, Math.max(r.v, 6)) + slide * Math.abs(slide) * .16; r.vf = r.v; r.i = Math.round(r.s / T.ds) % T.N;
-  r.car.pose(r.x, r.y, r.z, r.h, Math.atan(T.f(T.slope, r.s)), clamp(slide * .05, -.06, .06), r.st, r.v, dt); r.car.lights(world.now.night, a < 0);
+  r.car.pose(r.x, r.y, r.z, r.h, Math.atan(T.f(T.slope, r.s)), clamp(slide * .05, -.06, .06), r.st, r.v, dt); r.car.lights(world.now.night, a < 0); r.car.root.visible = state !== 'menu';
   if (Math.abs(slide) > .8 && r.v > 18 && Math.random() < dt * 22) smoke(r, .22);
 }
 function smoke(c, a) { const w = Math.random() < .5 ? 1 : -1, sn = world.now.snow || c.verge, dk = world.now.night ? .35 : 1, x = c.x - Math.sin(c.h) * 1.3 + Math.cos(c.h) * w * .75, z = c.z - Math.cos(c.h) * 1.3 - Math.sin(c.h) * w * .75, col = world.now.snow ? [.95, .97, 1] : c.verge ? [.62, .54, .4] : [.86, .86, .88]; fx.emit(x, c.y + .2, z, c.vf * Math.sin(c.h) * .18 + (Math.random() - .5) * 2, .8 + Math.random() * 1.4, c.vf * Math.cos(c.h) * .18 + (Math.random() - .5) * 2, .7 + Math.random() * .5, .7, 3.4, col[0] * dk, col[1] * dk, col[2] * dk, a * (sn ? 1.3 : 1)); }
@@ -181,14 +182,24 @@ const ghostKey = () => `ghost.${opt.sky}`, bestKey = () => `best.${opt.sky}`;
 function start() {
   sound.start(); field(); state = 'count'; count = 3.6; $('menu').hidden = $('card').hidden = true; $('hud').hidden = false; $('touch').hidden = !touch; document.body.classList.toggle('touch', touch); $('last').textContent = ''; $('msg').textContent = ''; $('pos').style.visibility = opt.mode === 'Race' ? '' : 'hidden'; me.rec = []; letGo(); document.activeElement?.blur();
   const g = opt.mode === 'Race' ? null : store.get(ghostKey()); if (g?.p?.length) { const car = makeCar(CARS[g.car] ? g.car : 'Mgeli', 0xffffff, 'G'); car.root.traverse(o => { if (o.isSprite) { o.visible = false; o.scale.setScalar(0); } else if (o.material) { o.material = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .22, depthWrite: false }); o.castShadow = false; } }); car.root.visible = false; scene.add(car.root); ghost = { car, p: g.p }; }
-  say(touch ? 'Hold Front to drive, Back to brake' : 'Arrows drive, Space drifts, Shift is nitro'); popT = 4.5;
+  say(touch ? 'Hold Front to drive' : 'Arrows drive, Space drifts, Shift is nitro'); popT = 4.5;
   camReady = false; resize();
 }
 function toMenu() { state = 'menu'; field(); $('menu').hidden = false; $('hud').hidden = $('touch').hidden = $('card').hidden = true; lights(0); drawMenu(); resize(); }
 let back = 'race';
 function card(title, body, btns) { $('ct').textContent = title; $('cb').innerHTML = body; $('cr').replaceChildren(...btns.map(([t, f]) => { const b = document.createElement('button'); b.textContent = t; b.onclick = f; return b; })); $('card').hidden = false; $('cr').firstChild.focus({ preventScroll: true }); }
-const HELP = touch ? '<dl><dt>Front</dt><dd>drive forward</dd><dt>Back</dt><dd>brake, then reverse</dd><dt>Drift</dt><dd>hold while steering; it fills the nitro</dd><dt>Nitro</dt><dd>extra speed</dd><dt>Khinkali</dt><dd>drive through one for a nitro refill</dd></dl>' : '<dl><dt>Arrows or WASD</dt><dd>drive</dd><dt>Space</dt><dd>drift; it fills the nitro</dd><dt>Shift or N</dt><dd>nitro</dd><dt>C</dt><dd>change camera</dd><dt>R</dt><dd>back to the road</dd><dt>M</dt><dd>sound on or off</dd><dt>P or Esc</dt><dd>pause</dd></dl>';
-function pause() { back = state; state = 'pause'; letGo(); card('Paused', HELP, [['Continue', resume], ['Restart', start], ['Menu', toMenu]]); }
+const HELP = touch ? '<dl><dt>Front</dt><dd>drive forward</dd><dt>Back</dt><dd>brake, then reverse</dd><dt>Drift</dt><dd>hold while steering; it fills the nitro</dd><dt>Nitro</dt><dd>extra speed</dd><dt>Khinkali</dt><dd>drive through one for a nitro refill</dd></dl>' : '<dl><dt>Arrows or WASD</dt><dd>drive</dd><dt>Space</dt><dd>drift; it fills the nitro</dd><dt>Shift or N</dt><dd>nitro</dd><dt>C</dt><dd>change camera</dd><dt>R</dt><dd>back to the road</dd><dt>M</dt><dd>sound on or off</dd><dt>F</dt><dd>full screen</dd><dt>P or Esc</dt><dd>pause</dd></dl>';
+function pause() { back = state; state = 'pause'; letGo(); card('Paused', HELP + '<div class="row alt"><button id="snd"></button><button id="camb"></button><button id="rst">Reset car</button></div>', [['Continue', resume], ['Restart', start], ['Menu', toMenu]]);
+  const label = () => { $('snd').textContent = `Sound: ${muted ? 'off' : 'on'}`; $('camb').textContent = `Camera: ${['near', 'far', 'bonnet'][view]}`; }; label();
+  $('snd').onclick = () => { sound.mute(muted = !muted); label(); }; $('camb').onclick = () => { view = (view + 1) % 3; camera(.016); label(); }; $('rst').onclick = () => { if (back === 'race') rescue(); resume(); };
+}
+// full screen, where the browser offers it (iPhones do not)
+const root = document.documentElement, fsOn = () => document.fullscreenElement || document.webkitFullscreenElement, askFs = root.requestFullscreen || root.webkitRequestFullscreen;
+async function fullscreen() {
+  try { if (fsOn()) await (document.exitFullscreen || document.webkitExitFullscreen).call(document); else await askFs.call(root); } catch { say('Full screen is not available here'); }
+}
+document.querySelectorAll('[data-fs]').forEach(b => { b.hidden = !askFs || !(document.fullscreenEnabled || document.webkitFullscreenEnabled); b.onclick = () => { b.blur(); fullscreen(); }; });
+for (const n of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(n, () => document.querySelectorAll('[data-fs]').forEach(b => { b.setAttribute('aria-label', fsOn() ? 'Leave full screen' : 'Full screen'); b.querySelector('path').setAttribute('d', fsOn() ? 'M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5' : 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5'); }));
 function resume() { $('card').hidden = true; state = back; last = performance.now(); }
 function rescue() { const o = T.pos(me.s, 0); Object.assign(me, { x: o.x, z: o.z, h: o.h, vx: 0, vz: 0, vf: 0, yaw: 0, drift: 0 }); follow(me); }
 function lights(n) { world.lights.forEach((l, i) => l.material.color.set(n === 4 ? 0x35e06a : i < n ? 0xff2a1a : 0x331111)); }
@@ -294,7 +305,7 @@ let ratio = Math.min(devicePixelRatio || 1, 1.75), slowT = 0, frames = 0;
 function resize() {
   const w = innerWidth, h = innerHeight; renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); cam.aspect = w / h;
   // keep the car in the part of the screen the menu leaves free
-  if (state === 'menu') { if (w <= 700 && h > w) cam.setViewOffset(w, h, 0, h * .29, w, h); else cam.setViewOffset(w, h, -Math.min(400, w * .46) / 2, 0, w, h); } else cam.clearViewOffset();
+  if (state === 'menu') { const m = $('menu').getBoundingClientRect(); if (m.width >= w - 1) cam.setViewOffset(w, h, 0, m.height / 2, w, h); else cam.setViewOffset(w, h, -m.width / 2, 0, w, h); } else cam.clearViewOffset();
   cam.updateProjectionMatrix(); fx.size(h * ratio * .9);
 }
 let last = 0, acc = 0;

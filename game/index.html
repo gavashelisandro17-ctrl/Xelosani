@@ -13,7 +13,7 @@
 <div id="load"><h1>Jvari Pass</h1><p>Raising the mountains…</p></div>
 
 <section id="menu" aria-label="Race setup" hidden>
-  <header><h1>Jvari Pass</h1><p>A three-lap rally over the Caucasus. Mind the cows.</p></header>
+  <header><button data-fs aria-label="Full screen"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button><h1>Jvari Pass</h1><p>A three-lap rally over the Caucasus. Mind the cows.</p></header>
   <div class="opts">
     <fieldset><legend>Car</legend><div class="seg" id="cars"></div><p id="note"></p><div id="bars"></div></fieldset>
     <fieldset><legend>Paint</legend><div id="paints"></div></fieldset>
@@ -28,13 +28,13 @@
   <div id="laps"><p><span id="lapn">Lap 1 of 3</span></p><b id="time">0:00.00</b><p id="last"></p></div>
   <canvas id="map" width="300" height="300" aria-label="Track map"></canvas>
   <div id="msg" role="status"></div>
-  <div id="pop"></div>
   <div id="dial"><svg viewBox="0 0 200 170" aria-hidden="true"><path class="tr" pathLength="100" d="M36 150A80 80 0 1 1 164 150"/><path id="rev" pathLength="100" d="M36 150A80 80 0 1 1 164 150"/><path class="tr n" pathLength="100" d="M52 137A60 60 0 1 1 148 137"/><path id="nos" pathLength="100" d="M52 137A60 60 0 1 1 148 137"/></svg><b id="kmh">0</b><span>km/h</span><i id="gear">1</i></div>
-  <button id="pauseb" aria-label="Pause">II</button>
+  <div id="tools"><button data-fs aria-label="Full screen"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button><button id="pauseb" aria-label="Pause"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button></div>
 </div>
+<div id="pop" role="status"></div>
 <div id="touch" hidden>
-  <div><button data-k="left" aria-label="Steer left">◀</button><button data-k="right" aria-label="Steer right">▶</button></div>
-  <div><button data-k="hand">Drift</button><button data-k="nitro" class="hot">Nitro</button><button data-k="down" aria-label="Brake and reverse">▼<br>Back</button><button data-k="up" aria-label="Drive forward">▲<br>Front</button></div>
+  <div><button data-k="left" aria-label="Steer left"><svg class="ic f" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-8 7 8 7z"/></svg></button><button data-k="right" aria-label="Steer right"><svg class="ic f" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l8 7-8 7z"/></svg></button></div>
+  <div><button data-k="hand">Drift</button><button data-k="nitro" class="hot">Nitro</button><button data-k="down" aria-label="Brake and reverse"><svg class="ic f" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8l7 8 7-8z"/></svg>Back</button><button data-k="up" aria-label="Drive forward"><svg class="ic f" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 16l7-8 7 8z"/></svg>Front</button></div>
 </div>
 
 <section id="card" hidden><h2 id="ct"></h2><div id="cb"></div><div class="row" id="cr"></div></section>
