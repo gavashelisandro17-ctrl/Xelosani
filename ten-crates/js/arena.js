@@ -288,7 +288,7 @@ var Arena = (() => {
       time += dt; const me = match.me;
       for (const p of match.ps) if (p.lift) { p.lift *= Math.exp(-dt * 13); if (Math.abs(p.lift) < 0.002) p.lift = 0; }
       /* camera */
-      shake *= Math.exp(-dt * 6); const sx = shake * Math.sin(time * 71) * 0.03, sy = shake * Math.cos(time * 83) * 0.03;
+      shake = o.calm ? 0 : shake * Math.exp(-dt * 6); const sx = shake * Math.sin(time * 71) * 0.03, sy = shake * Math.cos(time * 83) * 0.03;
       let fov = cam.aspect < 1 ? 78 : 62;
       if (o.free) o.free(cam, time); else if (me.dead) { dead.t += dt; const k = smooth(clamp(dead.t / 0.8)), b = me.killer && me.killer !== me && !me.killer.dead ? me.killer : null, fx = Math.sin(me.yaw), fz = Math.cos(me.yaw); let d = 3.2 * k; const h = 1.6 + k * 1.1, w = match.world.ray(me.x, me.y + h, me.z, fx, 0.0001, fz, d + 0.3); if (w) d = Math.max(0, w.t - 0.3); eyeOf.set(me.x + fx * d, me.y + h, me.z + fz * d); cam.position.copy(eyeOf); if (b) look.lerp(P.set(b.x, b.y + 1.2, b.z), 1 - Math.exp(-dt * 6)); else look.lerp(P.set(me.x, me.y + 0.5, me.z), 1 - Math.exp(-dt * 6)); cam.lookAt(look); }
       else { dead.t = 0; const land = anim.land * 0.09; cam.position.set(me.x, match.eye(me) - (me.lift || 0) - land, me.z); cam.rotation.set(clamp(me.pitch + me.px, -1.55, 1.55) + sy, me.yaw + me.py + sx, sx * 0.6); look.set(me.x - Math.sin(me.yaw) * 5, me.y + 1.5, me.z - Math.cos(me.yaw) * 5); const g = match.gun(me).a, t = Math.tan(fov * Math.PI / 360) * lerp(1, g.zoom || 1, smooth(me.ads)); fov = Math.atan(t) * 360 / Math.PI + (me.run ? 3 : 0); }
