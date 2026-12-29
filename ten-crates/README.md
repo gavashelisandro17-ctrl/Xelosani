@@ -31,7 +31,7 @@ Open `index.html`. That is all: no build, no install. It also works from any sta
 | The three maps | `js/maps.js` |
 | Match rules, bots, bot levels, coins per takedown | `js/match.js` |
 | Collisions, bullets' paths, routes for the bots | `js/world.js` |
-| Drawing the match: soldiers, hands, effects, lobby model | `js/arena.js` |
+| Drawing the match: the figures, hands, effects, lobby model | `js/arena.js` |
 | Input, heads-up display, pause, results | `js/play.js` |
 | Coins, free coins, loadout, selling, trade up, saving | `js/game.js` |
 | The 100 item models | `js/models-guns.js`, `js/models-gear.js`, built with the helpers in `js/kit.js` |
