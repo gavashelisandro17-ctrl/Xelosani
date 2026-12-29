@@ -1,14 +1,19 @@
 /* Rules and save data. No rendering here, so it also runs in the tests. Coins are play money. */
 var createGame = (store, random = Math.random, now = Date.now) => {
+  const SLOTS = ['primary', 'sidearm', 'melee', 'gear'];
   const { TIERS, CRATES, CATS, SKINS } = CATALOG;
   const KEY = 'ten-crates', START = 1000, FREE = 300, FREE_EVERY = 5 * 60e3, TRADE = 5;
-  let s = { v: 1, coins: START, items: [], seen: {}, opened: {}, next: 1, freeAt: 0, sound: true };
+  const blank = () => ({ v: 1, coins: START, items: [], seen: {}, opened: {}, next: 1, freeAt: 0, sound: true, load: {}, stats: { played: 0, won: 0, kills: 0, heads: 0 }, set: { map: 'dock', mode: 'team', level: 1, sens: 1, auto: true } });
+  let s = blank();
+  /* A save from before there were matches: take the rarest thing owned for each slot. */
+  const arm = () => { s.load = {}; for (const i of [...s.items].sort((a, b) => SKINS[b.s].tier - SKINS[a.s].tier)) s.load[ARSENAL.slotOf(i.s)] ??= i.i; };
   try {
     const o = JSON.parse(store.getItem(KEY));
-    if (o && o.v === 1) { s = { ...s, ...o }; s.items = s.items.filter(i => SKINS[i.s]); }
+    if (o && o.v === 1) { const b = blank(); s = { ...b, ...o, stats: { ...b.stats, ...o.stats }, set: { ...b.set, ...o.set } }; s.items = s.items.filter(i => SKINS[i.s]); if (!o.load) arm(); }
   } catch { /* no save, or storage is blocked: start fresh */ }
   const save = () => { try { store.setItem(KEY, JSON.stringify(s)); } catch { /* play on without saving */ } };
 
+  const slotOf = i => ARSENAL.slotOf(i.s), used = id => SLOTS.some(k => s.load[k] === id);
   const pickTier = r => { for (let t = 0; t < TIERS.length; t++) if ((r -= TIERS[t].odds) < 0) return t; return 0; };
   /* Skewed towards clean items; the tails are rare. */
   const rollWear = () => Math.min(0.999, Math.max(0, 0.5 * random() + 0.5 * random() * random() * 1.3));
@@ -21,6 +26,8 @@ var createGame = (store, random = Math.random, now = Date.now) => {
     s.seen[d.s] = (s.seen[d.s] || 0) + 1;
     s.coins += bonus;
     s.items.push(item);
+    /* The first thing you own for an empty slot goes straight into it. */
+    if (!s.items.some(i => i.i === s.load[slotOf(item)])) s.load[slotOf(item)] = item.i;
     return { ...item, fresh, bonus };
   };
   const worth = i => CATALOG.value(SKINS[i.s], i.w);
@@ -30,7 +37,17 @@ var createGame = (store, random = Math.random, now = Date.now) => {
   return {
     TRADE, FREE,
     get state() { return s; },
-    save, roll, pickTier, worth, total,
+    save, roll, pickTier, worth, total, used,
+    /* What you take into a match: your own items, or a loaner where you have none. */
+    loadout() { const o = {}; for (const k of SLOTS) o[k] = s.items.find(i => i.i === s.load[k]) || ARSENAL.LOAN[k]; return o; },
+    equip(id) { const it = s.items.find(i => i.i === id); if (!it) return false; s.load[slotOf(it)] = id; save(); return true; },
+    unequip(slot) { s.load[slot] = null; save(); },
+    /* Book a finished or abandoned match: coins, totals and takedowns per item. */
+    played({ coins, won, kills, heads, used: by = {}, over = true }) {
+      s.coins += coins; s.stats.kills += kills; s.stats.heads += heads; if (over) { s.stats.played++; if (won) s.stats.won++; }
+      for (const i of s.items) if (by[i.i]) i.k = (i.k || 0) + by[i.i];
+      save();
+    },
     canOpen: (crate, n) => s.coins >= CRATES[crate].price * n,
     open(crate, n = 1) {
       const cost = CRATES[crate].price * n;
@@ -68,6 +85,6 @@ var createGame = (store, random = Math.random, now = Date.now) => {
     found: cat => CATS[cat].skins.filter(k => s.seen[k.id]).length,
     foundAll: () => Object.keys(s.seen).length,
     setSound(v) { s.sound = v; save(); },
-    reset() { s = { v: 1, coins: START, items: [], seen: {}, opened: {}, next: 1, freeAt: 0, sound: s.sound }; save(); }
+    reset() { s = { ...blank(), sound: s.sound }; save(); }
   };
 };

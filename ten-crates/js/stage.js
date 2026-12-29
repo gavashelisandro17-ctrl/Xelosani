@@ -213,7 +213,7 @@ var Stage = (() => {
   const prepare = ci => { warm.length = 0; for (const c of CRATES[ci].cats) if (!geos.has(c.index)) warm.push(() => geometry(c.index)); for (const t of poolFor(ci)) for (const s of t) { const f = FIN[SKINS[s].finish]; if (!stock.has(f.id)) warm.push(() => { const m = materials(f)[0]; R.initTexture(m.map); if (m.emissiveMap) R.initTexture(m.emissiveMap); }); } };
 
   /* ---------- loop ---------- */
-  let last = 0;
+  let last = 0, sharp = 1, frameFn = null, lob = null;
   const loop = now => {
     requestAnimationFrame(loop);
     const raw = Math.min(0.05, (now - last) / 1000 || 0), dt = raw * speed; last = now; time += raw; uTime.value = time;
@@ -221,6 +221,7 @@ var Stage = (() => {
     if (queue.length) stepThumbs();
     if (warm.length && !tweens.size && !spin.held) { const end = performance.now() + 5; do warm.shift()(); while (warm.length && performance.now() < end); }
     if (mode === 'off') return;
+    if (mode === 'play') { frameFn(raw); return; }
 
     const k = 1 - Math.exp(-raw * 6);
     for (const q of ['x', 'y', 'w', 'h', 'tilt']) view[q] = lerp(view[q], want[q], k);
@@ -228,6 +229,7 @@ var Stage = (() => {
       shelfX = lerp(shelfX, picked * STEP, 1 - Math.exp(-raw * 7)); shelf.position.x = -shelfX;
       crates.forEach((c, i) => { const d = i - shelfX / STEP, on = clamp(1 - Math.abs(d)); c.box.visible = Math.abs(d) < 1.6; if (!c.busy) { c.box.rotation.y = -d * 0.42 + on * (-0.38 + Math.sin(time * 0.6) * 0.07 + pointer.x * 0.25); const s = lerp(0.8, 1, on); c.box.scale.setScalar(s); } });
     }
+    if (mode === 'lobby') lob.step(raw, time, pointer);
     if (reel) stepReel();
     if (shown.length) {
       if (!spin.held) { spin.idle += raw; spin.y += spin.vy * raw; spin.x += spin.vx * raw; const f = Math.exp(-raw * 2.6); spin.vy *= f; spin.vx *= f; if (spin.idle > 2.5) { spin.x = lerp(spin.x, 0, raw * 0.8); } }
@@ -243,7 +245,7 @@ var Stage = (() => {
   };
 
   const resize = () => {
-    const w = innerWidth, h = innerHeight, dpr = Math.min(devicePixelRatio || 1, w < 700 ? 2 : 1.75);
+    const w = innerWidth, h = innerHeight, dpr = Math.min(devicePixelRatio || 1, w < 700 ? 2 : 1.75) * sharp;
     if (w === size.w && h === size.h && dpr === size.dpr) return;
     size = { w, h, dpr }; R.setPixelRatio(dpr); R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); aim();
   };
@@ -251,9 +253,10 @@ var Stage = (() => {
     const tall = size.w / size.h < 0.8, n = reel ? reel.rows.length : 1;
     if (mode === 'shop') Object.assign(want, { x: 0, y: tall ? 1.05 : 1.12, w: tall ? Math.max(4.1, CRATES[picked].size[0] * 1.38) : Math.max(6.4, CRATES[picked].size[0] * 1.95), h: tall ? 3.3 : 3.15, tilt: 0.2 });
     if (mode === 'reel') Object.assign(want, { x: 0, y: 0, w: tall ? 4 : 10, h: n * 2.35 + 1.1, tilt: 0 });
+    if (mode === 'lobby') Object.assign(want, { x: 0, y: tall ? 1.55 : 1.2, w: tall ? 8.3 : 11, h: tall ? 6.4 : 5.7, tilt: tall ? 0.66 : 0.56 });
     if (mode === 'show') Object.assign(want, { x: 0, y: 0, w: 4, h: 3, tilt: 0 });
   };
-  const go = m => { mode = m; aim(); shelf.visible = m === 'shop'; floor.visible = m === 'shop'; };
+  const go = m => { mode = m; aim(); shelf.visible = m === 'shop'; floor.visible = m === 'shop' || m === 'lobby'; if (lob) lob.group.visible = m === 'lobby'; };
 
   return {
     cb, calm,
@@ -276,6 +279,15 @@ var Stage = (() => {
     pick(i, now) { picked = i; if (now) shelfX = i * STEP; aim(); hemi.groundColor.set(CRATES[i].paper); prepare(i); },
     point(x, y) { pointer = { x, y }; },
     shop() { clearReel(); clearShow(); speed = 1; go('shop'); },
+    /* The lobby: a group with a step function, standing where the crates stand. */
+    lobby(o) { clearReel(); clearShow(); speed = 1; if (lob !== o) { lob = o; scene.add(o.group); } const was = mode; go('lobby'); hemi.groundColor.set(o.paper); if (was !== 'lobby') Object.assign(view, want); },
+    /* Hand the canvas to a match. fn(dt) draws one frame. */
+    play(fn) { clearReel(); clearShow(); mode = 'play'; frameFn = fn; },
+    /* Share of the full resolution to draw at, 0.4 to 1. */
+    sharpen(k) { sharp = clamp(k, 0.4, 1); resize(); },
+    /* What arena.js needs to draw with the same renderer and paint. */
+    engine() { const made = new Map(); return { R, env, glass: glassMat, materials, drop, crate: ci => { let q = made.get(ci); if (!q) { const c = makeCrate(CRATES[ci]); c.box.remove(c.glow); made.set(ci, q = c.box); } return q.clone(); } }; },
+    get size() { return size; }, get sharp() { return sharp; },
     off() { if (mode === 'show') clearShow(); clearReel(); mode = 'off'; },
     skip() { speed = 14; },
     burst,

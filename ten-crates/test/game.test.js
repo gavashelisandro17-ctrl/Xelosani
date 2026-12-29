@@ -2,7 +2,7 @@
 const test = require('node:test'), assert = require('node:assert/strict'), vm = require('node:vm'), fs = require('node:fs'), path = require('node:path');
 const js = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 globalThis.window ??= globalThis; globalThis.self ??= globalThis;
-for (const f of ['vendor/three.min.js', 'js/kit.js', 'js/models-guns.js', 'js/models-gear.js', 'js/finishes.js', 'js/catalog.js', 'js/game.js']) vm.runInThisContext(js(f), { filename: f });
+for (const f of ['vendor/three.min.js', 'js/kit.js', 'js/models-guns.js', 'js/models-gear.js', 'js/finishes.js', 'js/catalog.js', 'js/arsenal.js', 'js/game.js']) vm.runInThisContext(js(f), { filename: f });
 const { CATALOG: C, FINISHES, MODELS, Kit, createGame } = globalThis;
 const mem = () => { const m = {}; return { getItem: k => m[k] ?? null, setItem: (k, v) => { m[k] = v; } }; };
 const seeded = (s = 1) => () => { s = (s * 48271) % 2147483647; return s / 2147483647; };
@@ -88,4 +88,20 @@ test('a broken save starts a new game', () => {
   const g = createGame({ getItem: () => '{oops', setItem() { throw new Error('blocked'); } });
   assert.equal(g.state.coins, 1000);
   assert.equal(g.open(0).length, 1);
+});
+
+test('items go into empty slots, can be swapped, and leave a loaner behind when sold', () => {
+  const mem = {}, store = { getItem: k => mem[k] ?? null, setItem: (k, v) => { mem[k] = v; } }, g = createGame(store, () => 0.3);
+  assert.ok(Object.values(g.loadout()).every(i => i.loan));
+  const [a] = g.open(0), [b] = g.open(0), slot = ARSENAL.slotOf(a.s);
+  assert.equal(g.loadout()[slot].i, a.i); assert.ok(g.used(a.i)); assert.ok(g.equip(b.i)); assert.equal(g.loadout()[slot].i, b.i);
+  assert.equal(createGame(store).loadout()[slot].i, b.i, 'survives a reload');
+  g.sell([b.i]); assert.ok(g.loadout()[slot].loan);
+});
+
+test('a save from before the matches gets a loadout, and matches pay out', () => {
+  const mem = { 'ten-crates': JSON.stringify({ v: 1, coins: 50, items: [{ s: 0, w: 0.1, p: 1, i: 1, t: 0 }, { s: 5, w: 0.1, p: 1, i: 2, t: 0 }], seen: { 0: 1, 5: 1 }, opened: {}, next: 3, freeAt: 0, sound: true }) };
+  const g = createGame({ getItem: k => mem[k], setItem: (k, v) => { mem[k] = v; } }), slot = ARSENAL.slotOf(5);
+  assert.equal(g.loadout()[slot].i, 2, 'the rarest one is taken'); g.played({ coins: 210, won: true, kills: 9, heads: 2, used: { 2: 4 } });
+  assert.equal(g.state.coins, 260); assert.deepEqual(g.state.stats, { played: 1, won: 1, kills: 9, heads: 2 }); assert.equal(g.state.items[1].k, 4);
 });

@@ -1,6 +1,22 @@
 # Ten Crates
 
-A 3D case-opening game for the browser. 10 crates, 100 categories (10 per crate), and 6 skins per category, one for each rarity: 600 skins in all. Coins are play money. There is nothing to buy and no server.
+A 3D first-person shooter for the browser whose weapons come out of crates. Play a match against bots, earn coins, open crates, take what you pull into the next match.
+
+- 3 maps: Loading Dock, Sandstone, Playroom. 3 modes: team match, free for all, gun game. 3 bot levels.
+- 10 crates, 100 categories (10 per crate), and 6 skins per category, one for each rarity: 600 skins in all.
+- Every category does something in a match: 90 are weapons, 10 are gear. Rarity and wear only change the looks.
+
+Coins are play money. There is nothing to buy and no server, so the opponents are always bots.
+
+## Controls
+
+| | Keyboard and mouse | Touch |
+| --- | --- | --- |
+| Move, run | W A S D, Shift | Left thumb, push further to run |
+| Look, fire, aim | Mouse, left button, right button | Right thumb, buttons. Fires by itself on target (can be switched off) |
+| Jump, crouch, reload | Space, C, R | Buttons |
+| Weapons, gear | 1 2 3 or wheel, G | Buttons |
+| Look at your skin, scores, pause | F, Tab, Esc | Pause button |
 
 ## Run it
 
@@ -11,7 +27,13 @@ Open `index.html`. That is all: no build, no install. It also works from any sta
 | What | Where |
 | --- | --- |
 | Crates, prices, odds, categories, which skin goes where | `js/catalog.js` |
-| Coins, free coins, selling, trade up, saving | `js/game.js` |
+| What each category does in a match: damage, rate, magazine, gear | `js/arsenal.js` |
+| The three maps | `js/maps.js` |
+| Match rules, bots, bot levels, coins per takedown | `js/match.js` |
+| Collisions, bullets' paths, routes for the bots | `js/world.js` |
+| Drawing the match: soldiers, hands, effects, lobby model | `js/arena.js` |
+| Input, heads-up display, pause, results | `js/play.js` |
+| Coins, free coins, loadout, selling, trade up, saving | `js/game.js` |
 | The 100 item models | `js/models-guns.js`, `js/models-gear.js`, built with the helpers in `js/kit.js` |
 | The 60 painted finishes | `js/finishes.js` |
 | The crate models | `js/crates.js` |
@@ -27,7 +49,9 @@ Progress is saved in the browser under the `localStorage` key `ten-crates`. Clea
 
 From the repository root:
 
-    node --test ten-crates/test/game.test.js
+    node --test ten-crates/test/game.test.js ten-crates/test/match.test.js
+
+The second file plays whole matches without a browser, in every mode on every map.
 
 ## Licences
 

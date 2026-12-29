@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <title>Ten Crates</title>
-<meta name="claude:search" content="Ten Crates is a 3D case opening game that runs in the browser. Players open ten crates with play-money coins, watch a reel of 3D models run past, and collect 600 skins across 100 categories, from pistols and knives to a chainsaw. Skins can be turned, inspected, sold or traded up. It looks like toy photography on flat coloured paper with big stencil lettering. Also known as a crate opening, loot box or skin case simulator.">
+<meta name="claude:search" content="Ten Crates is a 3D first-person shooter with case opening that runs in the browser. Players fight bots on three maps (Loading Dock, Sandstone, Playroom) in team match, free for all or gun game, earn play-money coins, and spend them on ten crates holding 600 weapon skins across 100 categories, from pistols and rifles to a chainsaw, a katana and gadgets. What comes out of a crate is equipped and used in the next match. Skins can also be inspected, sold or traded up. It looks like toy soldiers on flat coloured paper with big stencil lettering. Also known as an FPS, arena shooter, loot box or skin case simulator.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#f6b93f">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23f6b93f'/%3E%3Cpath d='M4 13h24v14H4z' fill='%231d6a67'/%3E%3Cpath d='M5 5l22 3-1 4H4z' fill='%23123b3a'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="css/style.css">
 </head>
-<body data-view="home">
+<body data-view="play">
 
 <div class="bands" id="bands" aria-hidden="true"></div>
 <p class="giant" id="giant" aria-hidden="true"></p>
@@ -18,7 +18,8 @@
 <header class="bar">
   <a class="mark" href="#">Ten Crates</a>
   <nav class="tabs" aria-label="Main">
-    <a href="#" data-tab="home">Crates</a>
+    <a href="#" data-tab="play">Play</a>
+    <a href="#crates" data-tab="home">Crates</a>
     <a href="#inventory" data-tab="inventory">Inventory <span id="count"></span></a>
     <a href="#collection" data-tab="collection">Collection</a>
     <a href="#trade" data-tab="trade">Trade up</a>
@@ -29,6 +30,22 @@
     <button id="sound" class="icon" aria-pressed="true" aria-label="Sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="on" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="m16.5 9.5 5 5m0-5-5 5"/></svg></button>
   </div>
 </header>
+
+<main id="play">
+  <h1 class="sr" id="map-title"></h1>
+  <button class="step prev" id="map-prev" aria-label="Previous map"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
+  <button class="step next" id="map-next" aria-label="Next map"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+  <div class="deck">
+    <div class="about"><p id="map-text"></p><p id="mode-text"></p></div>
+    <div class="buy">
+      <fieldset class="seg" id="modes"><legend class="sr">Mode</legend></fieldset>
+      <fieldset class="seg" id="levels"><legend class="sr">Bots</legend></fieldset>
+      <span id="level-text"></span>
+      <button id="start" class="main">Play</button>
+    </div>
+  </div>
+  <div class="rack" id="rack" role="group" aria-label="Your weapons"></div>
+</main>
 
 <main id="home">
   <h1 class="sr" id="crate-title"></h1>
@@ -89,7 +106,60 @@
   <div class="grid" id="tr-grid"></div>
 </section>
 
-<dialog id="contents" aria-labelledby="con-h"><div class="sheet"><div class="head"><h2 id="con-h"></h2><button class="icon" data-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
+<section id="match" aria-label="Match">
+  <div id="aim"></div>
+  <div id="blood" aria-hidden="true"></div>
+  <div id="scope" aria-hidden="true" hidden></div>
+  <div id="hud" hidden>
+    <canvas id="radar" aria-hidden="true"></canvas>
+    <div class="score"><b id="s-a">0</b><span><span id="clock">5:00</span><small id="s-name"></small></span><b id="s-b">0</b></div>
+    <ol id="feed" aria-hidden="true"></ol>
+    <div id="cross" aria-hidden="true"><i></i><i></i><i></i><i></i><u></u></div>
+    <svg id="hit" viewBox="0 0 40 40" aria-hidden="true"><path d="m6 6 8 8M34 6l-8 8M6 34l8-8M34 34l-8-8"/></svg>
+    <div id="pain" aria-hidden="true"></div>
+    <div class="shout" role="status"><p id="say"></p><p id="note"></p></div>
+    <div id="hp"><b id="hp-n">100</b><span>Health</span><i><i id="hp-bar"></i></i></div>
+    <div class="kit">
+      <div id="gear"><i id="gear-bar"></i><span id="gear-pic"></span><b id="gear-t"></b></div>
+      <div id="ammo"><span class="who"><b id="ammo-skin"></b><span id="ammo-cat"></span></span><b id="ammo-n"></b><span id="ammo-of"></span><i><i id="ammo-bar"></i></i></div>
+    </div>
+  </div>
+  <div id="touch" hidden>
+    <div id="stick"><i></i></div>
+    <button id="t-pause" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button>
+    <button id="t-fire" aria-label="Fire"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/><path d="M12 2.5v5M12 16.5v5M2.5 12h5M16.5 12h5"/></svg></button>
+    <button id="t-aim" aria-label="Aim"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5"/><circle cx="12" cy="12" r="1.5"/></svg></button>
+    <button id="t-jump" aria-label="Jump"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg></button>
+    <button id="t-crouch" aria-label="Crouch"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v12M5.5 10.5 12 17l6.5-6.5M5 21h14"/></svg></button>
+    <button id="t-load" aria-label="Reload"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 4v7h-7"/></svg></button>
+    <button id="t-swap" aria-label="Next weapon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/></svg></button>
+    <button id="t-gear" aria-label="Use gear"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="14" r="6.5"/><path d="M10 7.5V4h4v3.5M14 4.5h4"/></svg></button>
+  </div>
+  <div id="down" hidden><span id="down-pic"></span><p><b id="down-who"></b><span id="down-with"></span><span id="down-t"></span></p></div>
+  <div id="board" hidden></div>
+  <div id="load">
+    <p id="load-name"></p><p id="load-text"></p><div class="track"><i id="load-bar"></i></div>
+    <button id="load-go" class="main" hidden>Start the match</button>
+    <dl class="keys"><div><dt>W A S D</dt><dd>Move</dd></div><div><dt>Shift</dt><dd>Run</dd></div><div><dt>Space</dt><dd>Jump</dd></div><div><dt>C</dt><dd>Crouch</dd></div><div><dt>Left button</dt><dd>Fire</dd></div><div><dt>Right button</dt><dd>Aim</dd></div><div><dt>R</dt><dd>Reload</dd></div><div><dt>1 2 3 or wheel</dt><dd>Change weapon</dd></div><div><dt>G</dt><dd>Use gear</dd></div><div><dt>F</dt><dd>Look at your skin</dd></div><div><dt>Tab</dt><dd>Scores</dd></div><div><dt>Esc</dt><dd>Pause</dd></div></dl>
+    <p class="thumbs">Left thumb moves. Right thumb looks around. Your weapon fires by itself when an enemy is in the crosshair; you can switch that off in the pause menu.</p>
+  </div>
+  <div id="pause" role="dialog" aria-labelledby="pause-h" hidden><div class="sheet">
+    <h2 id="pause-h">Paused</h2>
+    <button id="resume" class="main">Back to the match</button>
+    <label class="try">Look speed <input type="range" id="sens" min="0.2" max="3" step="0.05"></label>
+    <label class="check thumbs"><input type="checkbox" id="auto"><span>Fire by itself when aimed at an enemy</span></label>
+    <button id="quit" class="line"></button>
+  </div></div>
+  <div id="end" role="dialog" aria-labelledby="end-h" hidden>
+    <div class="won"><h2 id="end-h"></h2><p id="end-sub"></p></div>
+    <div class="sheet"><div id="end-table"></div><div class="pay"><dl id="end-pay"></dl><div id="end-best"></div></div></div>
+    <div class="acts"><button id="to-lobby" class="line">Change map or weapons</button><button id="to-crates" class="line">Open crates</button><button id="again" class="main">Play again</button></div>
+  </div>
+</section>
+
+<dialog id="picker" class="drawer" aria-labelledby="pick-h"><div class="sheet"><div class="head"><h2 id="pick-h"></h2><button class="icon" data-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
+  <p class="odds" id="pick-note"></p><div class="grid" id="pick-list"></div></div></dialog>
+<dialog id="contents" class="drawer" aria-labelledby="con-h"><div class="sheet"><div class="head"><h2 id="con-h"></h2><button class="icon" data-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
   <div class="odds" id="con-odds"></div><div id="con-list"></div></div></dialog>
 <dialog id="ask" aria-labelledby="ask-t"><p id="ask-t"></p><div class="row"><button class="line" data-close>Keep them</button><button class="main" id="ask-ok"></button></div></dialog>
 <div id="toast" role="status"></div>
@@ -100,10 +170,16 @@
 <script src="js/models-gear.js"></script>
 <script src="js/finishes.js"></script>
 <script src="js/catalog.js"></script>
+<script src="js/arsenal.js"></script>
+<script src="js/world.js"></script>
+<script src="js/maps.js"></script>
+<script src="js/match.js"></script>
 <script src="js/game.js"></script>
 <script src="js/crates.js"></script>
 <script src="js/stage.js"></script>
+<script src="js/arena.js"></script>
 <script src="js/sound.js"></script>
+<script src="js/play.js"></script>
 <script src="js/ui.js"></script>
 </body>
 </html>

@@ -1,17 +1,19 @@
 /* All sounds are synthesised; nothing to load. The audio context starts on the first press. */
 var Sound = (() => {
-  let ac, out, noise, on = true;
+  let ac, out, dest, noise, on = true;
   const start = () => {
     if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
     const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
-    ac = new A(); out = ac.createGain(); out.gain.value = 0.5; out.connect(ac.destination);
+    ac = new A(); const lim = ac.createDynamicsCompressor(); lim.threshold.value = -14; lim.ratio.value = 6; lim.connect(ac.destination); out = ac.createGain(); out.gain.value = 0.5; out.connect(lim); dest = out;
     noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   };
   addEventListener('pointerdown', start); addEventListener('keydown', start);
-  const env = (t, a, v, d) => { const g = ac.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); g.connect(out); return g; };
+  const env = (t, a, v, d) => { const g = ac.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); g.connect(dest); return g; };
   const tone = (f, at, d, v = 0.2, type = 'triangle', to) => { const t = ac.currentTime + at, o = ac.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + d); o.connect(env(t, 0.004, v, d)); o.start(t); o.stop(t + d + 0.05); };
-  const hiss = (at, d, v, f, q = 1, to) => { const t = ac.currentTime + at, s = ac.createBufferSource(), b = ac.createBiquadFilter(); s.buffer = noise; s.loop = true; b.type = 'bandpass'; b.Q.value = q; b.frequency.setValueAtTime(f, t); if (to) b.frequency.exponentialRampToValueAtTime(to, t + d); s.connect(b).connect(env(t, 0.004, v, d)); s.start(t); s.stop(t + d + 0.05); };
+  const hiss = (at, d, v, f, q = 1, to, type = 'bandpass') => { const t = ac.currentTime + at, s = ac.createBufferSource(), b = ac.createBiquadFilter(); s.buffer = noise; s.loop = true; b.type = type; b.Q.value = q; b.frequency.setValueAtTime(f, t); if (to) b.frequency.exponentialRampToValueAtTime(to, t + d); s.connect(b).connect(env(t, 0.003, v, d)); s.start(t, Math.random()); s.stop(t + d + 0.05); };
   const CHORD = [[262], [262, 330], [294, 370, 440], [330, 415, 494, 659], [349, 440, 523, 698, 880], [392, 494, 587, 784, 988, 1175]];
+  /* A shot: a crack, a body that drops in pitch, and a tail. */
+  const shot = (crack, body, tail, v) => { hiss(0, 0.035, v, crack, 0.7); tone(body, 0, 0.09, v * 0.75, 'triangle', body * 0.35); hiss(0.01, tail, v * 0.5, crack * 0.45, 0.6, 220, 'lowpass'); };
   const play = {
     tick: () => { hiss(0, 0.02, 0.35, 2600, 3); tone(1100, 0, 0.02, 0.05, 'square'); },
     latch: () => { for (let i = 0; i < 7; i++) hiss(i * 0.1, 0.05, 0.25, 500 + i * 60, 4); },
@@ -20,7 +22,33 @@ var Sound = (() => {
     win: t => CHORD[t].forEach((f, i) => { tone(f, i * 0.075, 0.5 + t * 0.14, 0.16); if (t > 3) tone(f * 2, i * 0.075 + 0.02, 0.9, 0.05, 'sine'); }),
     coin: () => { tone(988, 0, 0.09, 0.14, 'square'); tone(1319, 0.08, 0.22, 0.14, 'square'); },
     step: () => hiss(0, 0.03, 0.16, 900, 2),
-    no: () => { tone(180, 0, 0.12, 0.2, 'square', 120); }
+    no: () => { tone(180, 0, 0.12, 0.2, 'square', 120); },
+
+    /* weapons, by the snd key in arsenal.js */
+    pistol: () => shot(2100, 260, 0.16, 0.75), smg: () => shot(2600, 230, 0.1, 0.55), rifle: () => shot(1900, 190, 0.2, 0.75), heavy: () => shot(1500, 150, 0.2, 0.7),
+    shotgun: () => { shot(1200, 130, 0.38, 1); hiss(0.34, 0.05, 0.25, 1500, 4); hiss(0.46, 0.05, 0.25, 1100, 4); }, sniper: () => { shot(1600, 120, 0.7, 1.1); hiss(0.5, 0.05, 0.2, 1800, 5); hiss(0.66, 0.05, 0.2, 1400, 5); },
+    hush: () => { hiss(0, 0.06, 0.5, 900, 1.2); tone(140, 0, 0.05, 0.25, 'triangle', 70); },
+    slash: () => hiss(0, 0.13, 0.4, 2600, 1.6, 900), swing: () => hiss(0, 0.22, 0.5, 1100, 1.4, 380), bow: () => { tone(210, 0, 0.12, 0.35, 'triangle', 90); hiss(0, 0.16, 0.3, 1800, 1.5, 600); },
+    thump: () => { tone(130, 0, 0.18, 0.8, 'sine', 48); hiss(0, 0.08, 0.5, 600, 1); }, rocket: () => { hiss(0, 0.6, 0.7, 700, 0.8, 2200); tone(95, 0, 0.3, 0.5, 'sawtooth', 50); }, flame: () => hiss(0, 0.16, 0.32, 520, 0.7, 380),
+    rail: () => { tone(1500, 0, 0.35, 0.3, 'sawtooth', 90); hiss(0, 0.3, 0.6, 3000, 1, 300); }, water: () => hiss(0, 0.07, 0.3, 1700, 2.5, 900), ray: () => tone(1250, 0, 0.13, 0.22, 'square', 240), saw: () => { tone(88, 0, 0.1, 0.3, 'sawtooth', 104); hiss(0, 0.09, 0.16, 1200, 2); },
+    chord: () => [196, 247, 294, 392].forEach((f, i) => tone(f, i * 0.012, 0.6, 0.13, 'sawtooth')), hum: () => { tone(120, 0, 0.26, 0.35, 'sawtooth', 260); hiss(0, 0.2, 0.18, 1500, 2, 500); },
+
+    /* the rest of a match */
+    foot: () => hiss(0, 0.045, 0.28, 420, 1.2), jump: () => hiss(0, 0.08, 0.2, 500, 1, 900), dry: () => hiss(0, 0.025, 0.4, 2300, 6), swap: () => { hiss(0, 0.04, 0.25, 1500, 4); hiss(0.09, 0.04, 0.25, 2100, 4); },
+    out: () => { hiss(0, 0.05, 0.35, 1100, 4); tone(240, 0, 0.04, 0.12, 'square'); }, into: () => { hiss(0, 0.05, 0.45, 1700, 4); hiss(0.1, 0.04, 0.45, 2400, 4); },
+    hit: () => { tone(1500, 0, 0.035, 0.22, 'square'); hiss(0, 0.03, 0.25, 3000, 3); }, head: () => { tone(2100, 0, 0.09, 0.26, 'square', 1700); tone(3150, 0, 0.12, 0.12, 'sine'); }, kill: () => { tone(660, 0, 0.07, 0.25, 'square'); tone(990, 0.07, 0.16, 0.25, 'square'); },
+    multi: n => [523, 659, 784, 1047, 1319].slice(0, n + 1).forEach((f, i) => tone(f, i * 0.06, 0.18, 0.2, 'square')), hurt: () => { tone(110, 0, 0.12, 0.6, 'triangle', 60); hiss(0, 0.06, 0.4, 700, 1); }, chip: () => hiss(0, 0.03, 0.22, 3200, 3), clang: () => { tone(840, 0, 0.2, 0.2, 'square', 800); tone(1270, 0, 0.16, 0.12, 'square'); },
+    boom: () => { tone(90, 0, 0.55, 1.1, 'sine', 30); hiss(0, 0.7, 1.1, 900, 0.5, 90, 'lowpass'); hiss(0, 0.06, 0.8, 2200, 0.6); }, smoke: () => hiss(0, 1.1, 0.35, 2400, 0.7, 700), bounce: () => { tone(420, 0, 0.04, 0.2, 'triangle', 300); hiss(0, 0.03, 0.2, 1500, 3); }, apart: () => { for (let i = 0; i < 6; i++) tone(500 + Math.random() * 700, i * 0.04 + Math.random() * 0.03, 0.05, 0.16, 'triangle'); hiss(0, 0.2, 0.3, 900, 1); },
+    gear: () => { tone(440, 0, 0.07, 0.18, 'triangle'); tone(660, 0.06, 0.1, 0.18, 'triangle'); }, heal: () => [392, 494, 587].forEach((f, i) => tone(f, i * 0.07, 0.2, 0.16)), blip: () => tone(880, 0, 0.09, 0.2, 'square'), go: () => tone(1320, 0, 0.3, 0.22, 'square'), next: () => { tone(587, 0, 0.08, 0.18, 'square'); tone(880, 0.08, 0.14, 0.18, 'square'); },
+    victory: () => [392, 523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.11, 0.5, 0.2)), defeat: () => [392, 349, 294, 247].forEach((f, i) => tone(f, i * 0.16, 0.45, 0.18))
   };
-  return { set on(v) { on = v; }, get on() { return on; }, play(n, a) { if (!on || !ac || ac.state !== 'running') return; play[n](a); } };
+  return {
+    set on(v) { on = v; }, get on() { return on; },
+    /* at: { gain, pan } for sounds with a place in the room. */
+    play(n, a, at) {
+      if (!on || !ac || ac.state !== 'running') return; dest = out;
+      if (at) { if (at.gain < 0.02) return; const g = ac.createGain(); g.gain.value = at.gain; if (ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = at.pan; g.connect(p).connect(out); } else g.connect(out); dest = g; }
+      play[n](a); dest = out;
+    }
+  };
 })();

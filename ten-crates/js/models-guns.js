@@ -7,6 +7,7 @@ var MODELS = {};
   /* ---------- shared parts ---------- */
   const grip = (m, x, y, o = {}) => {
     const h = o.h || 1, w = o.w || 0.46, r = o.rake ?? 0.28, d = o.d || 0.3, s = -h * r;
+    m.hold ||= new THREE.Vector3(x + s * 0.45, y - h * 0.45, 0).applyMatrix4(m.m).toArray();
     m.ex(o.slot || 'body', [[x - w * 0.5, y + 0.06], [x + w * 0.5, y + 0.06], [x + w * 0.46 + s * 0.3, y - h * 0.3, 0.12], [x + w * 0.5 + s * 0.62, y - h * 0.62, 0.12],
       [x + w * 0.5 + s, y - h, 0.08], [x - w * 0.55 + s, y - h * 0.95, 0.08], [x - w * 0.62 + s * 0.45, y - h * 0.5, 0.2], [x - w * 0.42, y - h * 0.12, 0.1]], d, { b: d * 0.28, bs: 2 });
     if (o.panel) m.at({ x: x + s * 0.52, y: y - h * 0.52, rz: -Math.atan(r) }, () => m.box(o.panel, 0, 0, 0, w * 0.62, h * 0.62, d + 0.05, { r: 0.08, b: 0.03 }));
