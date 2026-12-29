@@ -47,7 +47,7 @@
   const pick = (i, now, quiet) => {
     const from = group() ? CRATES.length : 0, len = group() ? PACKS.length : CRATES.length; if (i === from - 1 && !quiet) i = from + len - 1; else if (i === from + len && !quiet) i = from;
     ci = i; last[group()] = i; fill(); const c = BOXES[ci]; if (!now) paper(c.paper); Stage.pick(ci, now); $('crate-text').textContent = c.text; $('crate-title').textContent = c.pack ? `${c.name}, ${num(c.price)} coins` : `${c.name} crate, ${num(c.price)} coins`;
-    $('inside').textContent = !c.pack ? 'See all 60 skins and odds' : c.slot ? 'See all 24 pieces and odds' : 'See all 6 sets and odds';
+    $('inside').textContent = !c.pack ? 'See all 100 skins and odds' : c.slot ? 'See all 24 pieces and odds' : 'See all 6 sets and odds';
     const k = ci - (c.pack ? CRATES.length : 0); [...shelf.children].forEach((b, q) => b.setAttribute('aria-pressed', q === k));
     const b = shelf.children[k]; shelf.scrollTo({ left: b.offsetLeft - (shelf.clientWidth - b.offsetWidth) / 2, behavior: now || quiet || Stage.calm ? 'auto' : 'smooth' });
     if (!now && !quiet) Sound.play('step'); openLabel(); layout();
@@ -156,16 +156,16 @@
     back = 'inventory'; bands([s.tier], true); giant.dataset.text = s.name; view('show'); stageShow([{ skin: it.s, wear: it.w, p: it.p }]);
   };
 
-  /* A whole category: all six skins, any wear. */
-  const study = (cat, tier, from) => {
+  /* A whole category: all ten skins, any wear. */
+  const study = (cat, skin, from) => {
     const c = CATS[cat]; let wear = 0.05;
     const kind = el('span', { className: 'kind' }), name = el('h2', {}), does = facts(...battle(c.skins[0].id)), range = el('input', { type: 'range', min: 0, max: 100, value: 5, id: 'try-wear', oninput: e => { wear = e.target.value / 100; Stage.wear(wear); info(); } }), what = el('dl', {});
-    let s; const info = () => { what.replaceChildren(...facts(['Worth', num(CATALOG.value(s, wear))], ['Wear', wearOf(wear).name], ['Found', `${game.state.seen[s.id] || 0} times`]).children); };
-    const picks = c.skins.map((k, t) => el('button', { type: 'button', title: k.name, 'aria-label': `${k.name}, ${TIERS[t].name}`, onclick: () => set(t), style: { '--t': TIERS[t].color } }, thumb({ skin: k.id })));
-    const set = (t, first) => { s = c.skins[t]; kind.textContent = `${TIERS[t].name} ${c.name}`; name.textContent = s.name; picks.forEach((b, i) => b.setAttribute('aria-pressed', i === t)); bands([t], true); giant.dataset.text = s.name; info(); if (!first) { Stage.dress({ skin: s.id, wear }); Sound.play('step'); layout(); } };
-    $('cards').replaceChildren(el('article', { className: 'card solo' }, el('div', { className: 'win' }), el('div', { className: 'info' }, kind, name, what, does, el('div', { className: 'picks' }, ...picks), el('label', { className: 'try' }, 'Try the wear', range))));
+    let s; const info = () => { what.replaceChildren(...facts(['Worth', num(CATALOG.value(s, wear))], ['Wear', wearOf(wear).name], ['Found', (n => n === 1 ? 'once' : n ? `${num(n)} times` : 'not yet')(game.state.seen[s.id] || 0)]).children); };
+    const picks = c.skins.map(k => el('button', { type: 'button', title: k.name, 'aria-label': `${k.name}, ${TIERS[k.tier].name}`, onclick: () => set(k), style: { '--t': TIERS[k.tier].color } }, thumb({ skin: k.id })));
+    const set = (k, first) => { s = k; kind.textContent = `${TIERS[k.tier].name} ${c.name}`; name.textContent = s.name; picks.forEach((b, i) => b.setAttribute('aria-pressed', c.skins[i] === k)); bands([k.tier], true); giant.dataset.text = s.name; info(); if (!first) { Stage.dress({ skin: s.id, wear }); Sound.play('step'); layout(); } };
+    $('cards').replaceChildren(el('article', { className: 'card solo' }, el('div', { className: 'win' }), el('div', { className: 'info' }, kind, name, what, does, el('div', { className: 'picks ten' }, ...picks), el('label', { className: 'try' }, 'Try the wear', range))));
     $('acts').replaceChildren(el('button', { className: 'main', type: 'button', onclick: () => leave() }, from === 'home' ? 'Back to the crate' : 'Back to collection'));
-    back = from; set(tier, true); view('show'); stageShow([{ skin: s.id, wear }]);
+    back = from; set(SKINS[skin], true); view('show'); stageShow([{ skin: s.id, wear }]);
   };
 
   /* Something from a pack, before or after you own it: the piece itself, and how it looks on the figure. */
@@ -187,7 +187,7 @@
   $('inside').onclick = () => {
     const c = BOXES[ci], d = $('contents'); $('con-h').textContent = c.name; d.querySelector('.head').style.setProperty('--c', c.paper);
     $('con-odds').replaceChildren(el('div', { className: 'barline', 'aria-hidden': 'true' }, ...TIERS.map(t => el('i', { style: { flex: `${t.odds} 0 3px`, '--t': t.color } }))), el('ul', {}, ...TIERS.map(t => el('li', { style: { '--t': t.color } }, t.name, el('b', {}, pct(t.odds))))));
-    $('con-list').replaceChildren(...c.pack ? packList(c, d) : c.cats.map(k => el('section', { className: 'rowcat' }, el('h3', {}, k.name, el('span', {}, `${game.found(k.index)} of 6 found`)), el('div', { className: 'six' }, ...k.skins.map((s, t) => el('button', { type: 'button', style: { '--t': TIERS[t].color }, onclick: () => { d.close(); study(k.index, t, 'home'); } }, thumb({ skin: s.id }), el('span', {}, s.name)))))));
+    $('con-list').replaceChildren(...c.pack ? packList(c, d) : c.cats.map(k => el('section', { className: 'rowcat' }, el('h3', {}, k.name, el('span', {}, `${game.found(k.index)} of ${k.skins.length} found`)), el('div', { className: 'six ten' }, ...k.skins.map(s => el('button', { type: 'button', style: { '--t': TIERS[s.tier].color }, onclick: () => { d.close(); study(k.index, s.id, 'home'); } }, thumb({ skin: s.id }), el('span', {}, s.name)))))));
     d.showModal(); d.scrollTop = 0;
   };
 
@@ -243,16 +243,16 @@
   /* ---------- collection ---------- */
   const collection = () => {
     const q = $('col-find').value.trim().toLowerCase(), only = $('col-crate').value, out = [];
-    const full = CATS.filter(c => game.found(c.index) === 6).length;
-    $('col-sum').textContent = `${num(game.foundAll())} of 600 skins found. ${full} of 100 categories complete.`;
+    const full = CATS.filter(c => game.found(c.index) === c.skins.length).length;
+    $('col-sum').textContent = `${num(game.foundAll())} of ${num(SKINS.length)} skins found. ${full} of 100 categories complete.`;
     for (const c of CRATES) {
       if (only !== '' && c.index !== +only) continue;
       const cats = c.cats.filter(k => !q || k.name.toLowerCase().includes(q) || c.name.toLowerCase().includes(q) || k.skins.some(s => s.name.toLowerCase().includes(q)));
       if (!cats.length) continue;
-      out.push(el('div', { className: 'set' }, el('h3', {}, c.name), el('span', {}, `${c.cats.reduce((a, k) => a + game.found(k.index), 0)} of 60`)), el('div', { className: 'grid' }, ...cats.map(k => {
+      out.push(el('div', { className: 'set' }, el('h3', {}, c.name), el('span', {}, `${c.cats.reduce((a, k) => a + game.found(k.index), 0)} of 100`)), el('div', { className: 'grid' }, ...cats.map(k => {
         const hit = q ? k.skins.find(s => s.name.toLowerCase().includes(q)) : null, got = k.skins.filter(s => game.state.seen[s.id]), top = got[got.length - 1], n = got.length;
-        return el('button', { type: 'button', className: 'tile' + (top ? '' : ' blank'), style: { '--t': top ? TIERS[top.tier].color : '' }, onclick: () => study(k.index, hit ? hit.tier : top ? top.tier : 0, 'collection') }, thumb(top ? { skin: top.id } : { skin: k.skins[0].id, clay: true }), el('b', {}, k.name), el('span', {}, hit ? hit.name : n ? `${n} of 6 found` : 'Not found yet'),
-          el('span', { className: 'pips', 'aria-hidden': 'true' }, ...k.skins.map((s, t) => el('i', { className: game.state.seen[s.id] ? 'got' : '', style: { '--p': TIERS[t].color } }))));
+        return el('button', { type: 'button', className: 'tile' + (top ? '' : ' blank'), style: { '--t': top ? TIERS[top.tier].color : '' }, onclick: () => study(k.index, (hit || top || k.skins[0]).id, 'collection') }, thumb(top ? { skin: top.id } : { skin: k.skins[0].id, clay: true }), el('b', {}, k.name), el('span', {}, hit ? hit.name : n ? `${n} of ${k.skins.length} found` : 'Not found yet'),
+          el('span', { className: 'pips', 'aria-hidden': 'true' }, ...k.skins.map(s => el('i', { className: game.state.seen[s.id] ? 'got' : '', style: { '--p': TIERS[s.tier].color } }))));
       })));
     }
     $('col-list').replaceChildren(...(out.length ? out : [nothing(`Nothing called “${$('col-find').value.trim()}”.`)]));

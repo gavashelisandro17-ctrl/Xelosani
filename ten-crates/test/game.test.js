@@ -2,20 +2,33 @@
 const test = require('node:test'), assert = require('node:assert/strict'), vm = require('node:vm'), fs = require('node:fs'), path = require('node:path');
 const js = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 globalThis.window ??= globalThis; globalThis.self ??= globalThis;
-for (const f of ['vendor/three.min.js', 'js/kit.js', 'js/models-guns.js', 'js/models-gear.js', 'js/finishes.js', 'js/catalog.js', 'js/wardrobe.js', 'js/figure.js', 'js/arsenal.js', 'js/game.js']) vm.runInThisContext(js(f), { filename: f });
+for (const f of ['vendor/three.min.js', 'js/kit.js', 'js/trim.js', 'js/models-guns.js', 'js/models-trim.js', 'js/models-gear.js', 'js/finishes.js', 'js/catalog.js', 'js/wardrobe.js', 'js/figure.js', 'js/arsenal.js', 'js/game.js']) vm.runInThisContext(js(f), { filename: f });
 const { CATALOG: C, FINISHES, MODELS, Kit, createGame } = globalThis;
 const mem = () => { const m = {}; return { getItem: k => m[k] ?? null, setItem: (k, v) => { m[k] = v; } }; };
 const seeded = (s = 1) => () => { s = (s * 48271) % 2147483647; return s / 2147483647; };
 
-test('10 crates, 100 categories, 600 skins, 60 finishes', () => {
+test('10 crates, 100 categories, 1,000 skins, 100 finishes', () => {
   assert.equal(C.CRATES.length, 10);
   assert.equal(C.CATS.length, 100);
   assert.equal(new Set(C.CATS.map(c => c.model)).size, 100);
   assert.equal(new Set(C.CATS.map(c => c.name)).size, 100);
-  assert.equal(C.SKINS.length, 600);
-  assert.equal(new Set(C.SKINS.map(s => s.cat + '|' + s.name)).size, 600);
-  for (let t = 0; t < 6; t++) assert.equal(FINISHES.list.filter(f => f.tier === t).length, 10);
-  for (const c of C.CRATES) for (let t = 0; t < 6; t++) assert.equal(new Set(c.cats.map(k => k.skins[t].finish)).size, 10, c.name);
+  assert.equal(C.SKINS.length, 1000);
+  assert.equal(new Set(C.SKINS.map(s => s.cat + '|' + s.name)).size, 1000);
+  for (let t = 0; t < 6; t++) assert.equal(FINISHES.list.filter(f => f.tier === t).length, t < 2 ? 10 : 20);
+  for (const k of C.CATS) assert.deepEqual(k.skins.map(s => s.tier), [0, 1, 2, 2, 3, 3, 4, 4, 5, 5], k.name);
+  for (const c of C.CRATES) for (let i = 0; i < 10; i++) assert.equal(new Set(c.cats.map(k => k.skins[i].finish)).size, 10, c.name);
+});
+
+test('skin numbers never move: a save only stores the number', () => {
+  const sum = (a, b) => { let h = 7; for (const s of C.SKINS.slice(a, b)) for (const c of [s.id, C.CATS[s.cat].model, s.tier, s.name].join('|')) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
+  assert.equal(sum(0, 600), 2022106215);
+  assert.equal(sum(600, 1000), 4219910811);
+  assert.ok(C.SKINS.every((s, i) => s.id === i));
+});
+
+test('a rarity can drop any of its skins', () => {
+  const r = seeded(9), k = C.CATS[33];
+  for (let t = 0; t < 6; t++) assert.equal(new Set(Array.from({ length: 60 }, () => C.draw(k, t, r).id)).size, k.tiers[t].length);
 });
 
 test('every category builds a finite model with a skinnable surface', () => {
@@ -23,7 +36,7 @@ test('every category builds a finite model with a skinnable surface', () => {
     const m = new Kit.Model(); MODELS[c.model](m);
     assert.ok(m.parts.paint.p.length > 300, c.model);
     const g = m.build({ tilt: c.tilt });
-    for (const k of ['position', 'normal', 'uv']) assert.ok(g.attributes[k].array.every(Number.isFinite), c.model + ' ' + k);
+    for (const k of ['position', 'normal', 'uv', 'uv1']) assert.ok(g.attributes[k].array.every(Number.isFinite), c.model + ' ' + k);
     const s = g.boundingBox.max;
     assert.ok(s.x <= 1.21 && s.y <= 0.81, c.model);
   }
@@ -63,7 +76,7 @@ test('open, sell, save and load', () => {
 
 test('trade up needs five of one rarity and gives the next one', () => {
   const g = createGame(mem(), seeded(5));
-  const put = (t, n) => { for (let i = 0; i < n; i++) g.state.items.push({ i: g.state.next++, s: C.CATS[i].skins[t].id, w: 0.2, p: 1, t: 0 }); };
+  const put = (t, n) => { for (let i = 0; i < n; i++) g.state.items.push({ i: g.state.next++, s: C.CATS[i].tiers[t][0].id, w: 0.2, p: 1, t: 0 }); };
   put(1, 5); put(2, 1); put(5, 5);
   const ids = t => g.state.items.filter(i => C.SKINS[i.s].tier === t).map(i => i.i);
   assert.equal(g.trade([...ids(1).slice(0, 4), ids(2)[0]]), null);

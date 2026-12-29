@@ -20,7 +20,7 @@ var createGame = (store, random = Math.random, now = Date.now) => {
   const pickTier = r => { for (let t = 0; t < TIERS.length; t++) if ((r -= TIERS[t].odds) < 0) return t; return 0; };
   /* Skewed towards clean items; the tails are rare. */
   const rollWear = () => Math.min(0.999, Math.max(0, 0.5 * random() + 0.5 * random() * random() * 1.3));
-  const roll = crate => ({ s: CRATES[crate].cats[Math.floor(random() * 10)].skins[pickTier(random())].id, w: +rollWear().toFixed(4), p: Math.floor(random() * 1000) });
+  const roll = crate => ({ s: CATALOG.draw(CRATES[crate].cats[Math.floor(random() * 10)], pickTier(random()), random).id, w: +rollWear().toFixed(4), p: Math.floor(random() * 1000) });
 
   /* Put a drop into the inventory. The first copy of a skin pays a finder's bonus. */
   const keep = d => {
@@ -95,7 +95,7 @@ var createGame = (store, random = Math.random, now = Date.now) => {
       if (t >= TIERS.length - 1 || inp.some(i => SKINS[i.s].tier !== t)) return null;
       const crate = SKINS[inp[Math.floor(random() * TRADE)].s].crate;
       s.items = s.items.filter(i => !set.has(i.i));
-      const got = keep({ s: CRATES[crate].cats[Math.floor(random() * 10)].skins[t + 1].id, w: +(inp.reduce((a, i) => a + i.w, 0) / TRADE).toFixed(4), p: Math.floor(random() * 1000) });
+      const got = keep({ s: CATALOG.draw(CRATES[crate].cats[Math.floor(random() * 10)], t + 1, random).id, w: +(inp.reduce((a, i) => a + i.w, 0) / TRADE).toFixed(4), p: Math.floor(random() * 1000) });
       save();
       return got;
     },

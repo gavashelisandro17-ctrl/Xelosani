@@ -2,7 +2,7 @@
 const test = require('node:test'), assert = require('node:assert/strict'), vm = require('node:vm'), fs = require('node:fs'), path = require('node:path');
 const js = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 globalThis.window = globalThis.self = globalThis;
-for (const f of ['vendor/three.min.js', 'js/kit.js', 'js/models-guns.js', 'js/models-gear.js', 'js/finishes.js', 'js/catalog.js', 'js/wardrobe.js', 'js/figure.js', 'js/arsenal.js', 'js/world.js', 'js/maps.js', 'js/match.js']) vm.runInThisContext(js(f), { filename: f });
+for (const f of ['vendor/three.min.js', 'js/kit.js', 'js/trim.js', 'js/models-guns.js', 'js/models-trim.js', 'js/models-gear.js', 'js/finishes.js', 'js/catalog.js', 'js/wardrobe.js', 'js/figure.js', 'js/arsenal.js', 'js/world.js', 'js/maps.js', 'js/match.js']) vm.runInThisContext(js(f), { filename: f });
 const seeded = s => () => (s = (s * 48271) % 2147483647) / 2147483647;
 const run = (m, seconds = 1e4, each) => { const out = []; for (let i = 0; i < seconds * 60 && !m.over; i++) { if (each) each(i); m.step(1 / 60); out.push(...m.events.splice(0)); } return out; };
 /* A quiet range: you, one bot that does nothing, and any weapon you like. */

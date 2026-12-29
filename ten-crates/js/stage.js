@@ -34,6 +34,7 @@ var Stage = (() => {
     const m = new M({ map: o.map, color: o.color || 0xffffff, metalness: o.m, roughness: o.r, envMapIntensity: 1 });
     if (o.cc) { m.clearcoat = 1; m.clearcoatRoughness = 0.12; }
     if (o.ir) { m.iridescence = 1; m.iridescenceIOR = 1.6; m.iridescenceThicknessRange = [180, 520]; }
+    if (o.bu) { m.bumpMap = o.map; m.bumpScale = o.bu; }
     if (o.light) { m.emissiveMap = o.light; m.emissive.set(0xffffff); m.emissiveIntensity = 1.1; }
     const u = { uWear: { value: o.wear }, uBare: { value: new T.Color(o.bare) }, uWearTex: { value: wearTex } };
     m.userData = { u, fx: o.fx };
@@ -72,11 +73,24 @@ var Stage = (() => {
   const shifted = (tex, p) => { const t = tex.clone(); t.offset.set((p / 1000 - 0.5) * 0.5, ((p * 7 % 1000) / 1000 - 0.5) * 0.22); t.needsUpdate = true; return t; };
 
   const plain = (c, m, r) => new T.MeshStandardMaterial({ color: c, metalness: m, roughness: r });
+  /* Grain of the unpainted parts: moulded polymer, brushed steel, woven handle scales. Height in red, roughness in green. */
+  const grains = new Map();
+  const grain = k => {
+    let t = grains.get(k); if (t) return t;
+    const N = 256, c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d'), im = x.createImageData(N, N), h = new Float32Array(N * N).fill(0.5); let s = 31;
+    const r = () => (s = (s * 16807) % 2147483647) / 2147483647, put = (i, j, v) => { h[(i & 255) + (j & 255) * N] += v; };
+    if (k === 'body') for (let n = 0; n < 5200; n++) { const i = r() * N | 0, j = r() * N | 0, v = 0.16 + r() * 0.26; for (const [a, b, q] of [[0, 0, 1], [1, 0, 0.7], [0, 1, 0.7], [1, 1, 0.45]]) put(i + a, j + b, v * q); }
+    else if (k === 'steel') for (let n = 0; n < 3400; n++) { const i = r() * N | 0, j = r() * N | 0, l = 30 + r() * 150 | 0, v = (r() - 0.5) * 0.14; for (let a = 0; a < l; a++) put(i + a, j, v * Math.sin(a / l * Math.PI)); }
+    else for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const a = i >> 3, b = j >> 3, over = (a + b) % 2, u = (i & 7) / 7 - 0.5, v = (j & 7) / 7 - 0.5; h[i + j * N] = 0.5 + 0.34 * Math.sqrt(Math.max(0, 1 - 3.6 * (over ? v * v : u * u))) + (r() - 0.5) * 0.08; }
+    for (let i = 0; i < N * N; i++) { const v = clamp(h[i]); im.data[i * 4] = v * 255; im.data[i * 4 + 1] = 255 * clamp(k === 'steel' ? 0.8 + (v - 0.5) * 1.2 : 1.08 - v * 0.25); im.data[i * 4 + 2] = 0; im.data[i * 4 + 3] = 255; }
+    x.putImageData(im, 0, 0); t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 4; t.channel = 1; t.repeat.set(...k === 'steel' ? [1.2, 2.6] : k === 'body' ? [3, 3] : [2.1, 2.1]); grains.set(k, t); return t;
+  };
+  const grained = (m, k, b) => { m.bumpMap = m.roughnessMap = grain(k); m.bumpScale = b; return m; };
   let glassMat;
   const partSets = new Map();
   const parts = f => {
     let p = partSets.get(f.id);
-    if (!p) partSets.set(f.id, p = [plain(f.b, 0.25, 0.5), plain(f.s, 1, 0.3), plain(f.a, f.tier > 3 ? 0.6 : 0.1, 0.42), new T.MeshStandardMaterial({ color: 0x111111, emissive: f.g, emissiveIntensity: 1.2 }), glassMat]);
+    if (!p) partSets.set(f.id, p = [grained(plain(f.b, 0.25, 0.55), 'body', 0.7), grained(plain(f.s, 1, 0.3), 'steel', 0.12), grained(plain(f.a, f.tier > 3 ? 0.6 : 0.1, 0.46), 'accent', 0.8), new T.MeshStandardMaterial({ color: 0x111111, emissive: f.g, emissiveIntensity: 1.2 }), glassMat]);
     return p;
   };
   const stock = new Map();
@@ -110,6 +124,8 @@ var Stage = (() => {
     const s = new T.Scene(); s.background = new T.Color(0.42, 0.43, 0.45);
     const pan = (x, y, z, w, h, i) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ color: new T.Color(i, i, i), side: T.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); s.add(m); };
     pan(0, 8, 3, 11, 4, 7); pan(-8, 3, 4, 2.4, 9, 6); pan(8, 1, 5, 1.6, 9, 5); pan(0, 2, 10, 9, 1.2, 2.2); pan(0, -8, 0, 16, 16, 0.55); pan(4, 4, -8, 4, 6, 3);
+    /* Two strips below eye level, for the bevels that face down: blades, chins, undersides. */
+    pan(-1, -4.2, 9, 13, 1.1, 2.6); pan(1, -8, 2.2, 13, 1.6, 3.4);
     return new T.PMREMGenerator(R).fromScene(s, 0.025).texture;
   };
 
@@ -126,7 +142,7 @@ var Stage = (() => {
     const x = k.getContext('2d'); x.fillStyle = c.colors.ink; x.textBaseline = 'alphabetic'; x.textAlign = 'center';
     const name = c.name.toUpperCase(); let f = h * 0.62; const font = n => `900 ${n}px "Big Shoulders Stencil", "Arial Narrow", sans-serif`;
     x.font = font(f); f *= Math.min(1, w * 0.96 / x.measureText(name).width); x.font = font(f); x.fillText(name, w / 2, h * 0.36 + f * 0.36);
-    const y = h * 0.86, g = h * 0.13; x.font = font(h * 0.15); x.textAlign = 'left'; x.fillText('NO. ' + (c.index + 1), w * 0.03, y + g * 0.45); x.textAlign = 'right'; x.fillText('60 SKINS', w * 0.97, y + g * 0.45);
+    const y = h * 0.86, g = h * 0.13; x.font = font(h * 0.15); x.textAlign = 'left'; x.fillText('NO. ' + (c.index + 1), w * 0.03, y + g * 0.45); x.textAlign = 'right'; x.fillText('100 SKINS', w * 0.97, y + g * 0.45);
     for (const q of [-0.6, 0.6]) { const a = w / 2 + q * g * 1.5; x.beginPath(); x.moveTo(a, y - g); x.lineTo(a + g * 0.62, y - g * 0.2); x.lineTo(a + g * 0.2, y - g * 0.2); x.lineTo(a + g * 0.2, y + g * 0.6); x.lineTo(a - g * 0.2, y + g * 0.6); x.lineTo(a - g * 0.2, y - g * 0.2); x.lineTo(a - g * 0.62, y - g * 0.2); x.fill(); }
     const t = new T.CanvasTexture(k); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8;
     const m = new T.Mesh(new T.PlaneGeometry(W * 0.66, H * 0.62), new T.MeshStandardMaterial({ map: t, transparent: true, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));
@@ -195,7 +211,7 @@ var Stage = (() => {
   let reel = null, plateGeo, plateMats, shadeMats, markMat;
   /* A varied but small set of skins to run past, so textures are ready before the reel starts. */
   const lineup = new Map();
-  const poolFor = ci => { let p = lineup.get(ci); if (p) return p; p = BOXES[ci].pack ? BOXES[ci].tiers.map((l, t) => [...l].sort(() => Math.random() - 0.5).slice(0, 6 - t).map(q => q.pieces ? 'set:' + q.id : q.id)) : [6, 5, 4, 3, 2, 1].map((n, t) => { const o = [...Array(10).keys()]; for (let i = 9; i; i--) { const j = Math.random() * (i + 1) | 0; [o[i], o[j]] = [o[j], o[i]]; } return o.slice(0, n).map(k => CRATES[ci].cats[k].skins[t].id); }); lineup.set(ci, p); return p; };
+  const poolFor = ci => { let p = lineup.get(ci); if (p) return p; p = BOXES[ci].pack ? BOXES[ci].tiers.map((l, t) => [...l].sort(() => Math.random() - 0.5).slice(0, 6 - t).map(q => q.pieces ? 'set:' + q.id : q.id)) : [6, 5, 4, 3, 2, 1].map((n, t) => { const o = [...Array(10).keys()]; for (let i = 9; i; i--) { const j = Math.random() * (i + 1) | 0; [o[i], o[j]] = [o[j], o[i]]; } return o.slice(0, n).map(k => CATALOG.draw(CRATES[ci].cats[k], t).id); }); lineup.set(ci, p); return p; };
   const randomSkin = ci => { let r = Math.random() * 1.06, t = 0; const o = [0.44, 0.28, 0.18, 0.09, 0.045, 0.025]; while (t < 5 && (r -= o[t]) > 0) t++; const p = poolFor(ci)[t]; return p[Math.random() * p.length | 0]; };
 
   const slotMesh = skin => {

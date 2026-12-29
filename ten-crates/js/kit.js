@@ -207,17 +207,20 @@ var Kit = (() => {
     blade(spine, edge, o = {}) {
       const n = o.n || 36, t = (o.t || 0.12) / 2, f = o.ridge ?? 0.55;
       const A = shape(spine).getSpacedPoints(n), B = shape(edge).getSpacedPoints(n);
-      const flat = [], grind = [], quad = (l, a, b, c, d) => l.push(...a, ...b, ...c, ...a, ...c, ...d);
+      const flat = [], grind = [], hone = [], quad = (l, a, b, c, d) => l.push(...a, ...b, ...c, ...a, ...c, ...d);
       const row = i => {
         const a = A[i], b = B[i], k = o.taper ? 1 - o.taper * (i / n) ** 2 : 1;
-        return { s: z => [a.x, a.y, z * t * k], r: z => [a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f, z * t * k], e: [b.x, b.y, 0] };
+        return { s: z => [a.x, a.y, z * t * k], r: z => [a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f, z * t * k], g: (z, w, u) => { const h = f + (1 - f) * u; return [a.x + (b.x - a.x) * h, a.y + (b.y - a.y) * h, z * t * k * w]; }, e: [b.x, b.y, 0] };
       };
+      /* Hollow grind: the sides curve in towards the edge, which ends in a short, steeper bevel. */
+      const hollow = [[1, 0], [0.7, 0.3], [0.48, 0.6], [0.34, 0.86]];
       for (let i = 0; i < n; i++) {
         const p = row(i), q = row(i + 1);
         for (const z of [1, -1]) {
           const w = (l, a, b, c, d) => z > 0 ? quad(l, a, b, c, d) : quad(l, d, c, b, a);
           if (f > 0) w(flat, p.s(z), p.r(z), q.r(z), q.s(z));
-          w(grind, p.r(z), p.e, q.e, q.r(z));
+          for (let j = 0; j < 3; j++) w(grind, p.g(z, ...hollow[j]), p.g(z, ...hollow[j + 1]), q.g(z, ...hollow[j + 1]), q.g(z, ...hollow[j]));
+          w(hone, p.g(z, ...hollow[3]), p.e, q.e, q.g(z, ...hollow[3]));
         }
         if (o.back !== false) quad(flat, p.s(-1), p.s(1), q.s(1), q.s(-1));
       }
@@ -233,7 +236,7 @@ var Kit = (() => {
         return l;
       };
       if (flat.length) this.add(o.flat || 'paint', mk(fix(flat)), null, 0.3);
-      return this.add(o.grind || 'steel', mk(fix(grind)), null, 0.3);
+      return this.add(o.grind || 'steel', mk(fix(grind)), null, 0.4).add(o.grind || 'steel', mk(fix(hone)), null, 0.3);
     }
     /* Double-edged blade: centre line plus two edges. */
     dagger(mid, e1, e2, o = {}) {
@@ -254,6 +257,8 @@ var Kit = (() => {
       g.setAttribute('normal', new T.Float32BufferAttribute(all.n, 3));
       g.computeBoundingBox();
       const B = g.boundingBox, L = Math.max(B.max.x - B.min.x, (B.max.y - B.min.y) * 1.2), cy = (B.max.y + B.min.y) / 2;
+      /* A second set in modelling units, so the grain of the material has the same size on every item. */
+      g.setAttribute('uv1', new T.Float32BufferAttribute(all.uv, 2));
       for (let i = 0; i < all.uv.length; i += 2) {
         all.uv[i] = (all.uv[i] - B.min.x) / L;
         all.uv[i + 1] = 0.5 + (all.uv[i + 1] - cy) / L * 2;

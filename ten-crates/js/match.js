@@ -25,7 +25,7 @@ var MATCH = (() => {
 
     /* ---------- weapons ---------- */
     const arm = item => { const a = ARSENAL.of(item.s); return { item, a, ammo: a.mag || 0 }; };
-    const someSkin = cats => { const c = pick(cats), r = random(); return { s: c.skins[r < 0.35 ? 0 : r < 0.6 ? 1 : r < 0.8 ? 2 : r < 0.92 ? 3 : r < 0.98 ? 4 : 5].id, w: +rnd().toFixed(3), p: Math.floor(rnd(1000)) }; };
+    const someSkin = cats => { const c = pick(cats), r = random(); return { s: CATALOG.draw(c, r < 0.35 ? 0 : r < 0.6 ? 1 : r < 0.8 ? 2 : r < 0.92 ? 3 : r < 0.98 ? 4 : 5, random).id, w: +rnd().toFixed(3), p: Math.floor(rnd(1000)) }; };
     const bySlot = s => CATS.filter(c => ARSENAL.list[c.index].slot === s);
     const PRIM = bySlot('primary'), SIDE = bySlot('sidearm'), BLADE = bySlot('melee');
     const ladder = mode === 'gun' ? (() => { const l = [], add = (a, n) => { const q = [...a]; while (n-- > 0) l.push(someSkin([q.splice(Math.floor(rnd(q.length)), 1)[0]])); }; const of = t => CATS.filter(c => ARSENAL.list[c.index].type === t); add(of('smg'), 2); add(of('rifle'), 3); add(of('shotgun'), 2); add(of('heavy'), 2); add(of('sniper'), 2); add(of('pistol'), 2); add(of('blade'), 1); add(of('knife'), 1); return l; })() : null;

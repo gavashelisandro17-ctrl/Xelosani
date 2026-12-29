@@ -1,4 +1,4 @@
-/* Ten crates, ten categories in each, six skins per category: 600 skins.
+/* Ten crates, ten categories in each, ten skins per category: 1,000 skins.
    To add or change a category: give it a model in models-*.js and list it here. */
 var CATALOG = (() => {
   /* Odds are per opening and add up to 100 %. value = share of the crate price an average drop is worth. */
@@ -44,24 +44,22 @@ var CATALOG = (() => {
       ['cleaver', 'Cleaver', 0.24, 0.8], ['pushdagger', 'Push Dagger', 0.3, 0.85], ['stiletto', 'Stiletto', 0.44, 0.9], ['bayonet', 'Bayonet', 0.4, 0.95], ['kunai', 'Kunai', 0.36, 1], ['bowie', 'Bowie Knife', 0.4, 1], ['kukri', 'Kukri', 0.42, 1.05], ['flipknife', 'Flip Knife', 0.4, 1.1], ['butterfly', 'Butterfly Knife', 0.36, 1.15], ['karambit', 'Karambit', 0.36, 1.2]] }
   ];
 
+  /* Skin numbers are what a save stores, so they never change: 0-599 are the first series (one per
+     rarity), 600-999 the second (one more in each of the four upper rarities). Add new ones at the end. */
   const CATS = [], SKINS = [], pool = TIERS.map((_, t) => FINISHES.list.filter(f => f.tier === t));
+  const mint = (cat, t, i) => { const f = pool[t][i], s = { id: SKINS.length, cat: cat.index, crate: cat.crate, tier: t, finish: f.id, name: f.name }; SKINS.push(s); cat.tiers[t].push(s); };
   CRATES.forEach((c, ci) => {
     c.index = ci;
-    c.cats = c.cats.map(([model, name, tilt, weight], k) => {
-      const cat = { index: CATS.length, model, name, tilt, weight, crate: ci };
-      /* Shift through the pool so all ten categories of a crate wear different finishes. */
-      cat.skins = TIERS.map((_, t) => {
-        const f = pool[t][(k * [1, 3, 7, 9][ci % 4] + ci * 3 + t * 2) % pool[t].length];
-        const s = { id: SKINS.length, cat: cat.index, crate: ci, tier: t, finish: f.id, name: f.name };
-        SKINS.push(s);
-        return s;
-      });
-      CATS.push(cat);
-      return cat;
-    });
+    c.cats = c.cats.map(([model, name, tilt, weight], k) => { const cat = { index: CATS.length, model, name, tilt, weight, crate: ci, slot: k, tiers: TIERS.map(() => []) }; CATS.push(cat); return cat; });
   });
+  /* Shift through each pool of ten, so all ten categories of a crate wear different finishes. */
+  for (const c of CATS) for (let t = 0; t < 6; t++) mint(c, t, (c.slot * [1, 3, 7, 9][c.crate % 4] + c.crate * 3 + t * 2) % 10);
+  for (const c of CATS) for (let t = 2; t < 6; t++) mint(c, t, 10 + (c.slot * [7, 9, 1, 3][c.crate % 4] + c.crate * 7 + t * 3 + 5) % 10);
+  /* skins: all ten, from common to mythic. draw: a random one of a given rarity. */
+  for (const c of CATS) c.skins = c.tiers.flat();
+  const draw = (cat, t, random = Math.random) => { const l = cat.tiers[t]; return l[Math.floor(random() * l.length)]; };
 
   const wearOf = w => WEAR.find(q => w < q.max);
   const value = (skin, wear) => Math.max(1, Math.round(CRATES[skin.crate].price * TIERS[skin.tier].value * CATS[skin.cat].weight * wearOf(wear).value));
-  return { TIERS, WEAR, CRATES, CATS, SKINS, wearOf, value };
+  return { TIERS, WEAR, CRATES, CATS, SKINS, draw, wearOf, value };
 })();

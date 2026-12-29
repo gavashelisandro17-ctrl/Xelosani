@@ -3,7 +3,7 @@
 A 3D first-person shooter for the browser whose weapons come out of crates and whose clothes come out of packs. Play a match against bots, earn coins, open crates and packs, take what you pull into the next match.
 
 - 3 maps: Loading Dock, Sandstone, Playroom. 3 modes: team match, free for all, gun game. 3 bot levels.
-- 10 crates, 100 categories (10 per crate), and 6 skins per category, one for each rarity: 600 skins in all.
+- 10 crates, 100 categories (10 per crate), and 10 skins per category: one common, one uncommon, and two each of rare, epic, legendary and mythic. 1,000 skins in all.
 - Every category does something in a match: 90 are weapons, 10 are gear. Rarity and wear only change the looks.
 
 - 6 character packs: hair, shirts, pants, shoes, and two packs (Legends, City) that hold whole sets. 144 pieces of clothing in all, 12 sets: karate, cowboy, pirate, knight, ninja, samurai, chef, skater, biker, astronaut, gangster, king.
@@ -40,7 +40,8 @@ Open `index.html`. That is all: no build, no install. It also works from any sta
 | Input, heads-up display, pause, results | `js/play.js` |
 | Coins, free coins, loadout, closet, selling, trade up, saving | `js/game.js` |
 | The 100 item models | `js/models-guns.js`, `js/models-gear.js`, built with the helpers in `js/kit.js` |
-| The 60 painted finishes | `js/finishes.js` |
+| Screws, seams, stampings, checkering and the like | `js/trim.js` has the parts, `js/models-trim.js` puts them on the guns |
+| The 100 painted finishes | `js/finishes.js` |
 | The crate and pack models | `js/crates.js` |
 | Scene, reel, camera, wear shader | `js/stage.js` |
 | Screens and buttons | `js/ui.js`, `index.html`, `css/style.css` |

@@ -2,7 +2,7 @@
    Bore line is y = 0, muzzle points to +x. Fictional designs, one distinct silhouette per category. */
 var MODELS = {};
 (() => {
-  const { polar } = Kit;
+  const { polar } = Kit, { line, disc, stamp, screw, checker, ribs, knob, loop, socket, lever, button, bore } = Trim;
 
   /* ---------- shared parts ---------- */
   const grip = (m, x, y, o = {}) => {
@@ -10,13 +10,21 @@ var MODELS = {};
     m.hold ||= new THREE.Vector3(x + s * 0.45, y - h * 0.45, 0).applyMatrix4(m.m).toArray();
     m.ex(o.slot || 'body', [[x - w * 0.5, y + 0.06], [x + w * 0.5, y + 0.06], [x + w * 0.46 + s * 0.3, y - h * 0.3, 0.12], [x + w * 0.5 + s * 0.62, y - h * 0.62, 0.12],
       [x + w * 0.5 + s, y - h, 0.08], [x - w * 0.55 + s, y - h * 0.95, 0.08], [x - w * 0.62 + s * 0.45, y - h * 0.5, 0.2], [x - w * 0.42, y - h * 0.12, 0.1]], d, { b: d * 0.28, bs: 2 });
-    if (o.panel) m.at({ x: x + s * 0.52, y: y - h * 0.52, rz: -Math.atan(r) }, () => m.box(o.panel, 0, 0, 0, w * 0.62, h * 0.62, d + 0.05, { r: 0.08, b: 0.03 }));
+    const rz = -Math.atan(r), at = (u, v) => [x + s * v + u * Math.cos(rz), y - h * v + u * Math.sin(rz)];
+    if (o.panel) {
+      m.at({ x: x + s * 0.52, y: y - h * 0.52, rz }, () => m.box(o.panel, 0, 0, 0, w * 0.62, h * 0.62, d + 0.05, { r: 0.08, b: 0.03 }));
+      if (o.check !== false) checker(m, o.panel, x + s * 0.52, y - h * 0.52, w * 0.4, h * 0.36, d + 0.05, { rz });
+      for (const v of [0.27, 0.77]) screw(m, ...at(0, v), d + 0.05, 0.034, { kind: 'slot', a: rz + 0.6, up: 0.016 });
+    } else if (o.check !== false) checker(m, o.slot || 'body', x + s * 0.5 - w * 0.02, y - h * 0.5, w * 0.34, h * 0.56, d, { rz, t: 0.022 });
+    /* Heel plate, and stippling along the front strap. */
+    if (h > 0.75) { m.at({ x: x + s - w * 0.02, y: y - h * 0.985, rz: -0.045 }, () => m.box('body', 0, 0, 0, w * 0.98, 0.07, d * 0.9, { r: 0.02 })); for (let i = 0; i < 6; i++) m.at({ x: at(w * 0.485, 0)[0] + s * (0.34 + i * 0.075), y: y - h * (0.34 + i * 0.075), rz }, () => m.box(o.slot || 'body', 0, 0, 0, 0.05, 0.026, d * 0.52, { b: 0 })); }
   };
   const guard = (m, x, y, w = 0.62, h = 0.38, o = {}) => {
     const t = 0.06;
     m.ex(o.slot || 'body', [[x, y + 0.05], [x + w, y + 0.05], [x + w - 0.02, y - h, 0.14], [x + 0.02, y - h, 0.1]], 0.13, { b: 0.02, holes: [[[x + t, y], [x + w - t, y], [x + w - t - 0.02, y - h + t, 0.1], [x + t + 0.02, y - h + t, 0.08]]] });
     const c = x + w * 0.42;
     m.ex('steel', `M${c - 0.05} ${y + 0.04} L${c + 0.07} ${y + 0.04} Q${c - 0.01} ${y - h * 0.35} ${c + 0.09} ${y - h * 0.68} L${c + 0.03} ${y - h * 0.7} Q${c - 0.1} ${y - h * 0.35} ${c - 0.05} ${y + 0.04} Z`, 0.09, { b: 0.015 });
+    if (h > 0.31) line(m, 'body', [[c + 0.012, y - h * 0.1], [c - 0.018, y - h * 0.34], [c + 0.03, y - h * 0.56]], 0.016, 0.09);
   };
   const mag = (m, x, y, o = {}) => {
     const w = o.w || 0.5, h = o.h || 1.2, c = o.curve || 0, l = o.lean || 0, d = o.d || 0.24, n = 8, A = [], B = [];
@@ -29,35 +37,59 @@ var MODELS = {};
       const t = i / ((o.ribs ?? 3) + 1), k = l + 2 * c * t;
       m.box(o.slot || 'body', x + (l * t + c * t * t) * h, y - t * h, 0, w * 0.86, 0.05, d + 0.05, { rz: -Math.atan(-k), b: 0.02 });
     }
-    const k = l + 2 * c;
+    const k = l + 2 * c, at = (t, u) => { const q = l + 2 * c * t, z = Math.hypot(1, q); return [x + (l * t + c * t * t) * h + u / z, y - t * h + u * q / z]; };
     m.box(o.base || 'body', x + (l + c) * h, y - h, 0, w + 0.08, 0.1, d + 0.06, { rz: Math.atan(k), r: 0.02 });
+    /* Pressed channel up the side, witness holes, and a latch in the floor plate. */
+    if (h > 0.7) {
+      for (const u of [-w * 0.27, w * 0.27]) line(m, 'body', Array.from({ length: 7 }, (_, i) => at(0.1 + i * 0.13, u)), 0.018, d);
+      for (let i = 0; i < 3; i++) { const [a, b] = at(0.36 + i * 0.19, w * 0.36); disc(m, 'steel', a, b, 0.032, d, 8); }
+      const [a, b] = at(1, w * 0.3); m.at({ x: a, y: b, rz: Math.atan(k) }, () => m.box('steel', 0, 0, 0, w * 0.2, 0.045, d + 0.075, { r: 0.015, b: 0.006 }));
+    }
   };
   const drum = (m, x, y, r, d = 0.62) => {
     m.pin('body', x, y, d, r, { b: 0.06 }).pin('paint', x, y, d + 0.05, r * 0.78, { b: 0.04 }).pin('steel', x, y, d + 0.12, r * 0.2);
-    for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; m.pin('body', x + Math.cos(a) * r * 0.5, y + Math.sin(a) * r * 0.5, d + 0.08, r * 0.09); }
+    for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; m.pin('body', x + Math.cos(a) * r * 0.5, y + Math.sin(a) * r * 0.5, d + 0.08, r * 0.09); screw(m, x + Math.cos(a + 0.52) * r * 0.88, y + Math.sin(a + 0.52) * r * 0.88, d, r * 0.055, { kind: 'slot', a }); }
+    /* Winding key on the hub. */
+    m.at({ x, y, rz: 0.7 }, () => { m.box('steel', 0, 0, 0, r * 0.62, r * 0.12, d + 0.2, { r: r * 0.05 }); });
   };
   const rail = (m, x0, x1, y, o = {}) => {
     const n = Math.max(2, Math.round((x1 - x0) / 0.19)), s = (x1 - x0) / n, d = o.d || 0.22, k = o.down ? -1 : 1, slot = o.slot || 'body';
     m.box(slot, (x0 + x1) / 2, y + 0.02 * k, 0, x1 - x0, 0.06, d * 0.8, { b: 0 });
-    for (let i = 0; i < n; i++) m.box(slot, x0 + s * (i + 0.5), y + 0.075 * k, 0, s * 0.55, 0.06, d, { b: 0 });
+    for (let i = 0; i < n; i++) m.px(slot, [[-d * 0.36, -0.03 * k], [d * 0.36, -0.03 * k], [d * 0.5, 0.004 * k], [d * 0.4, 0.032 * k], [-d * 0.4, 0.032 * k], [-d * 0.5, 0.004 * k]], x0 + s * (i + 0.225), s * 0.55, { y: y + 0.075 * k, b: 0 });
   };
-  const pins = (m, d, ...p) => p.forEach(([x, y, r]) => m.pin('steel', x, y, d + 0.03, r || 0.04, { seg: 10 }));
-  const port = (m, x, y, w, h, d) => m.box('body', x, y, 0, w, h, d + 0.012, { b: 0, r: Math.min(w, h) * 0.25 });
+  /* Cross pins: hollow roll pins, with a slotted screw here and there. */
+  const pins = (m, d, ...p) => p.forEach(([x, y, r = 0.045], i) => { if (i % 3 === 2) return screw(m, x, y, d, r * 1.15, { kind: 'slot' }); m.pin('steel', x, y, d + 0.03, r, { seg: 12 }); disc(m, 'body', x, y, r * 0.45, d + 0.032, 8); });
+  /* Ejection port: dark opening, the bolt behind it, and the lip under it. */
+  const port = (m, x, y, w, h, d) => {
+    m.box('body', x, y, 0, w, h, d + 0.012, { b: 0, r: Math.min(w, h) * 0.25 });
+    m.box('steel', x - w * 0.09, y + h * 0.06, 0, w * 0.66, h * 0.56, d + 0.03, { r: h * 0.12, b: 0.012 });
+    line(m, 'body', [[x - w * 0.3, y + h * 0.06], [x - w * 0.08, y + h * 0.06]], h * 0.13, d + 0.03);
+    disc(m, 'body', x + w * 0.12, y + h * 0.06, h * 0.13, d + 0.03, 10);
+    m.box('body', x, y - h * 0.62, 0, w * 1.06, 0.03, d + 0.05, { b: 0.008 });
+  };
   const vents = (m, x0, x1, n, y, w, h, d, rz = 0) => { for (let i = 0; i < n; i++) m.box('body', x0 + (x1 - x0) * (n > 1 ? i / (n - 1) : 0.5), y, 0, w, h, d + 0.012, { b: 0, r: Math.min(w, h) * 0.45, rz }); };
   const serr = (m, x, y, n, h, d, s = 0.075) => { for (let i = 0; i < n; i++) m.box('body', x + i * s, y, 0, s * 0.45, h, d + 0.01, { b: 0, rz: -0.15 }); };
-  const flash = (m, x, r = 0.13) => { m.cyl('body', x, 0, 0, 0.5, r); vents(m, x + 0.16, x + 0.4, 3, 0, 0.05, r * 0.9, r * 2); };
+  /* Birdcage: slots all the way round, wrench flats, crush washer. */
+  const flash = (m, x, r = 0.13) => { m.cyl('body', x, 0, 0, 0.5, r, { seg: 20 }); for (let i = 0; i < 6; i++) m.at({ rx: i * Math.PI / 3 }, () => m.box('steel', x + 0.31, r * 0.965, 0, 0.27, r * 0.09, r * 0.3, { b: 0 })); m.px('body', polar(6, () => r * 1.12), x + 0.03, 0.09, { b: 0.01 }); m.cyl('steel', x - 0.035, 0, 0, 0.035, r * 1.05, { b: 0.008 }); bore(m, x + 0.5, 0, r * 0.62); };
   const brake = (m, x, h = 0.36, l = 0.62) => {
     m.ex('body', [[x, -h * 0.38], [x + 0.1, -h * 0.5], [x + l, -h * 0.5, 0.04], [x + l, h * 0.5, 0.04], [x + 0.1, h * 0.5], [x, h * 0.38]], h * 0.9, { b: 0.05 });
     vents(m, x + l * 0.35, x + l * 0.75, 2, 0, l * 0.16, h * 0.55, h * 0.9);
+    /* Baffles standing up between the ports, a clamp with two screws, the bore. */
+    for (const k of [0.2, 0.55, 0.92]) m.box('steel', x + l * k, 0, 0, l * 0.05, h * 0.98, h * 0.95, { r: h * 0.12, b: 0.008 });
+    for (const y of [-0.24, 0.24]) screw(m, x + l * 0.1, h * y, h * 0.86, h * 0.09, {}); bore(m, x + l + 0.008, 0, h * 0.24);
   };
   const can = (m, x, l, r = 0.19, slot = 'body') => {
     m.cyl(slot, x, 0, 0, l, r, { b: 0.04 });
-    for (const k of [0.06, 0.12, 0.88, 0.94]) m.ring('steel', x + l * k, 0, 0, r, 0.012, { axis: 'x', rs: 6 });
+    for (const k of [0.13, 0.87]) m.ring('steel', x + l * k, 0, 0, r, 0.012, { axis: 'x', rs: 6 });
+    /* Knurled collar behind, a cap with spanner holes in front, flutes between. */
+    knob(m, 'body', x + 0.05, 0, 0, Math.min(0.2, l * 0.09), r * 1.05, { n: 18 }); m.cyl('body', x + l - 0.02, 0, 0, 0.05, r * 0.9, { b: 0.015 }); bore(m, x + l + 0.036, 0, r * 0.36);
+    for (let i = 0; i < 6; i++) m.at({ rx: (i + 0.5) * Math.PI / 3 }, () => { m.box('steel', x + l + 0.03, r * 0.62, 0, 0.01, r * 0.18, r * 0.18, { b: 0 }); m.box('steel', x + l * 0.5, r * 0.985, 0, l * 0.56, r * 0.05, r * 0.12, { b: 0, r: r * 0.02 }); });
   };
   const bar = (m, x0, x1, r = 0.075, slot = 'steel') => m.cyl(slot, x0, 0, 0, x1 - x0, r);
   const irons = (m, x0, x1, y, h = 0.2) => {
     m.box('body', x0, y + h / 2, 0, 0.16, h, 0.2, { r: 0.03 });
     m.ex('body', [[x1 - 0.14, y], [x1 + 0.14, y], [x1 + 0.05, y + h], [x1 - 0.05, y + h]], 0.09, { b: 0.015 });
+    screw(m, x0, y + h * 0.34, 0.2, 0.034, { kind: 'slot' }); knob(m, 'steel', x0, y + h * 0.7, 0, 0.27, 0.036, { axis: 'z', n: 8 }); m.box('glow', x1 - 0.05, y + h * 0.86, 0, 0.02, 0.05, 0.05, { b: 0 });
   };
   const scope = (m, x, y, o = {}) => {
     const l = o.l || 2.2, r = o.r || 0.17, R = o.R || r * 1.55, s = o.slot || 'body';
@@ -69,26 +101,46 @@ var MODELS = {};
     for (const k of [0.3, 0.55]) {
       m.pipe('steel', x + l * k - 0.06, y, 0, 0.13, r * 1.22, r * 0.9, { seg: 18 });
       m.box('steel', x + l * k, y - r - (o.drop || 0.12) / 2, 0, 0.15, (o.drop || 0.12) + 0.06, r * 1.2, { b: 0.015 });
+      /* Clamp ears with a screw each side of the split. */
+      m.box('steel', x + l * k + 0.005, y, 0, 0.11, 0.075, r * 2.9, { b: 0.012 }); for (const v of [-0.026, 0.026]) disc(m, 'body', x + l * k + v, y, 0.016, r * 2.9, 6);
+      screw(m, x + l * k, y - r - (o.drop || 0.12) * 0.75, r * 1.2, 0.04, {});
     }
+    /* Knurled turret caps with a dial line, the zoom ring, a ribbed bell and a serial number. */
+    knob(m, s, x + l * 0.43 + 0.0, y + r * 0.8 + 0.1, 0, 0.1, r * 0.66, { axis: 'y', n: 14 }); m.cyl('accent', x + l * 0.43, y + r * 0.8 + 0.15, 0, 0.025, r * 0.4, { axis: 'y', b: 0.006 });
+    m.both(r * 1.55, () => knob(m, s, x + l * 0.43, y, 0.06, 0.11, r * 0.63, { axis: 'z', n: 14 })); disc(m, 'steel', x + l * 0.43, y, r * 0.3, r * 3.1 + 0.23, 10);
+    knob(m, s, x + l * 0.245, y, 0, 0.13, r * 1.16, { n: 20 }); m.box('accent', x + l * 0.245, y + r * 1.17, 0, 0.09, 0.03, 0.05, { b: 0.006 }); for (const k of [0.045, 0.085, 0.125]) m.ring(s, x + l * k, y, 0, r * 1.4, 0.014, { axis: 'x', rs: 5, seg: 20 });
+    m.ring('accent', x + l - 0.1, y, 0, R, 0.012, { axis: 'x', rs: 5 }); for (const k of [0.78, 0.82]) m.ring('steel', x + l * k, y, 0, R, 0.009, { axis: 'x', rs: 5 });
   };
   const dot = (m, x, y) => {
     m.box('body', x + 0.28, y + 0.05, 0, 0.62, 0.1, 0.26);
     m.at({ x: x + 0.42, y: y + 0.3, ry: Math.PI / 2 }, () => m.ex('body', [[-0.19, -0.22], [0.19, -0.22], [0.19, 0.2, 0.07], [-0.19, 0.2, 0.07]], 0.18, { b: 0.02, holes: [[[-0.14, -0.16], [0.14, -0.16], [0.14, 0.15, 0.05], [-0.14, 0.15, 0.05]]] }));
     m.box('glass', x + 0.42, y + 0.295, 0, 0.03, 0.3, 0.27, { b: 0 });
+    screw(m, x + 0.1, y + 0.05, 0.26, 0.034, {}); knob(m, 'steel', x + 0.46, y + 0.05, 0, 0.34, 0.044, { axis: 'z', n: 10 }); m.box('steel', x + 0.12, y + 0.11, 0, 0.16, 0.03, 0.14, { b: 0.008 }); m.box('glow', x + 0.24, y + 0.115, 0, 0.03, 0.03, 0.04, { b: 0 });
+    for (const k of [0, 1]) disc(m, 'accent', x + 0.21 + k * 0.08, y + 0.055, 0.022, 0.26, 8);
   };
   const bipod = (m, x, y, h = 1, spread = 0.42) => {
     m.box('body', x, y, 0, 0.26, 0.14, 0.3);
-    m.both(0, () => { m.tube('steel', [[x, y, 0.1], [x + 0.1, y - h * 0.5, 0.1 + spread * 0.5], [x + 0.2, y - h, 0.1 + spread]], 0.045); m.ball('body', x + 0.2, y - h, 0.1 + spread, 0.08, { seg: 10 }); });
+    m.both(0, () => { m.tube('steel', [[x, y, 0.1], [x + 0.1, y - h * 0.5, 0.1 + spread * 0.5], [x + 0.2, y - h, 0.1 + spread]], 0.045); m.ball('body', x + 0.2, y - h, 0.1 + spread, 0.08, { seg: 10 });
+      /* Notched inner leg, collar and spring. */
+      for (let i = 0; i < 4; i++) { const t = 0.62 + i * 0.07; m.ring('body', x + 0.2 * t, y - h * t, 0.1 + spread * t, 0.05, 0.012, { rs: 5, seg: 10, axis: 'y' }); } m.ball('body', x + 0.105, y - h * 0.52, 0.1 + spread * 0.52, 0.075, { seg: 10 }); m.tube('steel', [[x - 0.09, y - 0.02, 0.17], [x + 0.03, y - h * 0.26, 0.13 + spread * 0.26]], 0.02, { n: 4, seg: 6 }); });
+    screw(m, x, y, 0.3, 0.055, { kind: 'slot' });
   };
   const tele = (m, x, y, l = 1.7, slot = 'paint') => {
     m.cyl('body', x - l * 0.75, y, 0, l * 0.75, 0.13);
     m.ex(slot, [[x - l, y + 0.2, 0.06], [x - l * 0.34, y + 0.2, 0.08], [x - l * 0.34, y - 0.12, 0.05], [x - l * 0.62, y - 0.22, 0.1], [x - l * 0.86, y - 0.82, 0.06], [x - l, y - 0.82, 0.05]], 0.3, { b: 0.06 });
     m.box('body', x - l - 0.03, y - 0.3, 0, 0.1, 1.04, 0.32, { r: 0.03 });
     m.box('body', x - l * 0.68, y - 0.02, 0, l * 0.36, 0.07, 0.32, { r: 0.03 });
+    /* Position holes on the tube, a release lever, a sling socket, ribs on the pad. */
+    for (let i = 0; i < 3; i++) m.at({ x: x - l * (0.27 - i * 0.08), y }, () => { m.box('steel', 0, -0.13, 0, 0.05, 0.012, 0.05, { b: 0 }); m.ring('steel', 0.06, 0, 0, 0.13, 0.01, { axis: 'x', rs: 5, seg: 18 }); });
+    m.box('body', x - l * 0.52, y - 0.2, 0, l * 0.2, 0.05, 0.12, { r: 0.02, rz: 0.1 }); socket(m, x - l * 0.86, y - 0.42, 0.3, 0.07); line(m, 'body', [[x - l * 0.94, y + 0.1], [x - l * 0.42, y + 0.1]], 0.022, 0.3); line(m, 'body', [[x - l * 0.93, y - 0.14], [x - l * 0.72, y - 0.14], [x - l * 0.8, y - 0.3]], 0.022, 0.3);
+    padding(m, x - l - 0.03, y - 0.3, 0.1, 1.04, 0.32); screw(m, x - l * 0.93, y - 0.7, 0.3, 0.034, { kind: 'cross' });
   };
+  /* Rubber butt pad: a stack of ribs behind a plate. */
+  const padding = (m, x, y, w, h, d, rz = 0) => m.at({ x, y, rz }, () => { const n = Math.round(h / 0.1); for (let i = 1; i < n; i++) m.box('body', -w * 0.42, -h / 2 + i * h / n, 0, w * 0.4, h / n * 0.5, d * 1.03, { b: 0.008 }); });
   const wire = (m, x, y, l = 1.6, h = 0.9) => {
     m.both(0, () => m.tube('steel', [[x, y, 0.13], [x - l * 0.6, y - 0.02, 0.13], [x - l, y - 0.06, 0.13], [x - l - 0.02, y - h, 0.11]], 0.045, { t: 0.2 }));
     m.box('body', x - l - 0.02, y - h * 0.5, 0, 0.1, h * 1.1, 0.34, { r: 0.03 });
+    padding(m, x - l - 0.02, y - h * 0.5, 0.1, h * 1.1, 0.34); m.pin('steel', x, y, 0.4, 0.08, { seg: 14 }); disc(m, 'body', x, y, 0.036, 0.402, 8); for (let i = 0; i < 3; i++) m.both(0.13, () => m.cyl('body', x - l * (0.3 + i * 0.1), y - 0.012 * (0.5 + i * 0.3), 0, 0.03, 0.052, { b: 0.006 }));
   };
   const ar = (m, o = {}) => {
     m.ex('paint', [[-0.1, -0.02], [-0.1, 0.24, 0.05], [2.5, 0.24], [2.5, -0.18], [0.5, -0.18]], 0.34, {});
@@ -100,13 +152,20 @@ var MODELS = {};
     grip(m, 0.22, -0.4, { h: 0.95, rake: 0.36, slot: o.grip || 'body' });
     guard(m, 0.46, -0.4, 0.98, 0.36);
     if (o.rail !== false) rail(m, 0, 2.5, 0.24);
+    /* Split line between the halves, takedown pins, bolt catch, selector, forward assist, magazine button, fence round the well. */
+    line(m, 'body', [[-0.06, -0.03], [0.5, -0.12], [2.46, -0.14]], 0.02, 0.34); socket(m, 2.32, -0.24, 0.32, 0.055); socket(m, 0.02, -0.12, 0.32, 0.05);
+    m.at({ x: 0.72, y: 0.06 }, () => { m.both(0.2, () => { knob(m, 'steel', -0.1, 0, 0.03, 0.09, 0.075, { axis: 'z', n: 10 }); }); });
+    lever(m, 0.42, -0.24, 0.32, { l: 0.22, a: 0.15 }); button(m, 1.4, -0.34, 0.32, 0.05); m.box('steel', 1.58, -0.22, 0, 0.1, 0.24, 0.37, { r: 0.03, b: 0.012 }); line(m, 'body', [[1.56, -0.42], [2.3, -0.42]], 0.02, 0.32); line(m, 'body', [[1.62, -0.52], [1.6, -0.66]], 0.02, 0.32); for (let i = 0; i < 4; i++) line(m, 'body', [[1.76 + i * 0.14, -0.5], [1.76 + i * 0.14, -0.67]], 0.03, 0.32);
+    stamp(m, 'steel', o.mark || 'TC-15', 0.98, -0.3, 0.09, 0.32); loop(m, -0.12, -0.18, 0.08);
   };
 
   /* ---------- 1 · pistols ---------- */
   const pistol = (m, o = {}) => {
     const L = o.L || 1.95, H = o.H || 0.33, D = o.D || 0.3, g = o.g || 1.05;
     m.ex('paint', o.top ? [[0, -0.02], [0, H, 0.04], [L * 0.5, H], [L * 0.62, H + 0.02], [L, H * 0.78, 0.03], [L, -0.02]] : [[0, -0.02], [0, H - 0.02, 0.07], [0.08, H], [L - 0.06, H, 0.05], [L, H - 0.07], [L, -0.02]], D, { b: 0.05 });
-    serr(m, 0.1, H * 0.48, o.serr || 6, H * 0.66, D);
+    serr(m, 0.1, H * 0.48, o.serr || 6, H * 0.66, D); if (L > 1.6 && !o.top) serr(m, L * 0.84, H * 0.44, 4, H * 0.56, D, 0.06);
+    /* Milled flat along the slide, seam to the frame, maker's mark. */
+    line(m, 'body', [[L * 0.32, H * 0.2], [L * 0.8, H * 0.2]], 0.016, D); line(m, 'body', [[0.04, 0.012], [L - 0.04, 0.012]], 0.02, D); m.box('paint', L * 0.5, H + 0.008, 0, L * 0.72, 0.03, D * 0.5, { b: 0.01 }); if (o.mark) stamp(m, 'steel', o.mark, L * 0.735, H * 0.5, H * 0.26, D);
     port(m, L * 0.52, H * 0.76, L * 0.22, H * 0.42, D);
     m.cyl('steel', L - 0.1, H * 0.46, 0, 0.13 + (o.bar || 0), H * 0.3).cyl('body', L + 0.022 + (o.bar || 0), H * 0.46, 0, 0.02, H * 0.19, { b: 0 });
     m.ex('body', [[0.06, 0], [L - 0.03, 0], [L - 0.03, -0.2, 0.05], [L * 0.62, -0.24], [L * 0.5, -0.24], [0, -0.24], [-0.12, -0.06, 0.05]], D * 0.92, { b: 0.03 });
@@ -116,25 +175,29 @@ var MODELS = {};
     guard(m, 0.54, -0.22, 0.66, 0.4);
     m.box('body', 0.08, H + 0.04, 0, 0.12, 0.09, D * 0.6).box('body', L - 0.12, H + 0.035, 0, 0.1, 0.08, 0.07);
     if (o.hammer) m.ex('steel', [[-0.12, 0.02], [0.02, 0.02], [0.02, 0.2], [-0.1, 0.3, 0.04], [-0.16, 0.24, 0.03]], 0.1, { b: 0.02 });
-    m.box('steel', 0.62, -0.09, 0, 0.3, 0.05, D * 1.02, { b: 0.01 });
+    m.box('steel', 0.62, -0.09, 0, 0.3, 0.05, D * 1.02, { b: 0.01 }); ribs(m, 'steel', 0.54, 0.62, 3, -0.075, 0.022, 0.05, D * 1.07);
     pins(m, D * 0.92, [0.56, -0.16], [1.02, -0.14]);
+    /* Takedown lever, magazine button, thumb safety, guide rod, sight dots, a lanyard hole in the heel. */
+    if (L > 1.5) m.at({ x: L * 0.55, y: -0.085 }, () => { m.pin('steel', 0, 0, D + 0.02, 0.05, { seg: 12 }); m.box('steel', 0.055, 0, 0, 0.11, 0.05, D + 0.04, { r: 0.02, b: 0.008 }); }); button(m, 0.47, -0.21, D * 0.92, 0.036); lever(m, 0.13, -0.075, D * 0.92, { l: 0.19, a: 0.1, up: 0.06, on: 'glow' });
+    if (o.under !== false) { m.cyl('steel', L - 0.05, -0.085, 0, 0.05, 0.045, { b: 0.01 }); bore(m, L + 0.004, -0.085, 0.018); } m.both(0.05, () => m.box('glow', 0.014, H + 0.055, 0, 0.012, 0.035, 0.03, { b: 0 })); m.box('glow', L - 0.176, H + 0.045, 0, 0.012, 0.035, 0.03, { b: 0 });
+    checker(m, 'body', L * 0.72, -0.12, L * 0.28, 0.07, D * 0.92, { s: 0.07, t: 0.012 });
   };
-  MODELS.service = m => pistol(m, { hammer: 1 });
-  MODELS.pocket = m => pistol(m, { L: 1.28, H: 0.29, g: 0.72, D: 0.27, serr: 4, under: false, rake: 0.16 });
+  MODELS.service = m => pistol(m, { hammer: 1, mark: 'TC-9' });
+  MODELS.pocket = m => pistol(m, { L: 1.28, H: 0.29, g: 0.72, D: 0.27, serr: 4, under: false, rake: 0.16, mark: 'TC-4' });
   MODELS.handcannon = m => {
     pistol(m, { L: 2.55, H: 0.48, g: 1.18, D: 0.36, top: 1, hammer: 1, bar: 0.02, rake: 0.2 });
     m.box('body', 1.75, 0.485, 0, 1.2, 0.05, 0.14).box('paint', 1.9, -0.12, 0, 1.2, 0.18, 0.35);
     vents(m, 1.75, 2.35, 4, 0.12, 0.09, 0.16, 0.36, 0.3);
   };
   MODELS.machinepistol = m => {
-    pistol(m, { L: 1.75, g: 0.95 });
+    pistol(m, { L: 1.75, g: 0.95, mark: 'TC-18' });
     m.box('paint', 2.0, 0.13, 0, 0.5, 0.36, 0.32, { b: 0.05 }); vents(m, 1.88, 2.14, 3, 0.15, 0.05, 0.2, 0.32);
     m.at({ x: 0.0, y: -1.1, rz: -0.235 }, () => m.box('body', 0.05, -0.42, 0, 0.42, 0.85, 0.2, { r: 0.03 }).box('steel', 0.05, -0.86, 0, 0.5, 0.09, 0.24));
     m.ex('body', [[1.42, -0.2], [1.72, -0.2], [1.68, -0.95, 0.08], [1.44, -0.95, 0.08]], 0.24, { b: 0.07 });
     m.both(0, () => m.tube('steel', [[-0.05, 0.06, 0.11], [-0.9, 0.06, 0.11], [-1.35, 0.0, 0.11], [-1.38, -0.7, 0.11]], 0.035, { t: 0.2 }));
     m.box('body', -1.38, -0.35, 0, 0.08, 0.8, 0.3, { r: 0.03 });
   };
-  MODELS.silenced = m => { pistol(m, { L: 1.85 }); m.at({ y: 0.15 }, () => { bar(m, 1.85, 2.05, 0.1); can(m, 2.02, 1.7, 0.17, 'accent'); }); };
+  MODELS.silenced = m => { pistol(m, { L: 1.85, mark: 'TC-22' }); m.at({ y: 0.15 }, () => { bar(m, 1.85, 2.05, 0.1); can(m, 2.02, 1.7, 0.17, 'accent'); }); };
   MODELS.broomhandle = m => {
     m.ex('paint', [[0, 0], [0.02, 0.36, 0.05], [0.7, 0.4], [1.35, 0.32], [1.45, 0.05], [1.45, -0.55, 0.05], [0.95, -0.55], [0.9, -0.12]], 0.3, {});
     m.box('body', 0.5, 0.2, 0, 0.6, 0.12, 0.312, { b: 0 });
@@ -143,7 +206,7 @@ var MODELS = {};
     m.ex('steel', [[-0.2, 0.18], [0, 0.1], [0.02, 0.32], [-0.14, 0.42, 0.05]], 0.12, { b: 0.02 });
     m.pin('steel', -0.13, 0.32, 0.13, 0.09);
     m.ex('accent', 'M0.02 0.02 L0.42 -0.1 Q0.32 -0.5 0.2 -0.85 Q0.12 -1.2 -0.02 -1.28 Q-0.32 -1.3 -0.38 -1.12 Q-0.18 -0.6 -0.16 -0.2 Q-0.12 0 0.02 0.02 Z', 0.34, { b: 0.09, bs: 2 });
-    for (let i = 0; i < 6; i++) m.box('body', 0.12 - i * 0.055, -0.3 - i * 0.14, 0, 0.4, 0.025, 0.35, { b: 0, rz: 0.25 });
+    for (let i = 0; i < 6; i++) m.box('body', 0.07 - i * 0.05, -0.3 - i * 0.14, 0, 0.27, 0.022, 0.352, { b: 0, rz: 0.25 });
     guard(m, 0.36, -0.1, 0.6, 0.4); pins(m, 0.3, [1.2, -0.42], [0.2, 0.08]);
   };
   MODELS.target = m => {
@@ -376,7 +439,7 @@ var MODELS = {};
   };
 
   /* ---------- 5 · shotguns ---------- */
-  const woodstock = (m, slot = 'paint', y = 0) => { m.ex(slot, `M0.05 ${y + 0.12} L0.05 ${y - 0.34} L-0.4 ${y - 0.44} Q-1.2 ${y - 0.6} -2.3 ${y - 1.0} L-2.36 ${y - 0.06} Q-1.1 ${y + 0.02} -0.4 ${y + 0.02} Z`, 0.32, { b: 0.1, bs: 2 }); m.box('body', -2.36, y - 0.53, 0, 0.12, 1.0, 0.33, { r: 0.04, rz: -0.03 }); };
+  const woodstock = (m, slot = 'paint', y = 0) => { m.ex(slot, `M0.05 ${y + 0.12} L0.05 ${y - 0.34} L-0.4 ${y - 0.44} Q-1.2 ${y - 0.6} -2.3 ${y - 1.0} L-2.36 ${y - 0.06} Q-1.1 ${y + 0.02} -0.4 ${y + 0.02} Z`, 0.32, { b: 0.1, bs: 2 }); m.box('body', -2.36, y - 0.53, 0, 0.12, 1.0, 0.33, { r: 0.04, rz: -0.03 }); padding(m, -2.36, y - 0.53, 0.12, 1.0, 0.33, -0.03); checker(m, slot, -0.32, y - 0.22, 0.42, 0.24, 0.32, { rz: 0.16, t: 0.018 }); m.pin('steel', -1.8, y - 0.5, 0.35, 0.07, { seg: 16 }); disc(m, 'accent', -1.8, y - 0.5, 0.04, 0.352, 5); m.at({ rz: 0.3 }, () => loop(m, -2.02, y - 0.24, 0.1)); };
   const pump = (m, x, l, y = -0.3, slot = 'accent') => { m.cyl(slot, x, y, 0, l, 0.23, { b: 0.06 }); for (let i = 0; i < Math.floor(l / 0.15) - 1; i++) m.ring('body', x + 0.15 + i * 0.15, y, 0, 0.225, 0.018, { axis: 'x', rs: 6 }); };
   MODELS.pump = m => {
     m.ex('steel', [[0, -0.4, 0.06], [0, 0.2, 0.12], [1.9, 0.2], [1.9, -0.42]], 0.34, {}); port(m, 1.2, 0.02, 0.65, 0.18, 0.34); woodstock(m); m.cyl('steel', 1.85, 0.04, 0, 4.4, 0.13); m.cyl('body', 6.246, 0.04, 0, 0.012, 0.1, { b: 0 }); m.cyl('steel', 1.85, -0.3, 0, 3.0, 0.11); m.cyl('body', 4.8, -0.3, 0, 0.14, 0.13); pump(m, 2.4, 1.4, -0.3, 'paint'); m.ball('accent', 6.15, 0.2, 0, 0.04, { seg: 10 }); guard(m, 0.4, -0.38, 0.72, 0.36); m.box('body', 4.6, -0.12, 0, 0.12, 0.44, 0.28, { r: 0.05 }); pins(m, 0.34, [0.5, -0.24], [1.0, -0.26]);
@@ -446,7 +509,7 @@ var MODELS = {};
   MODELS.watercooled = m => {
     m.box('paint', 0.6, 0, 0, 1.7, 0.75, 0.4, { r: 0.05 }); m.cyl('paint', 1.4, 0.08, 0, 2.9, 0.33, { b: 0.06 }); for (let i = 0; i < 10; i++) m.ring('paint', 1.65 + i * 0.27, 0.08, 0, 0.325, 0.03, { axis: 'x', rs: 6 }); m.cyl('steel', 4.25, 0.08, 0, 0.5, 0.11); m.lathe('steel', [[0, 0.1], [0, 0.16], [0.3, 0.24], [0.32, 0.2]], { x: 4.6, y: 0.08 }); m.cyl('steel', 1.9, 0.4, 0, 0.12, 0.09, { axis: 'y' }); m.both(0.12, () => { m.tube('steel', [[-0.2, 0.1, 0], [-0.55, 0.12, 0.02], [-0.6, -0.15, 0.02]], 0.05); m.cyl('accent', -0.6, -0.38, 0.02, 0.45, 0.08, { axis: 'y' }); });
     m.box('body', 0.9, 0.0, 0.36, 0.7, 0.16, 0.36); for (let i = 0; i < 7; i++) m.cyl('steel', 0.62 + i * 0.1, -0.02 - i * 0.004, 0.58, 0.32, 0.035, { axis: 'z' }); m.box('body', 1.0, 0.42, 0, 0.5, 0.12, 0.24); m.box('steel', 0.2, 0.52, 0, 0.08, 0.36, 0.18); m.cyl('steel', 1.5, -0.7, 0, 0.45, 0.16, { axis: 'y' }); m.ball('body', 1.5, -0.72, 0, 0.24);
-    m.both(0, () => m.tube('steel', [[1.5, -0.72, 0.08], [2.1, -1.25, 0.6], [2.5, -1.75, 0.95]], 0.07)); m.tube('steel', [[1.5, -0.72, 0], [0.4, -1.2, 0], [-0.6, -1.75, 0]], 0.08); m.both(0.95, () => m.ball('body', 2.5, -1.75, 0, 0.12, { seg: 12 })); m.ball('body', -0.6, -1.75, 0, 0.13, { seg: 12 }); m.box('accent', 0.0, -1.2, 0, 0.36, 0.09, 0.4, { rz: 0.45 }); pins(m, 0.4, [0, 0.2], [1.2, -0.25], [0, -0.25]);
+    m.both(0, () => m.tube('steel', [[1.5, -0.72, 0.08], [2.1, -1.25, 0.6], [2.5, -1.75, 0.95]], 0.07)); m.tube('steel', [[1.5, -0.72, 0], [0.4, -1.2, 0], [-0.6, -1.75, 0]], 0.08); m.both(0.95, () => m.ball('body', 2.5, -1.75, 0, 0.12, { seg: 12 })); m.ball('body', -0.6, -1.75, 0, 0.13, { seg: 12 }); m.box('accent', 0.0, -1.32, 0, 0.36, 0.09, 0.4, { rz: 0.45 }); pins(m, 0.4, [0, 0.2], [1.2, -0.25], [0, -0.25]);
   };
   MODELS.railcannon = m => {
     m.ex('paint', [[-1.6, -0.5, 0.08], [-1.6, 0.5, 0.1], [1.2, 0.58, 0.1], [1.7, 0.4], [1.7, -0.4], [1.0, -0.55, 0.08], [-0.6, -0.6]], 0.62, { b: 0.1 }); for (const y of [0.27, -0.27]) m.ex('paint', [[1.5, y - 0.12], [1.5, y + 0.12], [5.2, y + 0.09 * Math.sign(y) + 0.06], [5.4, y], [5.2, y + 0.09 * Math.sign(y) - 0.1]], 0.4, { b: 0.05 }); m.box('glow', 3.3, 0, 0, 3.6, 0.09, 0.08, { b: 0.01 }); for (let i = 0; i < 6; i++) { m.box('body', 1.95 + i * 0.52, 0, 0, 0.2, 0.78, 0.5, { r: 0.05, b: 0.04 }); m.box('glow', 1.95 + i * 0.52, 0, 0, 0.06, 0.46, 0.52, { b: 0 }); }
