@@ -1,5 +1,5 @@
 (() => {
-  const { TIERS, CRATES, CATS, SKINS, wearOf } = CATALOG, FIN = FINISHES.list;
+  const { TIERS, CRATES, CATS, SKINS, wearOf } = CATALOG, { PACKS, PIECES, SETS } = WARDROBE, BOXES = [...CRATES, ...PACKS];
   const $ = id => document.getElementById(id), body = document.body;
   let store; try { store = window.localStorage; } catch { store = { getItem: () => null, setItem() {} }; }
   const secure = () => { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] / 4294967296; };
@@ -22,38 +22,46 @@
   document.addEventListener('click', e => { const c = e.target.closest('[data-close]'); if (c) c.closest('dialog').close(''); if (e.target.nodeName === 'DIALOG') e.target.close(''); });
 
   /* Thumbnails are drawn when they scroll into sight. */
-  const seen = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { seen.unobserve(e.target); const c = e.target, r = c.getBoundingClientRect(), k = Math.min(2, devicePixelRatio || 1), w = Math.min(400, Math.round((r.width || 150) * k)); Stage.thumb(c, { ...c.want, w, h: Math.round(w / 1.4) }); } }), { rootMargin: '200px' });
+  const seen = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { seen.unobserve(e.target); const c = e.target, r = c.getBoundingClientRect(), k = Math.min(2, devicePixelRatio || 1), w = Math.min(400, Math.round((r.width || 150) * k)); Stage.thumb(c, { ...c.want, w, h: Math.round(w / (c.want.ratio || 1.4)) }); } }), { rootMargin: '200px' });
   const thumb = o => { const c = el('canvas', { width: 14, height: 10 }); c.setAttribute('aria-hidden', 'true'); c.want = o; seen.observe(c); return c; };
 
   /* ---------- giant lettering behind the object ---------- */
   const giant = $('giant');
-  const fit = (text, top, height, split) => {
+  const fit = (text, top, height, split, box = { left: 0, width: innerWidth }) => {
     const words = text.split(' '), tall = innerWidth / innerHeight < 0.8;
     giant.replaceChildren(...(split && tall && words.length > 1 ? words.map(w => el('span', { style: { display: 'block' } }, w)) : [text]));
-    giant.style.fontSize = '100px'; const w = giant.offsetWidth, h = giant.offsetHeight, k = Math.min(innerWidth * 0.95 / w, height / h);
+    giant.style.fontSize = '100px'; const w = giant.offsetWidth, h = giant.offsetHeight, k = Math.min(box.width * 0.95 / w, height / h); giant.style.left = box.left + box.width / 2 + 'px';
     giant.style.fontSize = 100 * k + 'px'; giant.style.top = top + Math.max(0, height - h * k) / 2 + 'px';
   };
 
   /* ---------- crates ---------- */
-  const openLabel = () => { const c = CRATES[ci], cost = c.price * n; $('open').textContent = game.canOpen(ci, n) ? `Open for ${num(cost)} coins` : `You need ${num(cost - game.state.coins)} more coins`; };
-  const shelf = $('shelf');
-  shelf.append(...CRATES.map((c, i) => el('button', { type: 'button', onclick: () => pick(i), style: { '--c': c.paper } }, el('b', {}, c.name), el('span', {}, num(c.price)))));
+  const openLabel = () => { const c = BOXES[ci], cost = c.price * n; $('open').textContent = game.canOpen(ci, n) ? `Open for ${num(cost)} coins` : `You need ${num(cost - game.state.coins)} more coins`; };
+  const shelf = $('shelf'), isShop = v => v === 'home' || v === 'packs', group = () => BOXES[ci].pack ? 1 : 0, last = [0, CRATES.length];
+  /* Crates and packs share this screen: the shelf holds the ones of the kind you are looking at. */
+  let filled = -1;
+  const fill = () => {
+    const g = group(); if (filled === g) return; filled = g; $('n1').textContent = g ? '1 pack' : '1 crate'; $('n3').textContent = g ? '3 packs' : '3 crates';
+    shelf.classList.toggle('few', !!g); shelf.replaceChildren(...(g ? PACKS : CRATES).map(c => el('button', { type: 'button', onclick: () => pick(c.index), style: { '--c': c.paper } }, el('b', {}, c.name.replace(/ Pack$/, '')), el('span', {}, num(c.price)))));
+  };
   const paper = c => { document.documentElement.style.setProperty('--paper', c); document.querySelector('meta[name=theme-color]').content = c; };
-  const pick = (i, now) => {
-    ci = (i + 10) % 10; const c = CRATES[ci]; if (!now) paper(c.paper); Stage.pick(ci, now); $('crate-text').textContent = c.text; $('crate-title').textContent = `${c.name} crate, ${num(c.price)} coins`;
-    [...shelf.children].forEach((b, k) => b.setAttribute('aria-pressed', k === ci));
-    const b = shelf.children[ci]; shelf.scrollTo({ left: b.offsetLeft - (shelf.clientWidth - b.offsetWidth) / 2, behavior: now || Stage.calm ? 'auto' : 'smooth' });
-    if (!now) Sound.play('step'); openLabel(); layout();
+  const pick = (i, now, quiet) => {
+    const from = group() ? CRATES.length : 0, len = group() ? PACKS.length : CRATES.length; if (i === from - 1 && !quiet) i = from + len - 1; else if (i === from + len && !quiet) i = from;
+    ci = i; last[group()] = i; fill(); const c = BOXES[ci]; if (!now) paper(c.paper); Stage.pick(ci, now); $('crate-text').textContent = c.text; $('crate-title').textContent = c.pack ? `${c.name}, ${num(c.price)} coins` : `${c.name} crate, ${num(c.price)} coins`;
+    $('inside').textContent = !c.pack ? 'See all 60 skins and odds' : c.slot ? 'See all 24 pieces and odds' : 'See all 6 sets and odds';
+    const k = ci - (c.pack ? CRATES.length : 0); [...shelf.children].forEach((b, q) => b.setAttribute('aria-pressed', q === k));
+    const b = shelf.children[k]; shelf.scrollTo({ left: b.offsetLeft - (shelf.clientWidth - b.offsetWidth) / 2, behavior: now || quiet || Stage.calm ? 'auto' : 'smooth' });
+    if (!now && !quiet) Sound.play('step'); openLabel(); layout();
   };
   const layout = () => {
     const v = body.dataset.view, bar = document.querySelector('.bar').offsetHeight;
     if (v === 'play') play.layout();
-    else if (v === 'home') { const deck = document.querySelector('#home .deck'), short = innerHeight <= 520, wide = innerWidth > 1100 || short, tall = innerWidth / innerHeight < 0.8, bottom = short ? 64 : wide ? 130 : innerHeight - deck.getBoundingClientRect().top + 4; Stage.setPad(bar + (short ? 6 : wide ? 60 : 20), bottom); fit(CRATES[ci].name, bar + 4, (innerHeight - bar - bottom) * (tall ? 0.34 : wide ? 0.62 : 0.55)); }
+    else if (isShop(v)) { const deck = document.querySelector('#home .deck'), short = innerHeight <= 520, wide = innerWidth > 1100 || short, tall = innerWidth / innerHeight < 0.8, bottom = short ? 64 : wide ? 130 : innerHeight - deck.getBoundingClientRect().top + 4; Stage.setPad(bar + (short ? 6 : wide ? 60 : 20), bottom); fit(BOXES[ci].name.replace(/ Pack$/, ''), bar + 4, (innerHeight - bar - bottom) * (tall ? 0.34 : wide ? 0.62 : 0.55)); }
     else if (v === 'reel') Stage.setPad(20, 60);
+    else if (v === 'outfit') { const f = $('fig').getBoundingClientRect(); Stage.setPad(bar, 0); fit(giant.dataset.text, f.top + 6, f.height * 0.42, false, f); }
     /* Stacked cards on a phone: each colour band ends where its card does. */
     const cs = v === 'show' ? [...document.querySelectorAll('.card')].map(c => c.getBoundingClientRect()) : [];
     $('bands').style.gridTemplateRows = cs.length > 1 && cs[1].top > cs[0].top ? `${cs[0].bottom}px ${cs[1].height}px 1fr` : '';
-    if (v === 'show' && giant.dataset.text) { const w = document.querySelector('.win').getBoundingClientRect(); fit(giant.dataset.text, w.top, Math.min(w.height, innerHeight * 0.6), true); }
+    if (v === 'show' && giant.dataset.text) { const w = document.querySelector('#cards .win').getBoundingClientRect(); fit(giant.dataset.text, w.top, Math.min(w.height, innerHeight * 0.6), true); }
   };
   addEventListener('resize', layout);
   $('prev').onclick = () => pick(ci - 1); $('next').onclick = () => pick(ci + 1);
@@ -71,7 +79,7 @@
   const open = async (i, k) => {
     if (busy) return;
     if (!game.canOpen(i, k)) { Sound.play('no'); toast(game.freeIn() ? 'Not enough coins. Play a match or sell a skin.' : `Not enough coins. Take the ${game.FREE} free ones in the bar above.`); return; }
-    busy = true; if (i !== ci) pick(i);
+    busy = true; if (i !== ci) pick(i, false, true);
     const drops = game.open(i, k); coins(game.state.coins - drops.reduce((a, d) => a + d.bonus, 0));
     Stage.shop(); view('reel');
     /* The skins are already paid for and saved, so they are shown even if the animation breaks. */
@@ -86,7 +94,7 @@
   const wearLine = w => { const g = el('div', { className: 'gauge' }, el('i', { style: { left: w * 100 + '%' } })); g.setAttribute('aria-hidden', 'true'); return g; };
   const facts = (...p) => el('dl', {}, ...p.map(([a, b, c]) => el('div', c ? { className: c } : {}, el('dt', {}, a), el('dd', {}, b))));
   const bands = (tiers, still) => { const b = $('bands'); b.classList.toggle('still', !!still); b.replaceChildren(...tiers.map(t => el('i', { style: { '--tier': TIERS[t].color } }))); };
-  const stageShow = (list, fromReel) => { const wins = [...document.querySelectorAll('.win')]; Stage.show(list.map((o, i) => ({ ...o, box: () => wins[i].getBoundingClientRect() })), fromReel); wins.forEach(grab); };
+  const stageShow = (list, fromReel) => { const wins = [...document.querySelectorAll('#cards .win')]; Stage.show(list.map((o, i) => ({ ...o, box: () => wins[i].getBoundingClientRect() })), fromReel); wins.forEach(grab); };
   const grab = w => {
     const p = new Map(); let t = 0, gap = 0;
     w.onpointerdown = e => { w.setPointerCapture(e.pointerId); p.set(e.pointerId, [e.clientX, e.clientY]); t = e.timeStamp; Stage.grab(true); };
@@ -98,27 +106,44 @@
   const battle = s => { const a = ARSENAL.of(s); return a.act === 'gear' ? [['Gear', a.text, 'long-fact']] : ARSENAL.facts(a); };
   const equipButton = (it, cls = 'line') => { const b = el('button', { className: cls, type: 'button' }), draw = () => { const on = game.used(it.i); b.textContent = on ? 'Equipped' : 'Equip'; b.disabled = on; }; b.onclick = () => { if (!game.equip(it.i)) return; Sound.play('swap'); document.dispatchEvent(new Event('equip')); toast(`${SKINS[it.s].name} is your ${ARSENAL.SLOTS.find(k => k[0] === ARSENAL.slotOf(it.s))[1].toLowerCase()} now`); }; b.redraw = draw; b.classList.add('equip'); draw(); return b; };
   document.addEventListener('equip', () => document.querySelectorAll('.equip').forEach(b => b.redraw()));
-  const sellOne = (d, b) => { const v = game.sell([d.i]); if (!v) return; d.sold = true; Sound.play('coin'); coins(); b.disabled = true; b.textContent = `Sold for ${num(v)}`; };
+
+  /* What the pieces are called when you talk about one of them. */
+  const kindOf = o => o.pieces ? 'set' : { hair: o.set ? 'headgear' : 'hairstyle', shirt: 'top', pants: 'pants', shoes: 'shoes' }[o.slot];
+  const wearButton = (ref, cls = 'line', done) => { const o = WARDROBE.get(ref), b = el('button', { className: cls + ' puton', type: 'button' }); b.redraw = () => { const on = game.wears(ref); b.textContent = on ? 'You’re wearing it' : o.pieces ? 'Wear the set' : `Wear ${/s$/.test(o.name) && o.slot !== 'shirt' ? 'them' : 'it'}`; b.disabled = on; }; b.onclick = () => { if (!game.wear(ref)) return; Sound.play('swap'); document.querySelectorAll('.puton').forEach(q => q.redraw()); if (done) done(); }; b.redraw(); return b; };
+
+  /* The two kinds of drop: a skin with wear and pattern, or something to put on. */
+  const skinCard = (d, solo) => {
+    const s = SKINS[d.s], equip = equipButton(d);
+    return { tier: s.tier, name: s.name, look: { skin: d.s, wear: d.w, p: d.p }, worth: game.worth(d), take: () => game.sell([d.i]), use: equip, body: [
+      d.fresh ? el('span', { className: 'new' }, el('span', { className: 'long' }, `New skin, ${num(d.bonus)} coins bonus`), el('span', { className: 'short' }, `New, +${num(d.bonus)}`)) : null,
+      el('span', { className: 'kind' }, el('span', { className: 'tier' }, TIERS[s.tier].name + ' '), CATS[s.cat].name), el('h2', {}, s.name),
+      facts(['Wear', `${wearOf(d.w).name}, ${d.w.toFixed(3)}`], ['Pattern', d.p, 'pat'], ['Worth', num(game.worth(d)), 'pat']), solo ? facts(...battle(d.s)) : null, wearLine(d.w)] };
+  };
+  const clothesCard = (d, solo, i) => {
+    const o = WARDROBE.get(d.c), v = WARDROBE.value(o), f = d.fresh.length, news = !f ? null : !o.pieces ? `New ${kindOf(o)}` : f === 4 ? 'New set' : `${f} new ${f === 1 ? 'piece' : 'pieces'}`;
+    return { tier: o.tier, name: o.name, look: { c: d.c }, worth: v, take: () => (o.pieces || [o]).reduce((a, p) => a + game.shed(p.id), 0), use: wearButton(d.c, 'line', () => Stage.dress({ outfit: game.outfit() }, i)), body: [
+      news ? el('span', { className: 'new' }, el('span', { className: 'long' }, `${news}, ${num(d.bonus)} coins bonus`), el('span', { className: 'short' }, `New, +${num(d.bonus)}`)) : null,
+      el('span', { className: 'kind' }, el('span', { className: 'tier' }, TIERS[o.tier].name + ' '), kindOf(o)), el('h2', {}, o.name),
+      facts(['Worth', num(v)], ...(o.pieces ? [] : [['You have', num(game.owns(o.id))]])), o.pieces && solo ? el('p', { className: 'four' }, o.pieces.map(p => p.name).join(', ')) : null] };
+  };
 
   const reveal = drops => {
-    const best = Math.max(...drops.map(d => SKINS[d.s].tier)), solo = drops.length === 1;
-    $('cards').replaceChildren(...drops.map(d => {
-      const s = SKINS[d.s], equip = equipButton(d), sell = el('button', { className: 'line', type: 'button' }, `Sell for ${num(game.worth(d))}`); sell.onclick = () => { sellOne(d, sell); equip.remove(); if (drops.every(q => q.sold)) sellAll.disabled = true; };
-      return el('article', { className: 'card' + (solo ? ' solo' : '') }, el('div', { className: 'win' }), el('div', { className: 'info' },
-        d.fresh ? el('span', { className: 'new' }, el('span', { className: 'long' }, `New skin, ${num(d.bonus)} coins bonus`), el('span', { className: 'short' }, `New, +${num(d.bonus)}`)) : null,
-        el('span', { className: 'kind' }, el('span', { className: 'tier' }, TIERS[s.tier].name + ' '), CATS[s.cat].name), el('h2', {}, s.name),
-        facts(['Wear', `${wearOf(d.w).name}, ${d.w.toFixed(3)}`], ['Pattern', d.p, 'pat'], ['Worth', num(game.worth(d)), 'pat']), solo ? facts(...battle(d.s)) : null, wearLine(d.w), el('div', { className: 'pair' }, equip, sell)));
+    const solo = drops.length === 1, cards = drops.map((d, i) => (d.c ? clothesCard : skinCard)(d, solo, i)), best = Math.max(...cards.map(c => c.tier));
+    const sold = (c, b) => { c.gone = true; c.use.remove(); b.disabled = true; if (cards.every(q => q.gone)) sellAll.disabled = true; };
+    $('cards').replaceChildren(...cards.map(c => {
+      c.sell = el('button', { className: 'line', type: 'button', onclick: () => { const v = c.take(); if (!v) return; Sound.play('coin'); coins(); c.sell.textContent = `Sold for ${num(v)}`; sold(c, c.sell); } }, `Sell for ${num(c.worth)}`);
+      return el('article', { className: 'card' + (solo ? ' solo' : '') }, el('div', { className: 'win' }), el('div', { className: 'info' }, ...c.body, el('div', { className: 'pair' }, c.use, c.sell)));
     }));
-    const sellAll = el('button', { className: 'line', type: 'button', onclick: () => { let v = 0; drops.forEach(d => { if (!d.sold) { v += game.sell([d.i]); d.sold = true; } }); Sound.play('coin'); coins(); toast(`Sold for ${num(v)} coins`); document.querySelectorAll('.card .equip').forEach(b => b.remove()); document.querySelectorAll('.card .line').forEach(b => { b.disabled = true; b.textContent = 'Sold'; }); sellAll.disabled = true; } }, 'Sell all three');
-    const acts = [];
+    const sellAll = el('button', { className: 'line', type: 'button', onclick: () => { let v = 0; for (const c of cards) if (!c.gone) { v += c.take(); c.sell.textContent = 'Sold'; sold(c, c.sell); } Sound.play('coin'); coins(); toast(`Sold for ${num(v)} coins`); } }, 'Sell all three');
+    const acts = [], box = again && BOXES[again.i];
     if (!solo) acts.push(sellAll);
     acts.push(el('button', { className: 'line', type: 'button', onclick: () => leave() }, solo ? 'Keep it' : 'Done'));
-    if (again) acts.push(el('button', { className: 'main', type: 'button', onclick: () => open(again.i, again.k) }, `Open ${again.k > 1 ? 'three more' : 'another'} for ${num(CRATES[again.i].price * again.k)}`));
+    if (again) acts.push(el('button', { className: 'main', type: 'button', onclick: () => open(again.i, again.k) }, `Open ${again.k > 1 ? 'three more' : 'another'} for ${num(box.price * again.k)}`));
     $('acts').replaceChildren(...acts);
-    back = again ? 'home' : 'trade';
-    bands(drops.map(d => SKINS[d.s].tier)); giant.dataset.text = solo ? SKINS[drops[0].s].name : '';
-    view('show'); stageShow(drops.map(d => ({ skin: d.s, wear: d.w, p: d.p })), !!again); coins(); Sound.play('win', best);
-    if (best > 2) { const c = TIERS[best].color; [0, 260, 520].slice(0, best - 2).forEach(t => setTimeout(() => Stage.burst(0, -0.6, 60, ['#ffffff', '#17150f', c, CRATES[ci].paper], 0.8 + best * 0.08), t + 120)); }
+    back = again ? box.pack ? 'packs' : 'home' : 'trade';
+    bands(cards.map(c => c.tier)); giant.dataset.text = solo ? cards[0].name : '';
+    view('show'); stageShow(cards.map(c => c.look), !!again); coins(); Sound.play('win', best);
+    if (best > 2) { const c = TIERS[best].color; [0, 260, 520].slice(0, best - 2).forEach(t => setTimeout(() => Stage.burst(0, -0.6, 60, ['#ffffff', '#17150f', c, BOXES[ci].paper], 0.8 + best * 0.08), t + 120)); }
     $('acts').lastElementChild.focus({ preventScroll: true });
   };
 
@@ -143,14 +168,59 @@
     back = from; set(tier, true); view('show'); stageShow([{ skin: s.id, wear }]);
   };
 
+  /* Something from a pack, before or after you own it: the piece itself, and how it looks on the figure. */
+  const studyWear = (ref, from) => {
+    const o = WARDROBE.get(ref), on = o.pieces ? WARDROBE.outfit(o) : { ...game.outfit(), [o.slot]: o.id }, looks = o.pieces ? [['The set', { c: ref }], ...o.pieces.map(p => [p.name, { c: p.id }])] : [[o.name, { c: ref }], ['On the figure', { outfit: on }]];
+    const picks = looks.map(([t, l], k) => el('button', { type: 'button', title: t, 'aria-label': t, 'aria-pressed': k === 0, style: { '--t': TIERS[o.tier].color }, onclick: () => { picks.forEach((b, q) => b.setAttribute('aria-pressed', q === k)); Stage.dress(l); Sound.play('step'); } }, thumb(l)));
+    const have = o.pieces ? `${o.pieces.filter(p => game.owns(p.id)).length} of 4 pieces` : num(game.owns(o.id)), mine = (o.pieces || [o]).some(p => game.owns(p.id));
+    $('cards').replaceChildren(el('article', { className: 'card solo' }, el('div', { className: 'win' }), el('div', { className: 'info' }, el('span', { className: 'kind' }, `${TIERS[o.tier].name} ${kindOf(o)}`), el('h2', {}, o.name), facts(['Worth', num(WARDROBE.value(o))], ['You have', have], ['Comes from', PACKS[o.pack].name]), el('div', { className: 'picks' }, ...picks))));
+    $('acts').replaceChildren(...(mine ? [wearButton(ref)] : []), el('button', { className: 'main', type: 'button', onclick: () => leave() }, from === 'outfit' ? 'Back to your outfit' : 'Back to the pack'));
+    back = from; bands([o.tier], true); giant.dataset.text = o.name; view('show'); stageShow([{ c: ref }]);
+  };
+
   /* ---------- crate contents ---------- */
   const pct = v => +(v * 100).toFixed(1) + '%';
+  const packList = (c, d) => {
+    const cell = (ref, o, name) => el('button', { type: 'button', style: { '--t': TIERS[o.tier].color }, onclick: () => { d.close(); studyWear(ref, 'packs'); } }, thumb({ c: ref }), el('span', {}, name));
+    return c.tiers.map((l, t) => { const o = l[0], set = o.pieces, all = set || l; return el('section', { className: 'rowcat' }, el('h3', {}, set ? o.name : TIERS[t].name, el('span', {}, `${all.filter(p => game.state.found[p.id]).length} of ${all.length} found`)), el('div', { className: 'six' }, ...(set ? [cell('set:' + o.id, o, 'The whole set'), ...set.map(p => cell(p.id, p, p.name))] : l.map(p => cell(p.id, p, p.name))))); }).reverse();
+  };
   $('inside').onclick = () => {
-    const c = CRATES[ci], d = $('contents'); $('con-h').textContent = c.name; d.querySelector('.head').style.setProperty('--c', c.paper);
+    const c = BOXES[ci], d = $('contents'); $('con-h').textContent = c.name; d.querySelector('.head').style.setProperty('--c', c.paper);
     $('con-odds').replaceChildren(el('div', { className: 'barline', 'aria-hidden': 'true' }, ...TIERS.map(t => el('i', { style: { flex: `${t.odds} 0 3px`, '--t': t.color } }))), el('ul', {}, ...TIERS.map(t => el('li', { style: { '--t': t.color } }, t.name, el('b', {}, pct(t.odds))))));
-    $('con-list').replaceChildren(...c.cats.map(k => el('section', { className: 'rowcat' }, el('h3', {}, k.name, el('span', {}, `${game.found(k.index)} of 6 found`)), el('div', { className: 'six' }, ...k.skins.map((s, t) => el('button', { type: 'button', style: { '--t': TIERS[t].color }, onclick: () => { d.close(); study(k.index, t, 'home'); } }, thumb({ skin: s.id }), el('span', {}, s.name)))))));
+    $('con-list').replaceChildren(...c.pack ? packList(c, d) : c.cats.map(k => el('section', { className: 'rowcat' }, el('h3', {}, k.name, el('span', {}, `${game.found(k.index)} of 6 found`)), el('div', { className: 'six' }, ...k.skins.map((s, t) => el('button', { type: 'button', style: { '--t': TIERS[t].color }, onclick: () => { d.close(); study(k.index, t, 'home'); } }, thumb({ skin: s.id }), el('span', {}, s.name)))))));
     d.showModal(); d.scrollTop = 0;
   };
+
+  /* ---------- outfit ---------- */
+  const KINDS = [...WARDROBE.SLOTS, ['sets', 'Sets']]; let kindNow = 'sets', chosen = null;
+  const toPack = i => { pick(CRATES.length + i, false, true); go('packs'); };
+  const mirror = () => {
+    const on = Object.values(game.outfit()).filter(Boolean).map(WARDROBE.get), set = on.length === 4 && on[0].set && on.every(p => p.set === on[0].set) ? WARDROBE.setOf(on[0].set) : null, o = chosen && WARDROBE.get(chosen), box = $('fig-info');
+    giant.dataset.text = set ? set.name : 'Outfit'; $('cl-bare').disabled = !on.length;
+    const sp = game.spares(); $('cl-spares').hidden = !sp.n; $('cl-spares').textContent = `Sell ${num(sp.n)} ${sp.n === 1 ? 'spare' : 'spares'} for ${num(sp.sum)}`;
+    if (!o || !game.wears(chosen)) box.replaceChildren(el('span', { className: 'kind' }, on.length ? `${on.length} of 4 pieces on` : 'Nothing on. Pick something from the closet.'));
+    else if (o.pieces) box.replaceChildren(el('span', { className: 'kind' }, `${TIERS[o.tier].name} set`), el('h2', {}, o.name));
+    else { const v = WARDROBE.value(o), k = game.owns(o.id); box.replaceChildren(el('span', { className: 'kind' }, `${TIERS[o.tier].name} ${kindOf(o)}${k > 1 ? `, you have ${num(k)}` : ''}`), el('h2', {}, o.name), el('div', { className: 'pair' }, el('button', { className: 'line', type: 'button', onclick: () => { game.bare(o.slot); chosen = null; dressed(); } }, 'Take off'), el('button', { className: 'line', type: 'button', onclick: async () => { if (k === 1 && !(await ask(`Sell your only ${o.name} for ${num(v)} coins?`, 'Sell it'))) return; game.shed(o.id); if (k === 1) chosen = null; Sound.play('coin'); coins(); dressed(true); } }, `Sell ${k > 1 ? 'one ' : ''}for ${num(v)}`))); }
+    layout();
+  };
+  /* Something changed: dress the figure, mark the tiles. */
+  const dressed = refill => { Stage.dress({ outfit: game.outfit() }); Sound.play('swap'); if (refill) closet(); else [...$('cl-grid').children].forEach(b => b.mark && b.mark()); mirror(); };
+  const closet = () => {
+    const slot = kindNow, have = p => game.owns(p.id), put = ref => { chosen = ref; game.wear(ref); dressed(); };
+    [...$('cl-tabs').children].forEach(b => b.setAttribute('aria-pressed', b.value === slot));
+    const make = (o, ref, n, sub, props = {}) => { const b = el('button', { type: 'button', className: 'tile' + (n ? '' : ' blank'), style: { '--t': n ? TIERS[o.tier].color : '' }, onclick: () => n ? put(ref) : studyWear(ref, 'outfit') }, thumb({ c: ref, clay: !n, ...props }), el('b', {}, o.name), el('span', { className: 'meta' }, el('span', {}, sub), el('span', {}, n > 1 && !o.pieces ? `x${num(n)}` : ''))); b.mark = () => b.setAttribute('aria-pressed', game.wears(ref)); b.mark(); return b; };
+    let l;
+    if (slot === 'sets') l = SETS.map(o => [o, o.pieces.filter(have).length]).sort((a, b) => b[1] - a[1] || b[0].tier - a[0].tier).map(([o, n]) => make(o, 'set:' + o.id, n, n ? `${n} of 4 pieces` : PACKS[o.pack].name, { ratio: 1 }));
+    else {
+      const all = PIECES.filter(p => p.slot === slot), none = el('button', { type: 'button', className: 'tile', onclick: () => { chosen = null; game.bare(slot); dressed(); } }, thumb({ outfit: {}, bust: slot === 'hair' || slot === 'shirt', legs: slot === 'pants' || slot === 'shoes' }), el('b', {}, slot === 'hair' ? 'Own hair' : 'Nothing'), el('span', { className: 'meta' }, 'Always yours')); none.mark = () => none.setAttribute('aria-pressed', !game.outfit()[slot]); none.mark();
+      l = [none, ...all.filter(have).sort((a, b) => b.tier - a.tier).map(p => make(p, p.id, have(p), TIERS[p.tier].name)), ...all.filter(p => !have(p)).sort((a, b) => a.tier - b.tier).map(p => make(p, p.id, 0, PACKS[p.pack].name))];
+    }
+    $('cl-grid').className = 'grid' + (slot === 'sets' ? ' tall' : ''); $('cl-grid').replaceChildren(...l);
+  };
+  $('cl-tabs').append(...KINDS.map(([k, t]) => el('button', { type: 'button', value: k, onclick: () => { kindNow = k; Sound.play('step'); closet(); $('cl-scroll').scrollTop = 0; } }, t)));
+  $('cl-bare').onclick = () => { chosen = null; game.bare(); dressed(); };
+  $('cl-spares').onclick = async () => { const sp = game.spares(); if (await ask(`Sell ${num(sp.n)} ${sp.n === 1 ? 'spare piece' : 'spare pieces'} for ${num(sp.sum)} coins? You keep one of each.`, 'Sell them')) { game.shedSpares(); Sound.play('coin'); coins(); closet(); mirror(); } };
+  const outfit = () => { paper('#8fcbe0'); closet(); mirror(); Stage.show([{ outfit: game.outfit(), box: () => $('fig').getBoundingClientRect() }]); grab($('fig')); };
 
   /* ---------- inventory ---------- */
   const opt = (sel, all, list) => sel.append(el('option', { value: '' }, all), ...list.map((t, i) => el('option', { value: i }, t.name)));
@@ -161,7 +231,7 @@
   const nothing = (t, b) => el('div', { className: 'none' }, el('p', {}, t), b ? el('button', { className: 'main', type: 'button', onclick: () => go('home') }, 'Go to the crates') : null);
   const inventory = () => {
     const all = game.state.items, l = listed(), out = l.filter(i => !game.used(i.i)), v = out.reduce((a, i) => a + game.worth(i), 0);
-    $('inv-sum').textContent = all.length ? `${num(all.length)} ${all.length === 1 ? 'skin' : 'skins'}, worth ${num(game.total())} coins` : '';
+    $('inv-sum').textContent = all.length ? `${num(all.length)} ${all.length === 1 ? 'skin' : 'skins'}, worth ${num(all.reduce((a, i) => a + game.worth(i), 0))} coins` : '';
     $('inv-sell').hidden = !out.length; $('inv-sell').textContent = `Sell these ${num(out.length)} for ${num(v)}`;
     $('inv-sell').onclick = async () => { if (await ask(`Sell ${num(out.length)} ${out.length === 1 ? 'skin' : 'skins'} for ${num(v)} coins? What you have equipped stays. You can’t undo this.`, 'Sell them')) { game.sell(out.map(i => i.i)); Sound.play('coin'); coins(); inventory(); } };
     $('inv-grid').replaceChildren(...(l.length ? l.slice(0, page).map(i => tile(i, { onclick: () => inspect(i) })) : [nothing(all.length ? 'Nothing matches these filters.' : 'No skins yet. What you pull out of a crate lands here.', !all.length)]));
@@ -208,10 +278,11 @@
   play = createPlay({ game, el, num, thumb, toast, coins, fit, paper, go: v => go(v), view: v => view(v) });
   window.TenCrates = { game, play }; /* for the console and the browser checks */
   const view = v => {
-    const was = body.dataset.view; body.dataset.view = v; giant.style.display = v === 'play' || v === 'home' || v === 'reel' || (v === 'show' && giant.dataset.text) ? '' : 'none';
+    const was = body.dataset.view; body.dataset.view = v; giant.style.display = v === 'play' || isShop(v) || v === 'outfit' || v === 'reel' || (v === 'show' && giant.dataset.text) ? '' : 'none';
     document.querySelectorAll('[data-tab]').forEach(a => { const on = a.dataset.tab === v || (v === 'show' && a.dataset.tab === back); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
     if (pages[v]) { Stage.off(); pages[v](); if (was !== v) scrollTo(0, kept[v] || 0); }
-    if (v === 'home') { giant.dataset.text = ''; paper(CRATES[ci].paper); Stage.shop(); }
+    if (isShop(v)) { giant.dataset.text = ''; if (group() !== (v === 'packs' ? 1 : 0)) pick(last[v === 'packs' ? 1 : 0], true, true); paper(BOXES[ci].paper); Stage.shop(); }
+    if (v === 'outfit') outfit();
     if (v === 'play') { giant.dataset.text = ''; play.show(); }
     layout();
   };
@@ -219,14 +290,14 @@
   const HASH = { play: '', home: 'crates' }, VIEW = { '': 'play', crates: 'home' };
   const go = v => { v = VIEW[v] || v; const h = HASH[v] ?? v; if (location.hash.slice(1) === h) view(v); else location.hash = h; };
   const leave = () => { const v = back || 'home', h = location.hash.slice(1); (VIEW[h] || h) === v ? view(v) : go(v); };
-  const route = () => { if (busy) return; if (play.on) play.quit(); const h = location.hash.slice(1); view(pages[h] ? h : VIEW[h] || 'play'); };
+  const route = () => { if (busy) return; if (play.on) play.quit(); const h = location.hash.slice(1); view(pages[h] || h === 'packs' || h === 'outfit' ? h : VIEW[h] || 'play'); };
   addEventListener('hashchange', route);
   document.querySelectorAll('a[href="#"]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); if (!busy) go('play'); }));
   document.querySelectorAll('[data-tab]').forEach(a => a.addEventListener('click', e => { if (busy) e.preventDefault(); else if (location.hash === a.getAttribute('href')) route(); }));
   addEventListener('keydown', e => {
     if (document.querySelector('dialog[open]') || /INPUT|SELECT/.test(e.target.nodeName) && e.target.type !== 'radio' && e.target.type !== 'checkbox') return;
     const v = body.dataset.view;
-    if (v === 'home' && e.target.type !== 'radio' && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); pick(ci + (e.key === 'ArrowRight' ? 1 : -1)); }
+    if (isShop(v) && e.target.type !== 'radio' && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); pick(ci + (e.key === 'ArrowRight' ? 1 : -1)); }
     if (v === 'play' && e.target.type !== 'radio' && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); play.step(e.key === 'ArrowRight' ? 1 : -1); }
     if (v === 'show' && e.key === 'Escape') leave();
     if (v === 'reel' && (e.key === 'Escape' || e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); Stage.skip(); }
@@ -237,7 +308,7 @@
   /* The crate lettering is painted on canvas, so the font has to be there first. */
   Promise.race([document.fonts.load('900 60px "Big Shoulders Stencil"'), new Promise(r => setTimeout(r, 2500))]).catch(() => {}).then(() => {
     try { Stage.init($('stage')); } catch (e) { console.error(e); $('map-text').textContent = 'This game needs WebGL, and this browser has it switched off. Turn on hardware acceleration, or try another browser.'; $('open').disabled = $('start').disabled = true; return; }
-    const first = CRATES.findIndex(c => c.id === game.state.last); pick(first < 0 ? 0 : first, true); coins(); free(); route();
-    addEventListener('pagehide', () => { game.state.last = CRATES[ci].id; game.save(); });
+    const first = CRATES.findIndex(c => c.id === game.state.last); fill(); pick(first < 0 ? 0 : first, true); coins(); free(); route();
+    addEventListener('pagehide', () => { game.state.last = CRATES[last[0]].id; game.save(); });
   });
 })();

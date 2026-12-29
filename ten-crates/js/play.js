@@ -15,8 +15,13 @@ var createPlay = ({ game, el, num, thumb, toast, coins, go, view, fit, paper, op
   const words = () => { $('mode-text').textContent = MODES.find(m => m.id === set.mode).text; $('map-text').textContent = MAPS[mi].text; $('level-text').textContent = `Coins x ${LEVELS[set.level].pay}`; };
   const rack = () => {
     const own = game.loadout(), gun = set.mode === 'gun';
-    $('rack').replaceChildren(...SLOTS.map(([k, name]) => { const it = own[k]; return el('button', { type: 'button', style: { '--t': tint(it) }, 'aria-label': `${name}: ${it.loan ? 'loaner ' : skinName(it) + ' '}${catWord(it)}. Change`, onclick: () => choose(k, name) }, thumb({ skin: it.s, wear: it.w, p: it.p }), el('span', { className: 'txt' }, el('span', {}, name), el('b', {}, it.loan ? 'Loaner' : skinName(it)), el('span', { className: 'cat' }, catName(it)))); }));
-    if (lobby) lobby.carry(own.primary); return gun;
+    $('rack').replaceChildren(...SLOTS.map(([k, name]) => { const it = own[k]; return el('button', { type: 'button', style: { '--t': tint(it) }, 'aria-label': `${name}: ${it.loan ? 'loaner ' : skinName(it) + ' '}${catWord(it)}. Change`, onclick: () => choose(k, name) }, thumb({ skin: it.s, wear: it.w, p: it.p }), el('span', { className: 'txt' }, el('span', {}, name), el('b', {}, it.loan ? 'Loaner' : skinName(it)), el('span', { className: 'cat' }, catName(it)))); }), outfitCell());
+    if (lobby) { lobby.carry(own.primary); lobby.wear(game.outfit()); } return gun;
+  };
+  /* The last cell is what the figure wears. */
+  const outfitCell = () => {
+    const on = game.outfit(), l = Object.values(on).filter(Boolean).map(WARDROBE.get), set = l.length === 4 && l[0].set && l.every(p => p.set === l[0].set) && WARDROBE.setOf(l[0].set), name = set ? set.name : l.length ? 'Your mix' : 'Nothing on';
+    return el('button', { type: 'button', className: 'suit', style: { '--t': set ? TIERS[set.tier].color : '#d9d5ca' }, 'aria-label': `Outfit: ${name}. Change`, onclick: () => go('outfit') }, thumb({ outfit: on, bust: true }), el('span', { className: 'txt' }, el('span', {}, 'Outfit'), el('b', {}, name), el('span', { className: 'cat' }, `${l.length} of 4 pieces`)));
   };
   const show = now => { ready(); const m = MAPS[mi]; paper(m.paper); lobby.set(m); Stage.lobby(lobby); $('map-title').textContent = `Play on ${m.name}`; words(); rack(); };
   const turnTo = i => { mi = (i + MAPS.length) % MAPS.length; set.map = MAPS[mi].id; game.save(); Sound.play('step'); show(); layout(); };
@@ -48,7 +53,7 @@ var createPlay = ({ game, el, num, thumb, toast, coins, go, view, fit, paper, op
   const start = () => {
     ready(); for (const k in hud) delete hud[k]; keys.clear(); Object.assign(mouse, { fire: false, aim: false }); Object.assign(tap, { fire: false, aim: false, crouch: false }); $('t-aim').classList.remove('on'); $('t-crouch').classList.remove('on');
     const map = MAPS[mi], load = game.loadout();
-    const match = MATCH.create({ map, mode: set.mode, level: set.level, loadout: load }), arena = Arena.view(match, { lite: touch, calm: Stage.calm });
+    const match = MATCH.create({ map, mode: set.mode, level: set.level, loadout: load }), arena = Arena.view(match, { lite: touch, calm: Stage.calm, outfit: game.outfit() });
     S = { map, match, arena, state: 'load', count: 3, slow: 1, t: 0, ax: 0, ay: 0, load, locked: false, tries: 0, feed: [], frames: 0, spent: 0, good: 0, mult: 0, said: 0 };
     document.body.classList.toggle('touch', touch); view('match'); paper(map.paper);
     for (const id of ['down', 'pause', 'end', 'board']) $(id).hidden = true; $('hud').hidden = true; $('touch').hidden = true; $('feed').replaceChildren(); $('pain').replaceChildren(); $('say').textContent = $('note').textContent = '';

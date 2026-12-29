@@ -83,7 +83,7 @@ var Kit = (() => {
       }
       const F = new Float32Array(n), map = new Map(), cos = Math.cos(crease);
       let D = 0;
-      const key = i => Math.round(P[i * 3] * 2e3) + '_' + Math.round(P[i * 3 + 1] * 2e3) + '_' + Math.round(P[i * 3 + 2] * 2e3);
+      const key = i => (Math.round(P[i * 3] * 2e3) * 131072 + Math.round(P[i * 3 + 1] * 2e3)) * 131072 + Math.round(P[i * 3 + 2] * 2e3);
       const keys = new Array(n);
       for (let i = 0; i < n; i += 3) {
         const a = i * 3, ux = P[a + 3] - P[a], uy = P[a + 4] - P[a + 1], uz = P[a + 5] - P[a + 2];

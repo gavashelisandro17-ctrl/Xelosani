@@ -1,7 +1,7 @@
 /* Everything 3D: the row of crates, the opening, the reel, the showcase and the thumbnails.
    One transparent canvas; the flat paper colours behind it are plain page backgrounds. */
 var Stage = (() => {
-  const T = THREE, { TIERS, CRATES, CATS, SKINS } = CATALOG, FIN = FINISHES.list;
+  const T = THREE, { TIERS, CRATES, CATS, SKINS } = CATALOG, FIN = FINISHES.list, BOXES = [...CRATES, ...WARDROBE.PACKS];
   const lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let canvas, R, scene, cam, env, key, hemi, floor, size = { w: 1, h: 1, dpr: 1 }, pad = { top: 64, bottom: 220 };
@@ -86,11 +86,23 @@ var Stage = (() => {
     if (wear == null) { let m = stock.get(f.id); if (!m) { wear = 0.12; stock.set(f.id, m = mk()); } return [m, ...parts(f)]; }
     return [mk(), ...parts(f)];
   };
-  const drop = mats => { const m = mats[0]; if ([...stock.values()].includes(m)) return; if (m.map) m.map.dispose(); if (m.emissiveMap) m.emissiveMap.dispose(); m.dispose(); };
+  const drop = mats => { const m = mats[0]; if (!m || !m.userData.u || [...stock.values()].includes(m)) return; if (m.map) m.map.dispose(); if (m.emissiveMap) m.emissiveMap.dispose(); m.dispose(); };
 
   const geos = new Map();
   const geometry = cat => { let g = geos.get(cat); if (!g) { const m = new Kit.Model(); MODELS[CATS[cat].model](m); geos.set(cat, g = m.build({ tilt: CATS[cat].tilt })); } return g; };
-  const itemMesh = (skin, wear, p, big) => { const s = SKINS[skin], m = new T.Mesh(geometry(s.cat), materials(FIN[s.finish], wear, p, big)); m.castShadow = false; return m; };
+  /* Clothes. A reference is the id of a piece, 'set:…' for a complete set, or an outfit to see on the figure. */
+  const cloths = new Map(), coats = new Map(), cloth = f => textures(FIN[f], false), coat = f => { let m = coats.get(f); if (!m) coats.set(f, m = Figure.coat(f, cloth)); return m; };
+  const wearKey = o => o.c || 'on:' + Object.values(o.outfit).join('/');
+  const wearGeometry = o => {
+    const k = wearKey(o); let g = cloths.get(k); if (g) { cloths.delete(k); cloths.set(k, g); return g; }
+    const w = o.c && WARDROBE.get(o.c); cloths.set(k, g = !w ? Figure.still(o.outfit) : w.pieces ? Figure.still(WARDROBE.outfit(w)) : Figure.piece(o.c));
+    if (cloths.size > 90) { const [q, old] = cloths.entries().next().value; cloths.delete(q); old.dispose(); }
+    return g;
+  };
+  const tierOf = ref => typeof ref === 'number' ? SKINS[ref].tier : WARDROBE.get(ref).tier;
+  /* o = { skin, wear, p } for a weapon, { c } for clothes, { outfit } for the whole figure. */
+  const itemMesh = (o, big) => { const s = SKINS[o.skin], g = s ? geometry(s.cat) : wearGeometry(o), m = new T.Mesh(g, s ? materials(FIN[s.finish], o.wear, o.p, big) : g.userData.fins.map(coat)); m.castShadow = false; return m; };
+  const refMesh = ref => itemMesh(typeof ref === 'number' ? { skin: ref } : { c: ref });
   const animate = m => { const q = m.material[0], fx = q.userData.fx; if (!fx) return; q.emissiveIntensity = fx === 'pulse' ? 1.15 + Math.sin(time * 2.4) * 0.55 : fx === 'twinkle' ? 1.1 + Math.sin(time * 5) * 0.35 : 1.25 + Math.sin(time * 1.3) * 0.4; if (fx === 'drift' && q.emissiveMap) q.emissiveMap.offset.x = Math.sin(time * 0.25) * 0.12; };
 
   /* ---------- studio ---------- */
@@ -126,10 +138,35 @@ var Stage = (() => {
       plain(k.body, 0.1, 0.65), plain('#a9adb2', 1, 0.35), plain(k.accent, c.style === 'chest' ? 0.7 : 0.05, 0.5), plain('#fff', 0, 1), glassMat];
     const box = new T.Group(), body = new T.Mesh(g.body, mats), lid = new T.Mesh(g.lid, mats), hinge = new T.Group();
     hinge.position.set(0, g.H, -g.D / 2); hinge.add(lid); box.add(body, hinge, decal(c)); body.castShadow = lid.castShadow = body.receiveShadow = lid.receiveShadow = true;
-    /* Light spilling out once the lid moves. */
+    const glow = glowOf(g); box.add(glow);
+    return { box, hinge, glow, g, lift(t) { hinge.rotation.x = -ease.back(t) * 1.95; }, shut() { hinge.rotation.x = 0; } };
+  };
+  /* Light spilling out once the lid moves. */
+  const glowOf = g => {
     const glow = new T.Mesh(new T.CylinderGeometry(g.W * 0.95, g.W * 0.42, 3.4, 4, 1, true, Math.PI / 4), new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, uniforms: { a: { value: 0 } }, vertexShader: 'varying float h; void main(){ h = uv.y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'varying float h; uniform float a; void main(){ gl_FragColor = vec4(1.0, 1.0, 1.0, a * pow(1.0 - h, 1.6)); }' }));
-    glow.scale.z = g.D / g.W; glow.position.y = g.H + 1.5; glow.visible = false; box.add(glow);
-    return { box, hinge, glow, g };
+    glow.scale.z = g.D / g.W; glow.position.y = g.H + 1.5; glow.visible = false; return glow;
+  };
+
+  /* Packs: printed foil. The front carries the name and three things that may be inside. */
+  const label = (p, art) => {
+    const k = document.createElement('canvas'), w = k.width = 768, h = k.height = Math.round(768 * p.size[1] / p.size[0]), x = k.getContext('2d'), c = p.colors, big = n => `900 ${n}px "Big Shoulders Stencil", "Arial Narrow", sans-serif`;
+    x.fillStyle = c.paint; x.fillRect(0, 0, w, h); x.fillStyle = c.accent; x.fillRect(0, 0, w, h * 0.135); x.fillRect(0, h * 0.9, w, h * 0.1);
+    x.save(); x.beginPath(); x.rect(0, h * 0.135, w, h * 0.765); x.clip(); x.translate(w / 2, h * 0.57); x.globalAlpha = 0.13; x.fillStyle = '#ffffff'; for (let i = 0; i < 14; i++) { x.rotate(Math.PI / 7); x.beginPath(); x.moveTo(0, 0); x.lineTo(-w * 0.17, -h); x.lineTo(w * 0.17, -h); x.fill(); } x.restore();
+    x.textAlign = 'center'; x.fillStyle = c.ink; const word = p.name.replace(/ Pack$/, '').toUpperCase(); let f = h * 0.27; x.font = big(f); f *= Math.min(1, w * 0.88 / x.measureText(word).width); x.font = big(f); x.fillText(word, w / 2, h * 0.165 + f * 0.86);
+    const top = h * 0.17 + f * 0.86, room = h * 0.885 - top;
+    if (art) for (const [i, at, s] of p.slot ? [[0, 0.29, 0.62], [1, 0.71, 0.62], [2, 0.5, 0.86]] : [[0, 0.23, 0.86], [1, 0.77, 0.86], [2, 0.5, 1]]) { const a = art[i], H = room * s, W = H * a.width / a.height, sc = p.slot ? Math.min(1, w * (i === 2 ? 0.86 : 0.6) / W) : 1.12; x.drawImage(a, w * at - W * sc / 2, p.slot ? (i === 2 ? h * 0.885 - H * sc : top + room * 0.02) : h * 0.885 - H * sc * 0.97, W * sc, H * sc); }
+    x.fillStyle = '#17150f'; x.font = '750 34px "Sofia Sans Semi Condensed", "Arial Narrow", sans-serif'; x.fillText(p.slot ? '1 piece inside' : '1 complete set inside', w / 2, h * 0.9 - 14 + h * 0.05 * 0.72);
+    x.globalAlpha = 0.5; for (let i = 0; i < 22; i++) x.fillRect(i * w / 22 + 5, h * 0.1335 - 2, w / 44, 4);
+    return k;
+  };
+  const makePack = p => {
+    const g = PackModel(p), map = new T.CanvasTexture(label(p)); map.colorSpace = T.SRGBColorSpace; map.anisotropy = 8;
+    const foil = new T.MeshStandardMaterial({ map, metalness: 0.42, roughness: 0.3, envMapIntensity: 1.15, side: T.DoubleSide }), box = new T.Group(), tilt = new T.Group(), body = new T.Mesh(g.body, foil), strip = new T.Mesh(g.strip, foil), hinge = new T.Group();
+    hinge.position.y = g.H; hinge.add(strip); tilt.add(body, hinge); box.add(tilt); body.castShadow = strip.castShadow = true; tilt.rotation.x = -0.07;
+    const glow = glowOf(g); tilt.add(glow);
+    /* The strip is pulled off to the right and drops. */
+    const lift = t => { const k = ease.inOut(Math.min(1, t * 1.6)), f = Math.max(0, t - 0.45) / 0.55; hinge.position.set(k * 1.9, g.H + Math.sin(k * Math.PI / 2) * 0.55 - f * f * 5.5, k * 0.5); hinge.rotation.set(f * 1.4, -k * 0.5, -k * 0.95 - f * 1.2); };
+    return { box, hinge, glow, g, lift, shut() { hinge.position.set(0, g.H, 0); hinge.rotation.set(0, 0, 0); }, print() { foil.map.image = label(p, p.cover.map(c => paintThumb(p.slot ? { c, w: 560, h: 400 } : { c, w: 300, h: 560 }))); foil.map.needsUpdate = true; } };
   };
 
   /* ---------- paper confetti ---------- */
@@ -158,18 +195,18 @@ var Stage = (() => {
   let reel = null, plateGeo, plateMats, shadeMats, markMat;
   /* A varied but small set of skins to run past, so textures are ready before the reel starts. */
   const lineup = new Map();
-  const poolFor = ci => { let p = lineup.get(ci); if (p) return p; p = [6, 5, 4, 3, 2, 1].map((n, t) => { const o = [...Array(10).keys()]; for (let i = 9; i; i--) { const j = Math.random() * (i + 1) | 0; [o[i], o[j]] = [o[j], o[i]]; } return o.slice(0, n).map(k => CRATES[ci].cats[k].skins[t].id); }); lineup.set(ci, p); return p; };
+  const poolFor = ci => { let p = lineup.get(ci); if (p) return p; p = BOXES[ci].pack ? BOXES[ci].tiers.map((l, t) => [...l].sort(() => Math.random() - 0.5).slice(0, 6 - t).map(q => q.pieces ? 'set:' + q.id : q.id)) : [6, 5, 4, 3, 2, 1].map((n, t) => { const o = [...Array(10).keys()]; for (let i = 9; i; i--) { const j = Math.random() * (i + 1) | 0; [o[i], o[j]] = [o[j], o[i]]; } return o.slice(0, n).map(k => CRATES[ci].cats[k].skins[t].id); }); lineup.set(ci, p); return p; };
   const randomSkin = ci => { let r = Math.random() * 1.06, t = 0; const o = [0.44, 0.28, 0.18, 0.09, 0.045, 0.025]; while (t < 5 && (r -= o[t]) > 0) t++; const p = poolFor(ci)[t]; return p[Math.random() * p.length | 0]; };
 
   const slotMesh = skin => {
-    const g = new T.Group(), plate = new T.Mesh(plateGeo, plateMats[SKINS[skin].tier]), it = itemMesh(skin), sh = new T.Group(), flat = new T.Mesh(it.geometry, shadeMats[SKINS[skin].tier]);
+    const g = new T.Group(), plate = new T.Mesh(plateGeo, plateMats[tierOf(skin)]), it = refMesh(skin), sh = new T.Group(), flat = new T.Mesh(it.geometry, shadeMats[tierOf(skin)]);
     /* The shadow is the item itself, pressed flat onto the plate. */
     flat.rotation.order = it.rotation.order; sh.add(flat); sh.scale.set(0.96, 0.96, 0.001);
     plate.position.z = -0.9; sh.position.set(0.1, -0.15, -0.88); g.add(plate, sh, it); g.userData = { it, sh, plate }; return g;
   };
   const buildReel = (ci, drops) => {
     const g = new T.Group(); scene.add(g);
-    reel = { g, rows: drops.map((d, i) => ({ y: ((drops.length - 1) / 2 - i) * 2.35, x: 0, live: new Map(), last: 0, skins: Array.from({ length: SLOTS_N }, (_, k) => k === LAND ? d.s : randomSkin(ci)) })) };
+    reel = { g, rows: drops.map((d, i) => ({ y: ((drops.length - 1) / 2 - i) * 2.35, x: 0, live: new Map(), last: 0, skins: Array.from({ length: SLOTS_N }, (_, k) => k === LAND ? d.c ?? d.s : randomSkin(ci)) })) };
     for (const s of [1, -1]) { const m = new T.Mesh(new T.ShapeGeometry(Kit.shape([[-0.17, 0], [0.17, 0], [0, -0.26]])), markMat); m.position.set(0, s * (drops.length * 2.35 / 2 + 0.24), 0.4); if (s < 0) m.rotation.z = Math.PI; g.add(m); }
   };
   const stepReel = () => {
@@ -191,15 +228,15 @@ var Stage = (() => {
 
   /* ---------- thumbnails ---------- */
   let tScene, tCam, clay; const queue = [], done = new Map();
-  const thumbKey = o => [o.skin, o.clay ? 'c' : o.wear ?? '', o.p ?? '', o.w, o.h].join('|');
+  const thumbKey = o => [o.skin ?? wearKey(o), o.bust ? 'b' : o.legs ? 'l' : '', o.clay ? 'c' : o.wear ?? '', o.p ?? '', o.w, o.h].join('|');
   const blit = (cv, src) => { cv.width = src.width; cv.height = src.height; cv.getContext('2d').drawImage(src, 0, 0); cv.dataset.ready = 1; };
   const paintThumb = o => {
-    const s = SKINS[o.skin], mats = o.clay ? clay : materials(FIN[s.finish], o.wear, o.p), m = new T.Mesh(geometry(s.cat), mats);
-    m.rotation.set(0.12, -0.42, 0); tScene.add(m);
-    const w = Math.min(o.w, canvas.width), h = Math.min(o.h, canvas.height), pr = R.getPixelRatio(); tCam.aspect = w / h; tCam.position.z = Math.max(4.35, 5.9 / tCam.aspect); tCam.updateProjectionMatrix();
+    const m = itemMesh(o), mats = m.material; if (o.clay) m.material = o.skin == null ? clay[0] : clay;
+    m.rotation.set(0.12, -0.42, 0); tScene.add(m); if (o.bust || o.legs) { m.scale.setScalar(1.95); m.position.y = o.bust ? -0.92 : 0.82; }
+    const w = Math.min(o.w, canvas.width), h = Math.min(o.h, canvas.height), pr = R.getPixelRatio(), slim = o.outfit || (o.c && WARDROBE.get(o.c).pieces); tCam.aspect = w / h; tCam.position.z = Math.max(4.35, (slim ? 2.6 : 5.9) / tCam.aspect); tCam.updateProjectionMatrix();
     R.setViewport(0, 0, w / pr, h / pr); R.setScissor(0, 0, w / pr, h / pr); R.setScissorTest(true); R.clear(); R.render(tScene, tCam);
     const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(canvas, 0, canvas.height - h, w, h, 0, 0, w, h);
-    R.setScissorTest(false); R.setViewport(0, 0, size.w, size.h); tScene.remove(m); if (!o.clay && o.wear != null) drop(mats);
+    R.setScissorTest(false); R.setViewport(0, 0, size.w, size.h); tScene.remove(m); if (o.wear != null) drop(mats);
     return c;
   };
   const stepThumbs = () => {
@@ -210,7 +247,15 @@ var Stage = (() => {
 
   /* Build geometry and textures of the picked crate while nothing else is going on. */
   const warm = [];
-  const prepare = ci => { warm.length = 0; for (const c of CRATES[ci].cats) if (!geos.has(c.index)) warm.push(() => geometry(c.index)); for (const t of poolFor(ci)) for (const s of t) { const f = FIN[SKINS[s].finish]; if (!stock.has(f.id)) warm.push(() => { const m = materials(f)[0]; R.initTexture(m.map); if (m.emissiveMap) R.initTexture(m.emissiveMap); }); } };
+  let printed = false;
+  const prepare = ci => {
+    warm.length = 0; const p = BOXES[ci];
+    if (!p.pack) return prepareCrate(ci);
+    if (!printed) { printed = true; const l = crates.slice(CRATES.length), i = ci - CRATES.length; for (const q of [l[i], ...l.filter((_, k) => k !== i)]) { q.printing = true; } }
+    for (const q of [crates[ci], ...crates.slice(CRATES.length)]) if (q.printing) warm.push(() => { if (q.printing) { q.printing = false; q.print(); } });
+    for (const t of poolFor(ci)) for (const c of t) warm.push(() => { for (const f of wearGeometry({ c }).userData.fins) { const m = coat(f); if (m.map) R.initTexture(m.map); } });
+  };
+  const prepareCrate = ci => { for (const c of CRATES[ci].cats) if (!geos.has(c.index)) warm.push(() => geometry(c.index)); for (const t of poolFor(ci)) for (const s of t) { const f = FIN[SKINS[s].finish]; if (!stock.has(f.id)) warm.push(() => { const m = materials(f)[0]; R.initTexture(m.map); if (m.emissiveMap) R.initTexture(m.emissiveMap); }); } };
 
   /* ---------- loop ---------- */
   let last = 0, sharp = 1, frameFn = null, lob = null;
@@ -251,7 +296,7 @@ var Stage = (() => {
   };
   const aim = () => {
     const tall = size.w / size.h < 0.8, n = reel ? reel.rows.length : 1;
-    if (mode === 'shop') Object.assign(want, { x: 0, y: tall ? 1.05 : 1.12, w: tall ? Math.max(4.1, CRATES[picked].size[0] * 1.38) : Math.max(6.4, CRATES[picked].size[0] * 1.95), h: tall ? 3.3 : 3.15, tilt: 0.2 });
+    if (mode === 'shop') { const b = BOXES[picked]; Object.assign(want, { x: 0, y: b.pack ? 1.32 : tall ? 1.05 : 1.12, w: tall ? Math.max(4.1, b.size[0] * 1.38) : Math.max(6.4, b.size[0] * 1.95), h: b.pack ? 3.62 : tall ? 3.3 : 3.15, tilt: 0.2 }); }
     if (mode === 'reel') Object.assign(want, { x: 0, y: 0, w: tall ? 4 : 10, h: n * 2.35 + 1.1, tilt: 0 });
     if (mode === 'lobby') Object.assign(want, { x: 0, y: tall ? 1.55 : 1.2, w: tall ? 8.3 : 11, h: tall ? 6.4 : 5.7, tilt: tall ? 0.66 : 0.56 });
     if (mode === 'show') Object.assign(want, { x: 0, y: 0, w: 4, h: 3, tilt: 0 });
@@ -271,12 +316,12 @@ var Stage = (() => {
       tScene = new T.Scene(); light(tScene); tCam = new T.PerspectiveCamera(24, 1.4, 0.5, 30); const cl = plain('#8b8f94', 0, 0.9), cd = plain('#6d7176', 0, 0.9); clay = [cl, cd, cl, cd, cl, cd];
       bits = new T.InstancedMesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ side: T.DoubleSide, toneMapped: false }), 220); bits.frustumCulled = false; bits.visible = false; for (let i = 0; i < 220; i++) { bitData.push({ i, on: 0 }); bits.setColorAt(i, new T.Color('#fff')); } scene.add(bits);
       plateGeo = new T.ShapeGeometry(Kit.shape([[-1.4, -1.04, 0.14], [1.4, -1.04, 0.14], [1.4, 1.04, 0.14], [-1.4, 1.04, 0.14]])); plateMats = TIERS.map(t => new T.MeshBasicMaterial({ color: t.color, toneMapped: false })); shadeMats = TIERS.map(t => new T.MeshBasicMaterial({ color: new T.Color(t.color).multiplyScalar(0.62), toneMapped: false, side: T.DoubleSide })); markMat = new T.MeshBasicMaterial({ color: '#17150f', toneMapped: false });
-      shelf = new T.Group(); scene.add(shelf); CRATES.forEach((c, i) => { const q = makeCrate(c); q.box.position.x = i * STEP; shelf.add(q.box); crates.push(q); });
+      shelf = new T.Group(); scene.add(shelf); BOXES.forEach((c, i) => { const q = c.pack ? makePack(c) : makeCrate(c); q.box.position.x = i * STEP; shelf.add(q.box); crates.push(q); });
       size = { w: 0, h: 0, dpr: 0 }; resize(); addEventListener('resize', resize); Object.assign(view, want); requestAnimationFrame(loop);
     },
     /* Space taken by the bars above and below the scene, in pixels. */
     setPad(top, bottom) { pad = { top, bottom }; aim(); },
-    pick(i, now) { picked = i; if (now) shelfX = i * STEP; aim(); hemi.groundColor.set(CRATES[i].paper); prepare(i); },
+    pick(i, now) { picked = i; if (now) shelfX = i * STEP; aim(); hemi.groundColor.set(BOXES[i].paper); prepare(i); },
     point(x, y) { pointer = { x, y }; },
     shop() { clearReel(); clearShow(); speed = 1; go('shop'); },
     /* The lobby: a group with a step function, standing where the crates stand. */
@@ -286,7 +331,7 @@ var Stage = (() => {
     /* Share of the full resolution to draw at, 0.4 to 1. */
     sharpen(k) { sharp = clamp(k, 0.4, 1); resize(); },
     /* What arena.js needs to draw with the same renderer and paint. */
-    engine() { const made = new Map(); return { R, env, glass: glassMat, materials, drop, crate: ci => { let q = made.get(ci); if (!q) { const c = makeCrate(CRATES[ci]); c.box.remove(c.glow); made.set(ci, q = c.box); } return q.clone(); } }; },
+    engine() { const made = new Map(); return { R, env, glass: glassMat, materials, drop, cloth, crate: ci => { let q = made.get(ci); if (!q) { const c = makeCrate(CRATES[ci]); c.box.remove(c.glow); made.set(ci, q = c.box); } return q.clone(); } }; },
     get size() { return size; }, get sharp() { return sharp; },
     off() { if (mode === 'show') clearShow(); clearReel(); mode = 'off'; },
     skip() { speed = 14; },
@@ -294,23 +339,23 @@ var Stage = (() => {
 
     /* Lid up, reel out, land on the drops. Resolves when the reel has stopped. */
     async open(ci, drops, fast) {
-      const c = crates[ci], cr = CRATES[ci]; speed = 1; c.busy = true;
+      const c = crates[ci], cr = BOXES[ci]; speed = 1; c.busy = true;
       while (warm.length) { const end = performance.now() + 10; do warm.shift()(); while (warm.length && performance.now() < end); await new Promise(requestAnimationFrame); }
-      for (const d of drops) materials(FIN[SKINS[d.s].finish]);
+      for (const d of drops) refMesh(d.c ?? d.s);
       const y0 = c.box.rotation.y, shake = calm || fast ? 0.15 : 0.75, base = c.box.scale.x;
-      if (cb.sound) cb.sound('latch');
+      if (cb.sound) cb.sound(cr.pack ? 'crackle' : 'latch');
       await tween(shake, t => { const a = calm ? 0 : t * 0.05; c.box.rotation.z = Math.sin(t * 70) * a; c.box.position.y = Math.abs(Math.sin(t * 38)) * a * 1.4; c.box.rotation.y = lerp(y0, -0.16, ease.inOut(t)); c.box.scale.setScalar(base * (1 + t * 0.06)); });
-      c.box.rotation.z = c.box.position.y = 0; c.glow.visible = true; if (cb.sound) cb.sound('lid');
+      c.box.rotation.z = c.box.position.y = 0; c.glow.visible = true; if (cb.sound) cb.sound(cr.pack ? 'rip' : 'lid');
       burst(0, c.g.H + 0.3, 46, [cr.paper, '#ffffff', cr.colors.paint, cr.colors.accent], 0.9);
-      await tween(fast ? 0.3 : 0.62, t => { c.hinge.rotation.x = -ease.back(t) * 1.95; c.glow.material.uniforms.a.value = Math.sin(Math.min(1, t * 1.3) * Math.PI / 2) * 0.75; });
+      await tween(fast ? 0.3 : 0.62, t => { c.lift(t); c.glow.material.uniforms.a.value = Math.sin(Math.min(1, t * 1.3) * Math.PI / 2) * 0.75; });
       buildReel(ci, drops); mode = 'reel'; aim(); floor.visible = false; reel.g.position.y = 0; reel.g.scale.setScalar(0.01);
       const from = { p: c.box.position.y }; const D = calm || fast ? 0.7 : 5.6;
-      const runs = reel.rows.map((r, i) => { const end = LAND * SP + (Math.random() - 0.5) * SP * 0.74, d = D + i * (fast ? 0.15 : 0.7), start = calm || fast ? end - SP * 7 : 0; let p = start; return tween(d, t => { const q = lerp(start, end, 1 - (1 - t) ** 3.6); r.speed = Math.abs(q - p); p = q; r.x = q; }).then(() => { if (cb.sound) cb.sound('land', SKINS[drops[i].s].tier); return tween(0.28, t => { r.x = lerp(end, LAND * SP, ease.inOut(t)); }); }); });
-      tween(0.55, t => { const q = ease.inOut(t); c.box.position.y = from.p - q * 5.5; c.box.scale.setScalar(base * (1 - q * 0.5)); c.glow.material.uniforms.a.value = 0.75 * (1 - q); reel.g.scale.setScalar(ease.out(t)); }).then(() => { shelf.visible = false; c.box.position.y = 0; c.hinge.rotation.x = 0; c.glow.visible = false; c.busy = false; });
+      const runs = reel.rows.map((r, i) => { const end = LAND * SP + (Math.random() - 0.5) * SP * 0.74, d = D + i * (fast ? 0.15 : 0.7), start = calm || fast ? end - SP * 7 : 0; let p = start; return tween(d, t => { const q = lerp(start, end, 1 - (1 - t) ** 3.6); r.speed = Math.abs(q - p); p = q; r.x = q; }).then(() => { if (cb.sound) cb.sound('land', tierOf(drops[i].c ?? drops[i].s)); return tween(0.28, t => { r.x = lerp(end, LAND * SP, ease.inOut(t)); }); }); });
+      tween(0.55, t => { const q = ease.inOut(t); c.box.position.y = from.p - q * 5.5; if (cr.pack) c.box.position.z = Math.min(1, t * 6) * 1.3; c.box.scale.setScalar(base * (1 - q * 0.5)); c.glow.material.uniforms.a.value = 0.75 * (1 - q); reel.g.scale.setScalar(ease.out(t)); }).then(() => { shelf.visible = false; c.box.position.y = c.box.position.z = 0; c.shut(); c.glow.visible = false; c.busy = false; });
       await Promise.all(runs);
       speed = 1;
       /* The detailed textures are painted here, while the picture stands still. */
-      for (const d of drops) textures(FIN[SKINS[d.s].finish], true);
+      for (const d of drops) if (!d.c) textures(FIN[SKINS[d.s].finish], true);
       await wait(calm || fast ? 0.1 : 0.3);
     },
 
@@ -318,13 +363,13 @@ var Stage = (() => {
     show(list, fromReel) {
       const old = fromReel && reel ? reel.rows.map(r => { const m = r.live.get(LAND); return m && { p: m.getWorldPosition(new T.Vector3()), s: m.scale.x }; }) : null;
       clearShow(); spin = { x: 0, y: 0, vx: 0, vy: 0, zoom: 1, held: false, idle: 0 };
-      shown = list.map((o, i) => { const mesh = itemMesh(o.skin, o.wear ?? 0.05, o.p ?? 500, true); scene.add(mesh); if (old && old[i]) { mesh.position.copy(old[i].p); mesh.position.z = 0.35; mesh.scale.setScalar(old[i].s); } return { mesh, box: o.box, i, now: !old }; });
+      shown = list.map((o, i) => { const mesh = itemMesh({ wear: 0.05, p: 500, ...o }, true); scene.add(mesh); if (old && old[i]) { mesh.position.copy(old[i].p); mesh.position.z = 0.35; mesh.scale.setScalar(old[i].s); } return { mesh, box: o.box, i, now: !old }; });
       if (old) { const g = reel.rows; tween(0.3, t => g.forEach(r => { r.hide = Math.max(0.001, 1 - ease.out(t)); })).then(() => clearReel()); for (const r of g) { const m = r.live.get(LAND); if (m) { m.userData.it.visible = m.userData.sh.visible = m.userData.plate.visible = false; } } }
       else clearReel();
       go('show');
     },
     /* Swap the skin of the shown item without moving it. */
-    dress(o) { const s = shown[0]; if (!s) return; const m = itemMesh(o.skin, o.wear ?? 0.05, o.p ?? 500, true); m.position.copy(s.mesh.position); m.scale.copy(s.mesh.scale); scene.remove(s.mesh); drop(s.mesh.material); scene.add(m); s.mesh = m; },
+    dress(o, i = 0) { const s = shown[i]; if (!s) return; const m = itemMesh({ wear: 0.05, p: 500, ...o }, true); m.position.copy(s.mesh.position); m.scale.copy(s.mesh.scale); if (o.outfit && !calm) m.scale.multiplyScalar(0.93); scene.remove(s.mesh); drop(s.mesh.material); scene.add(m); s.mesh = m; },
     wear(v) { for (const s of shown) s.mesh.material[0].userData.u.uWear.value = v; },
     grab(on) { spin.held = on; spin.idle = 0; },
     turn(dx, dy, dt) { spin.y += dx * 0.009; spin.x = clamp(spin.x + dy * 0.007, -1.2, 1.2); spin.vy = dx * 0.009 / Math.max(dt, 0.008); spin.vx = 0; spin.idle = 0; },

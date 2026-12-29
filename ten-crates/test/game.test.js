@@ -2,7 +2,7 @@
 const test = require('node:test'), assert = require('node:assert/strict'), vm = require('node:vm'), fs = require('node:fs'), path = require('node:path');
 const js = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 globalThis.window ??= globalThis; globalThis.self ??= globalThis;
-for (const f of ['vendor/three.min.js', 'js/kit.js', 'js/models-guns.js', 'js/models-gear.js', 'js/finishes.js', 'js/catalog.js', 'js/arsenal.js', 'js/game.js']) vm.runInThisContext(js(f), { filename: f });
+for (const f of ['vendor/three.min.js', 'js/kit.js', 'js/models-guns.js', 'js/models-gear.js', 'js/finishes.js', 'js/catalog.js', 'js/wardrobe.js', 'js/figure.js', 'js/arsenal.js', 'js/game.js']) vm.runInThisContext(js(f), { filename: f });
 const { CATALOG: C, FINISHES, MODELS, Kit, createGame } = globalThis;
 const mem = () => { const m = {}; return { getItem: k => m[k] ?? null, setItem: (k, v) => { m[k] = v; } }; };
 const seeded = (s = 1) => () => { s = (s * 48271) % 2147483647; return s / 2147483647; };
@@ -104,4 +104,63 @@ test('a save from before the matches gets a loadout, and matches pay out', () =>
   const g = createGame({ getItem: k => mem[k], setItem: (k, v) => { mem[k] = v; } }), slot = ARSENAL.slotOf(5);
   assert.equal(g.loadout()[slot].i, 2, 'the rarest one is taken'); g.played({ coins: 210, won: true, kills: 9, heads: 2, used: { 2: 4 } });
   assert.equal(g.state.coins, 260); assert.deepEqual(g.state.stats, { played: 1, won: 1, kills: 9, heads: 2 }); assert.equal(g.state.items[1].k, 4);
+});
+
+test('6 packs, 144 pieces of clothing, 12 sets, every one in reach', () => {
+  const { PIECES, SETS, PACKS, SLOTS } = WARDROBE;
+  assert.equal(PACKS.length, 6); assert.equal(PIECES.length, 144); assert.equal(SETS.length, 12);
+  assert.equal(new Set(PIECES.map(p => p.id)).size, 144); assert.equal(new Set(PIECES.map(p => p.name)).size, 144);
+  for (const [slot] of SLOTS) assert.equal(PIECES.filter(p => p.slot === slot).length, 36);
+  for (const s of SETS) assert.deepEqual(s.pieces.map(p => p.slot), SLOTS.map(q => q[0]), s.name);
+  for (const name of ['Ninja', 'Samurai', 'Gangster']) assert.ok(SETS.some(s => s.name === name));
+  for (const p of PACKS) { assert.equal(p.tiers.length, 6); for (const t of p.tiers) assert.ok(t.length); assert.equal(p.cover.filter(r => WARDROBE.get(r)).length, 3, p.name); }
+  for (const p of PIECES) { assert.ok(p.f == null || FINISHES.list[p.f], p.name); for (const c of p.c) assert.match(c, /^#[0-9a-f]{6}$/i, p.name); }
+});
+
+test('every piece of clothing builds, and a dressed figure keeps to its bones', () => {
+  const ok = (g, what) => { for (const k in g.attributes) assert.ok(g.attributes[k].array.every(Number.isFinite), what + ' ' + k); assert.ok(g.index.count > 200, what); const n = g.attributes.position.count; assert.ok(g.index.array.every(i => i < n), what); };
+  for (const p of WARDROBE.PIECES) { const g = Figure.piece(p.id); ok(g, p.name); const s = g.boundingBox.max; assert.ok(s.x <= 1.16 && s.y <= 0.81, p.name); assert.equal(g.groups.length, p.f == null ? 1 : 2, p.name); }
+  for (const s of [null, ...WARDROBE.SETS]) {
+    const { geo, hull } = Figure.dress(s ? WARDROBE.outfit(s) : {}), n = s ? s.name : 'nothing on'; ok(geo, n); ok(hull, n);
+    assert.ok(geo.attributes.skinIndex.array.every(b => b < Figure.BN), n);
+    assert.equal(geo.groups.reduce((a, q) => a + q.count, 0), geo.index.count, n); assert.equal(geo.groups.length, geo.userData.fins.length, n);
+    assert.ok(geo.index.count / 3 < 40000, n + ' is light enough for eight of them');
+  }
+});
+
+test('a pack gives one piece, a set pack four that belong together', () => {
+  const g = createGame(mem(), seeded(9)); g.state.coins = 1e6;
+  for (const p of WARDROBE.PACKS) for (let k = 0; k < 40; k++) {
+    const had = g.state.coins, before = { ...g.state.closet }, [d] = g.open(p.index), o = WARDROBE.get(d.c), got = o.pieces || [o];
+    assert.equal(o.pack, WARDROBE.PACKS.indexOf(p)); assert.equal(!!o.pieces, !p.slot); assert.equal(got.length, p.slot ? 1 : 4);
+    for (const q of got) assert.equal(g.owns(q.id), (before[q.id] || 0) + 1);
+    assert.deepEqual(d.fresh, got.filter(q => !before[q.id]).map(q => q.id)); assert.equal(g.state.coins, had - p.price + d.bonus); assert.equal(d.bonus > 0, d.fresh.length > 0);
+  }
+  assert.equal(g.state.items.length, 0, 'clothes stay out of the inventory');
+  g.state.coins = WARDROBE.PACKS[0].price * 3 - 1; assert.equal(g.open(WARDROBE.PACKS[0].index, 3), null); assert.equal(g.state.coins, WARDROBE.PACKS[0].price * 3 - 1);
+});
+
+test('packs pay back less than they cost, and rarer means worth more', () => {
+  for (const p of WARDROBE.PACKS) {
+    const v = p.tiers.map(l => l.reduce((a, o) => a + WARDROBE.value(o), 0) / l.length), back = v.reduce((a, x, t) => a + x * C.TIERS[t].odds, 0) / p.price;
+    for (let t = 1; t < 6; t++) assert.ok(v[t] > v[t - 1], p.name); assert.ok(back > 0.5 && back < 1, `${p.name} ${back}`);
+  }
+});
+
+test('nothing is put on by itself; wearing, taking off and selling clothes', () => {
+  const store = mem(), g = createGame(store, seeded(3)), set = WARDROBE.SETS.find(s => s.name === 'Ninja'), ref = 'set:' + set.id, nothing = { hair: null, shirt: null, pants: null, shoes: null };
+  g.state.coins = 1e6; g.open(WARDROBE.PACKS[4].index); assert.deepEqual(g.outfit(), nothing);
+  assert.equal(g.wear('no such thing'), 0); g.state.closet = {}; assert.equal(g.wear(ref), 0, 'not owned');
+  for (const p of set.pieces) g.state.closet[p.id] = 2;
+  assert.equal(g.wear(ref), 4); assert.ok(g.wears(ref)); assert.deepEqual(createGame(store).outfit(), WARDROBE.outfit(set), 'survives a reload');
+  g.bare('hair'); assert.equal(g.outfit().hair, null); assert.ok(!g.wears(ref)); g.wear(set.pieces[0].id); assert.ok(g.wears(ref));
+  const v = WARDROBE.value(set.pieces[1]), c = g.state.coins, sp = g.spares(); assert.equal(sp.n, 4); assert.equal(g.shedSpares(), sp.sum); assert.equal(g.state.coins, c + sp.sum); assert.ok(g.wears(ref), 'spares are never the last one');
+  assert.equal(g.shed(set.pieces[1].id), v); assert.equal(g.outfit().shirt, null, 'sold off the back'); assert.equal(g.shed(set.pieces[1].id), 0);
+  g.bare(); assert.deepEqual(g.outfit(), nothing);
+});
+
+test('odd clothes in a save are cleared away', () => {
+  const id = WARDROBE.PIECES.find(p => p.slot === 'shirt').id, m = { 'ten-crates': JSON.stringify({ v: 1, coins: 5, items: [], seen: {}, closet: { [id]: 1, gone: 3 }, wear: { shirt: 'gone', hair: id, shoes: 4 } }) };
+  const g = createGame({ getItem: k => m[k], setItem: (k, v) => { m[k] = v; } });
+  assert.deepEqual(g.state.closet, { [id]: 1 }); assert.deepEqual(g.outfit(), { hair: null, shirt: null, pants: null, shoes: null }); assert.equal(g.state.coins, 5);
 });

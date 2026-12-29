@@ -56,3 +56,21 @@ var CrateModel = (() => {
     return { body: b.bake(), lid: l.bake(), W, H, D, h };
   };
 })();
+
+/* A foil packet: pillow-shaped, crimped shut and saw-toothed at both ends. The strip along the top tears off. */
+var PackModel = c => {
+  const T = THREE, [W, H, D] = c.size, TEAR = H - 0.4, SEAL = 0.3, NU = 44;
+  const deep = (u, y) => { const x = Math.abs(u * 2 - 1), e = Math.min(1, Math.max(0, (Math.min(y, H - y) - SEAL) / 0.95)), k = Math.sin(e * Math.PI / 2) ** 0.7; return 0.016 + D / 2 * (1 - x ** 3.2) ** 0.62 * k * (1 + 0.035 * Math.sin(u * 31 + y * 2) * (1 - e) + 0.02 * Math.sin(u * 9 - y * 5)); };
+  const sheet = (y0, y1, teeth) => {
+    const nv = Math.max(6, Math.ceil((y1 - y0) / 0.055)), P = [], uv = [], I = [];
+    for (const side of [1, -1]) for (let j = 0; j <= nv; j++) for (let i = 0; i <= NU; i++) {
+      const u = i / NU; let y = y0 + (y1 - y0) * j / nv; const seal = Math.min(y, H - y) < SEAL; let z = deep(u, y) + (seal ? 0.012 * (j % 2) : 0);
+      if ((j === 0 && teeth < 0) || (j === nv && teeth > 0)) y += (i % 2 ? 0.05 : 0) * -teeth;
+      P.push((u - 0.5) * W * (1 - 0.03 * Math.sin(Math.min(1, Math.min(y, H - y) / H * 2) * Math.PI / 2)), y, z * side); uv.push(side > 0 ? u : 1 - u, y / H);
+    }
+    const n = (nv + 1) * (NU + 1), q = (a, b, c, d, f) => f ? I.push(a, b, c, a, c, d) : I.push(a, c, b, a, d, c);
+    for (let s = 0; s < 2; s++) for (let j = 0; j < nv; j++) for (let i = 0; i < NU; i++) { const a = s * n + j * (NU + 1) + i; q(a, a + 1, a + NU + 2, a + NU + 1, !s); }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(I); g.computeVertexNormals(); return g;
+  };
+  return { body: sheet(0, TEAR, -1), strip: sheet(TEAR, H, 1).translate(0, -TEAR, 0), W, H: TEAR, D };
+};

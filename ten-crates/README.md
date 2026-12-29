@@ -1,10 +1,13 @@
 # Ten Crates
 
-A 3D first-person shooter for the browser whose weapons come out of crates. Play a match against bots, earn coins, open crates, take what you pull into the next match.
+A 3D first-person shooter for the browser whose weapons come out of crates and whose clothes come out of packs. Play a match against bots, earn coins, open crates and packs, take what you pull into the next match.
 
 - 3 maps: Loading Dock, Sandstone, Playroom. 3 modes: team match, free for all, gun game. 3 bot levels.
 - 10 crates, 100 categories (10 per crate), and 6 skins per category, one for each rarity: 600 skins in all.
 - Every category does something in a match: 90 are weapons, 10 are gear. Rarity and wear only change the looks.
+
+- 6 character packs: hair, shirts, pants, shoes, and two packs (Legends, City) that hold whole sets. 144 pieces of clothing in all, 12 sets: karate, cowboy, pirate, knight, ninja, samurai, chef, skater, biker, astronaut, gangster, king.
+- Your figure starts with nothing on. Put on what you own on the Outfit page, mixed or as a set, and it wears that in the lobby and in matches, sleeves and gloves in first person included. Clothes only change the looks.
 
 Coins are play money. There is nothing to buy and no server, so the opponents are always bots.
 
@@ -27,16 +30,18 @@ Open `index.html`. That is all: no build, no install. It also works from any sta
 | What | Where |
 | --- | --- |
 | Crates, prices, odds, categories, which skin goes where | `js/catalog.js` |
+| Packs, their prices, every piece of clothing, the sets | `js/wardrobe.js` |
+| The figure and how each style of clothing is built | `js/figure.js` |
 | What each category does in a match: damage, rate, magazine, gear | `js/arsenal.js` |
 | The three maps | `js/maps.js` |
 | Match rules, bots, bot levels, coins per takedown | `js/match.js` |
 | Collisions, bullets' paths, routes for the bots | `js/world.js` |
-| Drawing the match: the figures, hands, effects, lobby model | `js/arena.js` |
+| Drawing the match: how the figures move, hands, effects, lobby model | `js/arena.js` |
 | Input, heads-up display, pause, results | `js/play.js` |
-| Coins, free coins, loadout, selling, trade up, saving | `js/game.js` |
+| Coins, free coins, loadout, closet, selling, trade up, saving | `js/game.js` |
 | The 100 item models | `js/models-guns.js`, `js/models-gear.js`, built with the helpers in `js/kit.js` |
 | The 60 painted finishes | `js/finishes.js` |
-| The crate models | `js/crates.js` |
+| The crate and pack models | `js/crates.js` |
 | Scene, reel, camera, wear shader | `js/stage.js` |
 | Screens and buttons | `js/ui.js`, `index.html`, `css/style.css` |
 | Sounds, all synthesised | `js/sound.js` |

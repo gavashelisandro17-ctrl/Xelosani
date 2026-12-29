@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Ten Crates</title>
-<meta name="claude:search" content="Ten Crates is a 3D first-person shooter with case opening that runs in the browser. Players fight bots on three maps (Loading Dock, Sandstone, Playroom) in team match, free for all or gun game, earn play-money coins, and spend them on ten crates holding 600 weapon skins across 100 categories, from pistols and rifles to a chainsaw, a katana and gadgets. What comes out of a crate is equipped and used in the next match. Skins can also be inspected, sold or traded up. It looks like bare vinyl toy figures on flat coloured paper with big stencil lettering. Also known as an FPS, arena shooter, loot box or skin case simulator.">
+<meta name="claude:search" content="Ten Crates is a 3D first-person shooter with case opening that runs in the browser. Players fight bots on three maps (Loading Dock, Sandstone, Playroom) in team match, free for all or gun game, earn play-money coins, and spend them on ten crates holding 600 weapon skins across 100 categories, from pistols and rifles to a chainsaw, a katana and gadgets. What comes out of a crate is equipped and used in the next match. Skins can also be inspected, sold or traded up. Six character packs hold 144 clothes for the player's toy figure (hair, shirts, pants, shoes) and 12 complete sets such as ninja, samurai, gangster, pirate, knight and astronaut; the figure is dressed on the Outfit page and wears it in matches. It looks like vinyl toy figures on flat coloured paper with big stencil lettering. Also known as an FPS, arena shooter, loot box or skin case simulator.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#f6b93f">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23f6b93f'/%3E%3Cpath d='M4 13h24v14H4z' fill='%231d6a67'/%3E%3Cpath d='M5 5l22 3-1 4H4z' fill='%23123b3a'/%3E%3C/svg%3E">
@@ -20,9 +20,11 @@
   <nav class="tabs" aria-label="Main">
     <a href="#" data-tab="play">Play</a>
     <a href="#crates" data-tab="home">Crates</a>
+    <a href="#packs" data-tab="packs">Packs</a>
+    <a href="#outfit" data-tab="outfit">Outfit</a>
     <a href="#inventory" data-tab="inventory">Inventory <span id="count"></span></a>
     <a href="#collection" data-tab="collection">Collection</a>
-    <a href="#trade" data-tab="trade">Trade up</a>
+    <a href="#trade" data-tab="trade">Trade<span class="wide"> up</span></a>
   </nav>
   <div class="purse">
     <button id="free" class="quiet"></button>
@@ -49,23 +51,36 @@
 
 <main id="home">
   <h1 class="sr" id="crate-title"></h1>
-  <button class="step prev" id="prev" aria-label="Previous crate"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
-  <button class="step next" id="next" aria-label="Next crate"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+  <button class="step prev" id="prev" aria-label="Previous"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
+  <button class="step next" id="next" aria-label="Next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
   <div class="deck">
     <div class="about">
       <p id="crate-text"></p>
-      <button id="inside" class="line">See all 60 skins and odds</button>
+      <button id="inside" class="line"></button>
     </div>
     <div class="buy">
-      <fieldset class="seg"><legend class="sr">How many crates</legend>
-        <label><input type="radio" name="n" value="1" checked><span>1 crate</span></label>
-        <label><input type="radio" name="n" value="3"><span>3 crates</span></label>
+      <fieldset class="seg"><legend class="sr">How many</legend>
+        <label><input type="radio" name="n" value="1" checked><span id="n1"></span></label>
+        <label><input type="radio" name="n" value="3"><span id="n3"></span></label>
       </fieldset>
       <label class="check"><input type="checkbox" id="fast"><span>Skip the reel</span></label>
       <button id="open" class="main"></button>
     </div>
   </div>
-  <div class="shelf" id="shelf" role="group" aria-label="Choose a crate"></div>
+  <div class="shelf" id="shelf" role="group" aria-label="Choose one"></div>
+</main>
+
+<main id="outfit">
+  <h1 class="sr">Outfit</h1>
+  <div class="mirror">
+    <div class="glass" id="fig"></div>
+    <div class="info" id="fig-info" aria-live="polite"></div>
+  </div>
+  <div class="closet">
+    <div class="kinds" id="cl-tabs" role="group" aria-label="Kind of clothes"></div>
+    <div class="scroll" id="cl-scroll"><div class="grid" id="cl-grid"></div></div>
+    <div class="foot"><button id="cl-bare" class="line">Take everything off</button><button id="cl-spares" class="line"></button></div>
+  </div>
 </main>
 
 <section id="reel" aria-label="Opening"><button id="skip" class="line">Skip to the result</button></section>
@@ -170,6 +185,8 @@
 <script src="js/models-gear.js"></script>
 <script src="js/finishes.js"></script>
 <script src="js/catalog.js"></script>
+<script src="js/wardrobe.js"></script>
+<script src="js/figure.js"></script>
 <script src="js/arsenal.js"></script>
 <script src="js/world.js"></script>
 <script src="js/maps.js"></script>

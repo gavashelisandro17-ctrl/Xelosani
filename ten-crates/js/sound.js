@@ -17,6 +17,9 @@ var Sound = (() => {
   const play = {
     tick: () => { hiss(0, 0.02, 0.35, 2600, 3); tone(1100, 0, 0.02, 0.05, 'square'); },
     latch: () => { for (let i = 0; i < 7; i++) hiss(i * 0.1, 0.05, 0.25, 500 + i * 60, 4); },
+    /* Foil: crackle while it is squeezed, then one long tear. */
+    crackle: () => { for (let i = 0; i < 9; i++) hiss(i * 0.075 + Math.random() * 0.03, 0.03, 0.12 + Math.random() * 0.12, 3200 + Math.random() * 2600, 3); },
+    rip: () => { hiss(0, 0.42, 0.5, 1800, 1.2, 5200); for (let i = 0; i < 12; i++) hiss(i * 0.032, 0.02, 0.25, 2600 + i * 180, 5); },
     lid: () => { hiss(0, 0.05, 0.8, 1500, 2); tone(150, 0, 0.18, 0.4, 'triangle', 60); hiss(0.05, 0.5, 0.25, 500, 1, 2400); },
     land: () => { tone(120, 0, 0.16, 0.5, 'sine', 55); hiss(0, 0.05, 0.4, 900, 1); },
     win: t => CHORD[t].forEach((f, i) => { tone(f, i * 0.075, 0.5 + t * 0.14, 0.16); if (t > 3) tone(f * 2, i * 0.075 + 0.02, 0.9, 0.05, 'sine'); }),

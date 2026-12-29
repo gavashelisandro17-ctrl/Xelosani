@@ -103,39 +103,9 @@ var Arena = (() => {
     raws.set(cat, o); return o;
   };
 
-  /* ---------- soldiers: chunky toy figures, one skinned mesh each ---------- */
+  /* ---------- soldiers: the toy figure of figure.js, moved bone by bone ---------- */
   const BIG = V(1.18, 1.18, 1.18); /* a touch oversized, so the skins read from afar */
-  const B = { pelvis: 0, torso: 1, head: 2, armR: 3, foreR: 4, armL: 5, foreL: 6, thighR: 7, shinR: 8, thighL: 9, shinL: 10 }, BN = 11;
-  const LIMB = { arm: 2.7, fore: 2.7, thigh: 3.8, shin: 3.7 };
-  /* One figure for everybody: a bare vinyl toy. One rounded block for a body, tubes with ring joints for limbs, mittens for hands.
-     Nothing worn, and nothing but a face for detail. */
-  const SKIN = '#eeb088', SHADE = '#c97f5b', HAIR = '#4b2a1a';
-  const figure = () => {
-    const make = () => ({ p: [], n: [], c: [], i: [] }), all = make(), hull = make(), C = { paint: SKIN, accent: SHADE, body: HAIR, glow: '#ffffff', glass: '#17150f' };
-    const part = (bone, fn, detail) => { const m = new Kit.Model(); fn(m); for (const s of Object.keys(C)) { const q = m.parts[s], c = new T.Color(C[s]); for (const o of detail ? [all] : [all, hull]) { for (let i = 0; i < q.p.length; i++) { o.p.push(q.p[i] * U); o.n.push(q.n[i]); } for (let i = 0; i < q.p.length; i += 3) { o.c.push(c.r, c.g, c.b); o.i.push(bone, 0, 0, 0); } } } };
-    /* Rounded block: e = 1 is a ball, towards 0 it turns into a box. */
-    const blob = (m, slot, x, y, z, w, h, d, e, seg = 28) => { const g = new T.SphereGeometry(1, seg, seg >> 1), P = g.attributes.position, f = v => Math.sign(v) * Math.abs(v) ** e; for (let i = 0; i < P.count; i++) P.setXYZ(i, f(P.getX(i)) * w / 2, f(P.getY(i)) * h / 2, f(P.getZ(i)) * d / 2); g.translate(x, y, z); const q = m.parts[slot], from = q.p.length; m.add(slot, g, null, 0.2); const c = [x, y, z], a = [w / 2, h / 2, d / 2], n = [0, 0, 0]; for (let i = from; i < q.p.length; i += 3) { for (let k = 0; k < 3; k++) { const t = (q.p[i + k] - c[k]) / a[k]; n[k] = Math.sign(t) * Math.abs(t) ** (2 / e - 1) / a[k]; } const l = Math.hypot(...n) || 1; for (let k = 0; k < 3; k++) q.n[i + k] = n[k] / l; } };
-    const ring = (m, y, r) => m.cyl('accent', 0, y - 0.09, 0, 0.18, r, { axis: 'y', b: 0.05, seg: 14 });
-    part(B.torso, m => { blob(m, 'paint', 0, 1.2, 0, 4, 7, 2.7, 0.42); });
-    part(B.head, m => { blob(m, 'paint', 0, 1.5, 0, 3, 2.9, 2.8, 0.62); blob(m, 'body', 0, 2.55, 0.2, 2.9, 1.25, 2.75, 0.75); blob(m, 'body', 0, 1.95, 0.72, 2.8, 1.9, 1.5, 0.7); for (const [x, y, z, r] of [[0.1, 3.0, -0.86, 0.54], [-0.62, 2.88, -0.78, 0.45], [0.76, 2.84, -0.72, 0.43]]) m.ball('body', x, y, z, r, { seg: 12, sy: 0.85, sz: 1.15 }); for (const x of [-1, 1]) m.ball('paint', x * 1.5, 1.35, 0.0, 0.42, { seg: 16, sx: 0.55, sy: 1.2 }); });
-    part(B.head, m => {
-      for (const x of [-1, 1]) {
-        m.ball('accent', x * 1.65, 1.35, -0.12, 0.23, { seg: 12, sx: 0.5, sy: 1.25 });
-        m.ball('glow', x * 0.55, 1.7, -1.3, 0.36, { seg: 14, sy: 1.2, sz: 0.4 }); m.ball('glass', x * 0.5, 1.68, -1.43, 0.2, { seg: 12, sy: 1.25, sz: 0.35 });
-        m.box('body', x * 0.58, 2.3, -1.28, 0.84, 0.24, 0.26, { r: 0.1, b: 0.08, rz: x * 0.14 });
-      }
-      m.ball('accent', 0, 1.22, -1.42, 0.3, { seg: 16, sy: 0.85, sz: 0.9 }); m.tube('body', [[-0.4, 0.72, -1.3], [0, 0.6, -1.33], [0.4, 0.72, -1.3]], 0.07);
-    }, true);
-    for (const [s, k] of [['R', 1], ['L', -1]]) {
-      part(B['arm' + s], m => { m.ball('paint', 0, 0, 0, 0.8, { seg: 14 }); m.cyl('paint', 0, -LIMB.arm, 0, LIMB.arm, 0.62, { axis: 'y', r2: 0.78, b: 0.02, seg: 14 }); m.ball('paint', 0, -LIMB.arm, 0, 0.62, { seg: 14 }); ring(m, -LIMB.arm + 0.35, 0.68); });
-      part(B['fore' + s], m => { m.cyl('paint', 0, -LIMB.fore, 0, LIMB.fore, 0.58, { axis: 'y', r2: 0.62, b: 0.02, seg: 14 }); ring(m, -LIMB.fore + 0.85, 0.66); m.ball('paint', 0, -LIMB.fore, 0, 0.86, { seg: 14 }); m.ball('paint', -k * 0.5, -LIMB.fore + 0.25, -0.5, 0.34, { seg: 14, sy: 1.4 }); });
-      part(B['thigh' + s], m => { m.ball('paint', 0, 0, 0, 0.88, { seg: 14 }); m.cyl('paint', 0, -LIMB.thigh, 0, LIMB.thigh, 0.8, { axis: 'y', r2: 0.88, b: 0.02, seg: 14 }); m.ball('paint', 0, -LIMB.thigh, 0, 0.8, { seg: 14 }); ring(m, -LIMB.thigh + 0.4, 0.86); });
-      part(B['shin' + s], m => { m.cyl('paint', 0, -LIMB.shin, 0, LIMB.shin, 0.74, { axis: 'y', r2: 0.8, b: 0.02, seg: 14 }); ring(m, -LIMB.shin + 0.5, 0.81); blob(m, 'paint', 0, -LIMB.shin - 0.4, -0.45, 1.7, 1.15, 2.6, 0.65, 18); });
-    }
-    const bake = o => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(o.p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(o.n, 3)); g.setAttribute('color', new T.Float32BufferAttribute(o.c, 3)); g.setAttribute('skinIndex', new T.Uint16BufferAttribute(o.i, 4)); const w = new Float32Array(o.i.length); for (let i = 0; i < w.length; i += 4) w[i] = 1; g.setAttribute('skinWeight', new T.BufferAttribute(w, 4)); return g; };
-    return { all: bake(all), hull: bake(hull) };
-  };
-  let body = null; const figureOf = () => body || (body = figure());
+  const { B, BN, LIMB, SKIN } = Figure;
 
   const m1 = new T.Matrix4(), m2 = new T.Matrix4(), q1 = new T.Quaternion(), e1 = new T.Euler(), one = V(1, 1, 1), vx = V(), vy = V(), vz = V();
   /* Bone from a to b: its -y axis points along the limb, its front follows `front`. */
@@ -145,15 +115,18 @@ var Arena = (() => {
   const joint = (out, a, b, l1, l2, p) => { dirv.subVectors(b, a); const d = clamp(dirv.length(), 0.01, (l1 + l2) * 0.999); dirv.normalize(); const x = (d * d + l1 * l1 - l2 * l2) / (2 * d), h = Math.sqrt(Math.max(0, l1 * l1 - x * x)); pole.copy(p).addScaledVector(dirv, -p.dot(dirv)).normalize(); out.copy(a).addScaledVector(dirv, x).addScaledVector(pole, h); b.copy(a).addScaledVector(dirv, d); return out; };
 
   const soldier = (color, o = {}) => {
-    const bones = Array.from({ length: BN }, () => { const b = new T.Bone(); b.matrixAutoUpdate = false; return b; }), skel = new T.Skeleton(bones, bones.map(() => new T.Matrix4())), mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.02 });
-    const mesh = new T.SkinnedMesh(figureOf().all, mat); mesh.bindMode = 'detached'; mesh.bind(skel, new T.Matrix4()); mesh.frustumCulled = false; mesh.castShadow = true; mesh.receiveShadow = true;
+    const bones = Array.from({ length: BN }, () => { const b = new T.Bone(); b.matrixAutoUpdate = false; return b; }), skel = new T.Skeleton(bones, bones.map(() => new T.Matrix4()));
+    const mesh = new T.SkinnedMesh(new T.BufferGeometry(), []); mesh.bindMode = 'detached'; mesh.bind(skel, new T.Matrix4()); mesh.frustumCulled = false; mesh.receiveShadow = true;
     const root = new T.Group(); root.add(mesh);
-    /* Everybody looks the same, so the colour of the outline tells the teams apart. It keeps its width on screen. */
-    const line = new T.SkinnedMesh(body.hull, new T.MeshBasicMaterial({ color, side: T.BackSide, fog: false, toneMapped: false })); line.material.onBeforeCompile = q => { q.vertexShader = q.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nmvPosition.xyz -= normalize(transformedNormal) * (0.012 + 0.0053 / projectionMatrix[1][1] * min(-mvPosition.z, 40.0));\ngl_Position = projectionMatrix * mvPosition;'); }; line.bindMode = 'detached'; line.bind(skel, new T.Matrix4()); line.frustumCulled = false; root.add(line);
+    /* Everybody wears what they like, so the colour of the outline tells the teams apart. It keeps its width on screen. */
+    const line = new T.SkinnedMesh(new T.BufferGeometry(), new T.MeshBasicMaterial({ color, side: T.BackSide, fog: false, toneMapped: false })); line.material.onBeforeCompile = q => { q.vertexShader = q.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nmvPosition.xyz -= normalize(transformedNormal) * (0.012 + 0.0053 / projectionMatrix[1][1] * min(-mvPosition.z, 40.0));\ngl_Position = projectionMatrix * mvPosition;'); }; line.bindMode = 'detached'; line.bind(skel, new T.Matrix4()); line.frustumCulled = false; root.add(line); /* it is the simpler shape, so it casts the shadow too */ line.castShadow = true; line.material.shadowSide = T.BackSide;
     let ghost = null; if (o.ghost) { ghost = new T.SkinnedMesh(mesh.geometry, new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55, depthFunc: T.GreaterDepth, depthWrite: false, fog: false, toneMapped: false })); ghost.bindMode = 'detached'; ghost.bind(skel, new T.Matrix4()); ghost.frustumCulled = false; ghost.visible = false; ghost.renderOrder = 3; root.add(ghost); }
     const gun = new T.Mesh(); gun.matrixAutoUpdate = false; gun.castShadow = true; gun.visible = false; gun.frustumCulled = false; root.add(gun);
     let held = null; const G = new T.Matrix4(), W = new T.Matrix4(), hipR = V(), foot = V(), a1 = V(), b1 = V(), knee = V(), fwd = V(0, 0, -1), down = V(), hand = V(), sh = V();
-    const S = { root, mesh, gun, bones, ghost, mat, phase: 0, swing: 9, kick: 0, tilt: 0,
+    const S = { root, mesh, gun, bones, ghost, phase: 0, swing: 9, kick: 0, tilt: 0,
+      /* Get dressed. Geometry and materials belong to this figure alone. */
+      wear(outfit) { const k = JSON.stringify(outfit || {}); if (k === S.worn) return; S.worn = k; const { geo, hull } = Figure.dress(outfit); mesh.geometry.dispose(); line.geometry.dispose(); mesh.material.forEach(m => m.dispose()); mesh.geometry = geo; line.geometry = hull; if (ghost) ghost.geometry = geo; mesh.material = geo.userData.fins.map(f => Figure.coat(f, K.cloth)); },
+      flash(v) { for (const m of mesh.material) m.emissiveMap ? m.emissiveIntensity = 0.9 + v : m.emissive.setScalar(v); },
       carry(item) { held = raw(SKINS[item.s].cat); gun.geometry = held.geo; gun.material = K.materials(FIN[SKINS[item.s].finish]); gun.visible = true; S.item = item; },
       get held() { return held; },
       /* s: { pitch, vf, vs, h, ground, dt } in the soldier's own frame. at: world matrix. */
@@ -186,6 +159,7 @@ var Arena = (() => {
         root.visible = true;
       }
     };
+    if (o.outfit) S.wear(o.outfit);
     return S;
   };
 
@@ -218,7 +192,7 @@ var Arena = (() => {
 
     /* ---------- everyone else ---------- */
     const discG = new T.CircleGeometry(0.42, 20), discM = new T.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.24, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-    const actors = match.ps.map(p => { const s = soldier(p.color, { ghost: true }); s.root.visible = false; S.add(s.root); const disc = new T.Mesh(discG, discM); disc.rotation.x = -Math.PI / 2; S.add(disc); return { p, s, disc, at: new T.Matrix4(), bits: null, item: null, hit: 0 }; });
+    const actors = match.ps.map(p => { const s = soldier(p.color, { ghost: true }), outfit = p === match.me ? o.outfit || {} : WARDROBE.stranger(Math.random); s.root.visible = false; S.add(s.root); const disc = new T.Mesh(discG, discM); disc.rotation.x = -Math.PI / 2; S.add(disc); return { p, s, disc, outfit, at: new T.Matrix4(), bits: null, item: null, hit: 0 }; });
     const actorOf = p => actors[p.id];
     /* A toy that is hit topples over in one piece, lies there for a moment and shrinks away. The weapon flies off. */
     const topple = (a, dir) => {
@@ -235,7 +209,7 @@ var Arena = (() => {
       g.v.y -= 15 * dt; const ox = g.p.x, oz = g.p.z; g.p.addScaledVector(g.v, dt); if (g.p.y < b.floor + 0.06) { g.p.y = b.floor + 0.06; g.v.y = g.v.y < -1.2 ? g.v.y * -0.36 : 0; g.v.x *= 0.72; g.v.z *= 0.72; g.w.multiplyScalar(0.6); } if (match.world.at(g.p.x, g.p.y, g.p.z, 0.05, 0.1)) { g.p.x = ox; g.p.z = oz; g.v.x *= -0.4; g.v.z *= -0.4; } const w = g.w.length(); if (w > 0.01) g.q.premultiply(Q.setFromAxisAngle(SC.copy(g.w).divideScalar(w), w * dt)); a.s.gun.matrix.compose(g.p, g.q, SC.setScalar(k)); a.s.gun.matrixWorldNeedsUpdate = true;
     };
     const stepActor = (a, dt) => {
-      const { p, s } = a, own = p === match.me; s.mat.emissive.setScalar(a.hit > 0 ? a.hit * 3.2 : 0); a.hit = Math.max(0, a.hit - dt); a.disc.visible = !p.dead && !(own && !o.free);
+      const { p, s } = a, own = p === match.me; s.flash(a.hit > 0 ? a.hit * 3.2 : 0); a.hit = Math.max(0, a.hit - dt); a.disc.visible = !p.dead && !(own && !o.free);
       if (p.dead) { if (a.bits) { stepBits(a, dt); s.root.visible = a.dead < 2.9; } else s.root.visible = false; s.ghost.visible = false; return; }
       a.bits = null; const g = match.gun(p); if (a.item !== g.item) { a.item = g.item; s.carry(g.item); }
       if (own && !o.free) { s.root.visible = false; if (!a.pre) return; }
@@ -247,7 +221,7 @@ var Arena = (() => {
     /* ---------- the weapon in your hands ---------- */
     const hands = new T.Group(); H.add(hands); const wpn = new T.Mesh(), arms = {}, held = { item: null, raw: null, mats: null };
     hands.add(wpn);
-    const glove = side => { const g = new T.Group(), sub = [new Kit.Model(), new Kit.Model()], [h, f] = sub; h.box('accent', 0, 0, 0, 0.92, 0.98, 0.98, { r: 0.34, b: 0.3, bs: 3 }); for (let i = 0; i < 4; i++) h.box('accent', -side * 0.2, 0.32 - i * 0.23, -0.42, 0.66, 0.24, 0.42, { r: 0.1, b: 0.09, bs: 2 }); h.box('accent', -side * 0.36, 0.42, 0.02, 0.32, 0.34, 0.72, { r: 0.12, b: 0.1, bs: 2 }); f.cyl('accent', 0, 0, 0.15, 6.7, 0.42, { axis: 'z', r2: 0.72, b: 0.08, seg: 22 }); /* bare, like the figure */ const c = SKIN, mk = m => { const q = m.bake(); q.scale(U, U, U); return new T.Mesh(q, [new T.MeshStandardMaterial({ color: c, roughness: 0.7 }), new T.MeshStandardMaterial({ color: 0x2b2e37, roughness: 0.6 }), K.glass, new T.MeshStandardMaterial({ color: c, roughness: 0.6 }), K.glass, K.glass]); }; g.hand = mk(h); g.sleeve = mk(f); g.add(g.hand, g.sleeve); g.side = side; hands.add(g); return g; };
+    const glove = side => { const g = new T.Group(), sub = [new Kit.Model(), new Kit.Model()], [h, f] = sub; h.box('accent', 0, 0, 0, 0.92, 0.98, 0.98, { r: 0.34, b: 0.3, bs: 3 }); for (let i = 0; i < 4; i++) h.box('accent', -side * 0.2, 0.32 - i * 0.23, -0.42, 0.66, 0.24, 0.42, { r: 0.1, b: 0.09, bs: 2 }); h.box('accent', -side * 0.36, 0.42, 0.02, 0.32, 0.34, 0.72, { r: 0.12, b: 0.1, bs: 2 }); f.cyl('accent', 0, 0, 0.15, 6.7, 0.42, { axis: 'z', r2: 0.72, b: 0.08, seg: 22 }); /* bare, like the figure */ const c = SKIN, mk = m => { const q = m.bake(); q.scale(U, U, U); return new T.Mesh(q, [new T.MeshStandardMaterial({ color: c, roughness: 0.7 }), new T.MeshStandardMaterial({ color: 0x2b2e37, roughness: 0.6 }), K.glass, new T.MeshStandardMaterial({ color: c, roughness: 0.6 }), K.glass, K.glass]); }; g.hand = mk(h); g.sleeve = mk(f); g.add(g.hand, g.sleeve); g.side = side; const sl = Figure.sleeve(o.outfit && o.outfit.shirt, side); if (sl) { g.sleeve.add(new T.Mesh(sl.geo, sl.geo.userData.fins.map(f => Figure.coat(f, K.cloth)))); if (sl.palm) for (const i of [0, 3]) g.hand.material[i].color.set(sl.palm); } hands.add(g); return g; };
     if (match.me) { arms.R = glove(1); arms.L = glove(-1); }
     const lens = new T.MeshStandardMaterial({ color: 0xbfe3f2, transparent: true, opacity: 0.18, roughness: 0.05, metalness: 0.3, depthWrite: false });
     const flash = new T.Mesh(new T.ShapeGeometry(new T.Shape(Kit.polar(16, (a, i) => i % 2 ? 0.42 : 1).map(([x, y]) => new T.Vector2(x, y)))), new T.MeshBasicMaterial({ color: 0xfff3c4, side: T.DoubleSide, toneMapped: false })); flash.visible = false; hands.add(flash);
@@ -340,13 +314,13 @@ var Arena = (() => {
       ease(on) { sun.shadow.autoUpdate = !on; o.slow = on; },
       /* Upload and compile everything up front, a step at a time, so the match starts smoothly. */
       warm() {
-        const l = [], seen = new Set(), add = it => { if (!it || seen.has(it.s)) return; seen.add(it.s); const s = SKINS[it.s]; l.push(() => { raw(s.cat); const m = K.materials(FIN[s.finish]); if (m[0].map) R.initTexture(m[0].map); if (m[0].emissiveMap) R.initTexture(m[0].emissiveMap); }); };
+        const l = actors.flatMap(a => [...Figure.steps(a.outfit), () => { a.s.wear(a.outfit); for (const m of a.s.mesh.material) if (m.map) R.initTexture(m.map); }]), seen = new Set(), add = it => { if (!it || seen.has(it.s)) return; seen.add(it.s); const s = SKINS[it.s]; l.push(() => { raw(s.cat); const m = K.materials(FIN[s.finish]); if (m[0].map) R.initTexture(m[0].map); if (m[0].emissiveMap) R.initTexture(m[0].emissiveMap); }); };
         for (const it of match.stock) add(it); for (const p of match.ps) for (const g of p.guns) add(g.item); if (match.me && !match.ladder) for (const it of match.mine) l.push(() => { const s = SKINS[it.s]; raw(s.cat); K.drop(K.materials(FIN[s.finish], it.w, it.p, !lite)); });
         l.push(() => { for (const a of actors) { a.item = match.gun(a.p).item; a.s.carry(a.item); a.s.pose(new T.Matrix4(), { pitch: 0, vf: 0, vs: 0, h: 1.75, ground: true, dt: 0.01 }); } }, () => R.compile(S, cam), () => { if (match.me) stepHands(match.me, 0.01); R.compile(H, hcam); }); return l;
       },
       dispose() { if (held.mats) K.drop(held.mats); S.remove(world); sun.shadow.map && sun.shadow.map.dispose(); 
-        /* Weapons, figures and the map are kept for the next match; everything else goes. */
-        const kept = new Set([...(body ? Object.values(body) : []), ...[...raws.values()].map(r => r.geo)]), free = m => { if (m.isInstancedMesh) m.dispose(); if (m.isSkinnedMesh) { m.skeleton.dispose(); m.material.dispose(); } if (m.geometry && !kept.has(m.geometry)) m.geometry.dispose(); };
+        /* Weapons and the map are kept for the next match; everything else goes. */
+        const kept = new Set([...raws.values()].map(r => r.geo)), free = m => { if (m.isInstancedMesh) m.dispose(); if (m.isSkinnedMesh) { m.skeleton.dispose(); [m.material].flat().forEach(q => q.dispose()); } if (m.geometry && !kept.has(m.geometry)) m.geometry.dispose(); };
         S.traverse(free); H.traverse(free); for (const [g, m] of Object.values(shapes)) { g.dispose(); m.dispose(); }
       }
     };
@@ -354,12 +328,12 @@ var Arena = (() => {
 
   /* ---------- the lobby: a model of the map on the table, and the soldier you play ---------- */
   const lobby = () => {
-    const group = new T.Group(), table = new T.Group(), base = new T.Mesh(new T.BoxGeometry(1, 0.16, 1), new T.MeshStandardMaterial({ roughness: 0.8 })), man = soldier('#3f74e8'), at = new T.Matrix4(), side = V();
+    const group = new T.Group(), table = new T.Group(), base = new T.Mesh(new T.BoxGeometry(1, 0.16, 1), new T.MeshStandardMaterial({ roughness: 0.8 })), man = soldier('#3f74e8', { outfit: {} }), at = new T.Matrix4(), side = V();
     group.add(table, base, man.root); table.add(base); base.castShadow = base.receiveShadow = true; base.position.y = -0.08; let shown = null, turn = 0, held = 0, wide = true, drop = 0;
     return {
       group, paper: '#ffffff',
       set(map) { if (shown) table.remove(shown); shown = model(map); shown.position.set(0, 0.02, 0); table.add(shown); base.scale.set(map.size[0] + 3.4, 6, map.size[1] + 3.4); base.position.y = -0.54; base.material.color.set(map.colors.trim); this.paper = map.paper; table.scale.setScalar(7.6 / 52); drop = 1; },
-      carry(item) { man.carry(item); },
+      carry(item) { man.carry(item); }, wear(outfit) { man.wear(outfit); },
       grab(dx) { turn += dx * 0.008; held = 1.5; },
       layout(tall) { wide = !tall; },
       step(dt, time, pointer) {
