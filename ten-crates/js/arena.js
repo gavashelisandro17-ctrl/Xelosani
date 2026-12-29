@@ -107,22 +107,35 @@ var Arena = (() => {
   const BIG = V(1.18, 1.18, 1.18); /* a touch oversized, so the skins read from afar */
   const B = { pelvis: 0, torso: 1, head: 2, armR: 3, foreR: 4, armL: 5, foreL: 6, thighR: 7, shinR: 8, thighL: 9, shinL: 10 }, BN = 11;
   const LIMB = { arm: 2.7, fore: 2.7, thigh: 3.8, shin: 3.7 };
-  /* A plain, smooth toy in one colour: nothing worn, no detail but the joints and two eyes. */
-  const figure = color => {
-    const o = { p: [], n: [], c: [], i: [] }, C = { paint: color, body: new T.Color(color).multiplyScalar(0.62), glow: '#ffffff', glass: '#17150f' };
-    const part = (bone, fn) => { const m = new Kit.Model(); fn(m); for (const s of Object.keys(C)) { const q = m.parts[s], c = new T.Color(C[s]); for (let i = 0; i < q.p.length; i++) { o.p.push(q.p[i] * U); o.n.push(q.n[i]); } for (let i = 0; i < q.p.length; i += 3) { o.c.push(c.r, c.g, c.b); o.i.push(bone, 0, 0, 0); } } };
-    part(B.pelvis, m => m.box('paint', 0, 0.05, 0, 2.9, 2, 2.1, { r: 0.8, b: 0.6, bs: 4 }).ball('body', 0, 0.95, 0, 1.15, { seg: 20, sy: 0.7 }));
-    part(B.torso, m => { m.box('paint', 0, 2.45, 0, 3.6, 4, 2.3, { r: 1, b: 0.75, bs: 4 }); m.cyl('body', 0, 4.2, 0, 0.95, 0.6, { axis: 'y', seg: 18 }); });
-    part(B.head, m => { m.ball('paint', 0, 1.6, 0, 1.42, { seg: 28, sy: 1.1 }); for (const x of [-0.46, 0.46]) { m.ball('glow', x, 1.72, -1.26, 0.32, { seg: 18, sy: 1.3, sz: 0.4 }); m.ball('glass', x * 0.92, 1.72, -1.36, 0.17, { seg: 14, sy: 1.4, sz: 0.35 }); } });
-    for (const s of ['R', 'L']) {
-      part(B['arm' + s], m => { m.ball('paint', 0, 0, 0, 0.86, { seg: 18 }); m.cyl('paint', 0, -LIMB.arm + 0.3, 0, LIMB.arm - 0.3, 0.56, { axis: 'y', r2: 0.7, b: 0.1, seg: 18 }); m.ball('body', 0, -LIMB.arm, 0, 0.56, { seg: 16 }); });
-      part(B['fore' + s], m => { m.cyl('paint', 0, -2.3, 0, 2.05, 0.46, { axis: 'y', r2: 0.58, b: 0.1, seg: 18 }); m.ball('paint', 0, -LIMB.fore, 0, 0.72, { seg: 18, sy: 0.95 }); });
-      part(B['thigh' + s], m => { m.ball('paint', 0, 0, 0, 0.95, { seg: 18 }); m.cyl('paint', 0, -LIMB.thigh + 0.35, 0, LIMB.thigh - 0.35, 0.66, { axis: 'y', r2: 0.92, b: 0.1, seg: 18 }); m.ball('body', 0, -LIMB.thigh, 0, 0.68, { seg: 16 }); });
-      part(B['shin' + s], m => { m.cyl('paint', 0, -LIMB.shin, 0, LIMB.shin - 0.35, 0.52, { axis: 'y', r2: 0.68, b: 0.1, seg: 18 }); m.box('paint', 0, -LIMB.shin - 0.45, -0.4, 1.3, 1.05, 2.3, { r: 0.6, b: 0.42, bs: 4 }); });
+  /* One figure for everybody: a bare vinyl toy. One rounded block for a body, tubes with ring joints for limbs, mittens for hands.
+     Nothing worn, and nothing but a face for detail. */
+  const SKIN = '#eeb088', SHADE = '#c97f5b', HAIR = '#4b2a1a';
+  const figure = () => {
+    const make = () => ({ p: [], n: [], c: [], i: [] }), all = make(), hull = make(), C = { paint: SKIN, accent: SHADE, body: HAIR, glow: '#ffffff', glass: '#17150f' };
+    const part = (bone, fn, detail) => { const m = new Kit.Model(); fn(m); for (const s of Object.keys(C)) { const q = m.parts[s], c = new T.Color(C[s]); for (const o of detail ? [all] : [all, hull]) { for (let i = 0; i < q.p.length; i++) { o.p.push(q.p[i] * U); o.n.push(q.n[i]); } for (let i = 0; i < q.p.length; i += 3) { o.c.push(c.r, c.g, c.b); o.i.push(bone, 0, 0, 0); } } } };
+    /* Rounded block: e = 1 is a ball, towards 0 it turns into a box. */
+    const blob = (m, slot, x, y, z, w, h, d, e, seg = 28) => { const g = new T.SphereGeometry(1, seg, seg >> 1), P = g.attributes.position, f = v => Math.sign(v) * Math.abs(v) ** e; for (let i = 0; i < P.count; i++) P.setXYZ(i, f(P.getX(i)) * w / 2, f(P.getY(i)) * h / 2, f(P.getZ(i)) * d / 2); g.translate(x, y, z); const q = m.parts[slot], from = q.p.length; m.add(slot, g, null, 0.2); const c = [x, y, z], a = [w / 2, h / 2, d / 2], n = [0, 0, 0]; for (let i = from; i < q.p.length; i += 3) { for (let k = 0; k < 3; k++) { const t = (q.p[i + k] - c[k]) / a[k]; n[k] = Math.sign(t) * Math.abs(t) ** (2 / e - 1) / a[k]; } const l = Math.hypot(...n) || 1; for (let k = 0; k < 3; k++) q.n[i + k] = n[k] / l; } };
+    const ring = (m, y, r) => m.cyl('accent', 0, y - 0.09, 0, 0.18, r, { axis: 'y', b: 0.05, seg: 14 });
+    part(B.torso, m => { blob(m, 'paint', 0, 1.2, 0, 4, 7, 2.7, 0.42); });
+    part(B.head, m => { blob(m, 'paint', 0, 1.5, 0, 3, 2.9, 2.8, 0.62); blob(m, 'body', 0, 2.55, 0.2, 2.9, 1.25, 2.75, 0.75); blob(m, 'body', 0, 1.95, 0.72, 2.8, 1.9, 1.5, 0.7); for (const [x, y, z, r] of [[0.1, 3.0, -0.86, 0.54], [-0.62, 2.88, -0.78, 0.45], [0.76, 2.84, -0.72, 0.43]]) m.ball('body', x, y, z, r, { seg: 12, sy: 0.85, sz: 1.15 }); for (const x of [-1, 1]) m.ball('paint', x * 1.5, 1.35, 0.0, 0.42, { seg: 16, sx: 0.55, sy: 1.2 }); });
+    part(B.head, m => {
+      for (const x of [-1, 1]) {
+        m.ball('accent', x * 1.65, 1.35, -0.12, 0.23, { seg: 12, sx: 0.5, sy: 1.25 });
+        m.ball('glow', x * 0.55, 1.7, -1.3, 0.36, { seg: 14, sy: 1.2, sz: 0.4 }); m.ball('glass', x * 0.5, 1.68, -1.43, 0.2, { seg: 12, sy: 1.25, sz: 0.35 });
+        m.box('body', x * 0.58, 2.3, -1.28, 0.84, 0.24, 0.26, { r: 0.1, b: 0.08, rz: x * 0.14 });
+      }
+      m.ball('accent', 0, 1.22, -1.42, 0.3, { seg: 16, sy: 0.85, sz: 0.9 }); m.tube('body', [[-0.4, 0.72, -1.3], [0, 0.6, -1.33], [0.4, 0.72, -1.3]], 0.07);
+    }, true);
+    for (const [s, k] of [['R', 1], ['L', -1]]) {
+      part(B['arm' + s], m => { m.ball('paint', 0, 0, 0, 0.8, { seg: 14 }); m.cyl('paint', 0, -LIMB.arm, 0, LIMB.arm, 0.62, { axis: 'y', r2: 0.78, b: 0.02, seg: 14 }); m.ball('paint', 0, -LIMB.arm, 0, 0.62, { seg: 14 }); ring(m, -LIMB.arm + 0.35, 0.68); });
+      part(B['fore' + s], m => { m.cyl('paint', 0, -LIMB.fore, 0, LIMB.fore, 0.58, { axis: 'y', r2: 0.62, b: 0.02, seg: 14 }); ring(m, -LIMB.fore + 0.85, 0.66); m.ball('paint', 0, -LIMB.fore, 0, 0.86, { seg: 14 }); m.ball('paint', -k * 0.5, -LIMB.fore + 0.25, -0.5, 0.34, { seg: 14, sy: 1.4 }); });
+      part(B['thigh' + s], m => { m.ball('paint', 0, 0, 0, 0.88, { seg: 14 }); m.cyl('paint', 0, -LIMB.thigh, 0, LIMB.thigh, 0.8, { axis: 'y', r2: 0.88, b: 0.02, seg: 14 }); m.ball('paint', 0, -LIMB.thigh, 0, 0.8, { seg: 14 }); ring(m, -LIMB.thigh + 0.4, 0.86); });
+      part(B['shin' + s], m => { m.cyl('paint', 0, -LIMB.shin, 0, LIMB.shin, 0.74, { axis: 'y', r2: 0.8, b: 0.02, seg: 14 }); ring(m, -LIMB.shin + 0.5, 0.81); blob(m, 'paint', 0, -LIMB.shin - 0.4, -0.45, 1.7, 1.15, 2.6, 0.65, 18); });
     }
-    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(o.p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(o.n, 3)); g.setAttribute('color', new T.Float32BufferAttribute(o.c, 3)); g.setAttribute('skinIndex', new T.Uint16BufferAttribute(o.i, 4)); const w = new Float32Array(o.i.length); for (let i = 0; i < w.length; i += 4) w[i] = 1; g.setAttribute('skinWeight', new T.BufferAttribute(w, 4)); return g;
+    const bake = o => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(o.p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(o.n, 3)); g.setAttribute('color', new T.Float32BufferAttribute(o.c, 3)); g.setAttribute('skinIndex', new T.Uint16BufferAttribute(o.i, 4)); const w = new Float32Array(o.i.length); for (let i = 0; i < w.length; i += 4) w[i] = 1; g.setAttribute('skinWeight', new T.BufferAttribute(w, 4)); return g; };
+    return { all: bake(all), hull: bake(hull) };
   };
-  const figures = new Map(), figureOf = c => { let g = figures.get(c); if (!g) figures.set(c, g = figure(c)); return g; };
+  let body = null; const figureOf = () => body || (body = figure());
 
   const m1 = new T.Matrix4(), m2 = new T.Matrix4(), q1 = new T.Quaternion(), e1 = new T.Euler(), one = V(1, 1, 1), vx = V(), vy = V(), vz = V();
   /* Bone from a to b: its -y axis points along the limb, its front follows `front`. */
@@ -133,10 +146,11 @@ var Arena = (() => {
 
   const soldier = (color, o = {}) => {
     const bones = Array.from({ length: BN }, () => { const b = new T.Bone(); b.matrixAutoUpdate = false; return b; }), skel = new T.Skeleton(bones, bones.map(() => new T.Matrix4())), mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.02 });
-    /* A dark edge, like a drawn outline, so a one-colour figure stands out from a wall of the same colour. */
-    mat.onBeforeCompile = q => { q.fragmentShader = q.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight *= 1.0 - 0.8 * smoothstep(0.35, 0.85, 1.0 - saturate(dot(normalize(vViewPosition), normal)));\n#include <opaque_fragment>'); };
-    const mesh = new T.SkinnedMesh(figureOf(color), mat); mesh.bindMode = 'detached'; mesh.bind(skel, new T.Matrix4()); mesh.frustumCulled = false; mesh.castShadow = true; mesh.receiveShadow = true;
-    const root = new T.Group(); root.add(mesh); let ghost = null; if (o.ghost) { ghost = new T.SkinnedMesh(mesh.geometry, new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55, depthFunc: T.GreaterDepth, depthWrite: false, fog: false, toneMapped: false })); ghost.bindMode = 'detached'; ghost.bind(skel, new T.Matrix4()); ghost.frustumCulled = false; ghost.visible = false; ghost.renderOrder = 3; root.add(ghost); }
+    const mesh = new T.SkinnedMesh(figureOf().all, mat); mesh.bindMode = 'detached'; mesh.bind(skel, new T.Matrix4()); mesh.frustumCulled = false; mesh.castShadow = true; mesh.receiveShadow = true;
+    const root = new T.Group(); root.add(mesh);
+    /* Everybody looks the same, so the colour of the outline tells the teams apart. It keeps its width on screen. */
+    const line = new T.SkinnedMesh(body.hull, new T.MeshBasicMaterial({ color, side: T.BackSide, fog: false, toneMapped: false })); line.material.onBeforeCompile = q => { q.vertexShader = q.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nmvPosition.xyz -= normalize(transformedNormal) * (0.012 + 0.0053 / projectionMatrix[1][1] * min(-mvPosition.z, 40.0));\ngl_Position = projectionMatrix * mvPosition;'); }; line.bindMode = 'detached'; line.bind(skel, new T.Matrix4()); line.frustumCulled = false; root.add(line);
+    let ghost = null; if (o.ghost) { ghost = new T.SkinnedMesh(mesh.geometry, new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55, depthFunc: T.GreaterDepth, depthWrite: false, fog: false, toneMapped: false })); ghost.bindMode = 'detached'; ghost.bind(skel, new T.Matrix4()); ghost.frustumCulled = false; ghost.visible = false; ghost.renderOrder = 3; root.add(ghost); }
     const gun = new T.Mesh(); gun.matrixAutoUpdate = false; gun.castShadow = true; gun.visible = false; gun.frustumCulled = false; root.add(gun);
     let held = null; const G = new T.Matrix4(), W = new T.Matrix4(), hipR = V(), foot = V(), a1 = V(), b1 = V(), knee = V(), fwd = V(0, 0, -1), down = V(), hand = V(), sh = V();
     const S = { root, mesh, gun, bones, ghost, mat, phase: 0, swing: 9, kick: 0, tilt: 0,
@@ -195,7 +209,7 @@ var Arena = (() => {
     const puff = (x, y, z, c, q) => { const k = puffs.next(), b = puffs.l[k]; Object.assign(b, { on: 1, t: 0, d: 0.6, x, y, z, vx: 0, vy: 0.5, vz: 0, s0: 0.05, s1: 0.4, r: rnd(0, 6), hold: 0, ...q }); puffs.m.setColorAt(k, col.set(c)); puffs.m.instanceColor.needsUpdate = true; return b; };
     const line = (a, b, c, w = 0.012, d = 0.06, beam) => { const k = lines.next(); Object.assign(lines.l[k], { on: 1, t: 0, d, a: a.clone(), b: b.clone(), w, beam }); lines.m.setColorAt(k, col.set(c)); lines.m.instanceColor.needsUpdate = true; };
     const mark = (e, s) => { const k = marks.next(); Q.setFromUnitVectors(Z, P.set(e.nx, e.ny, e.nz)); Mx.compose(P.set(e.x + e.nx * 0.006, e.y + e.ny * 0.006, e.z + e.nz * 0.006), Q, SC.set(s, s, s)); marks.m.setMatrixAt(k, Mx); marks.m.setColorAt(k, col.set(colorOf(e.c)).multiplyScalar(0.42)); marks.m.instanceMatrix.needsUpdate = marks.m.instanceColor.needsUpdate = true; };
-    const colorOf = c => map.colors[c] || c || '#ffffff';
+    const colorOf = c => map.colors[c] || c || '#ffffff', CONFETTI = ['#ffffff', '#ffd23f', '#17150f']; /* never red: this is a toy box */
     const stepParticles = dt => {
       let any = false; chips.l.forEach((b, i) => { if (!b.on) return; any = true; b.t += dt; b.vy -= b.f * dt; const f = Math.exp(-dt * 1.6); b.vx *= f; b.vz *= f; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; if (b.y < 0.02) { b.y = 0.02; b.vy = 0; b.vx *= 0.8; b.vz *= 0.8; b.w = 0; } b.r += b.w * dt; if (b.t > b.d) b.on = 0; const s = b.on ? b.s * Math.min(1, (b.d - b.t) * 4) : 0; Mx.compose(P.set(b.x, b.y, b.z), Q.setFromEuler(e1.set(b.r, b.r * 0.7, b.r * 0.3)), SC.set(s, s * 1.5, s)); chips.m.setMatrixAt(i, Mx); }); if (any) chips.m.instanceMatrix.needsUpdate = true;
       any = false; puffs.l.forEach((b, i) => { if (!b.on) return; any = true; b.t += dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; const f = Math.exp(-dt * 2.4); b.vx *= f; b.vy *= f; b.vz *= f; const k = b.t / b.d; if (k >= 1) b.on = 0; const g = b.hold ? Math.min(1, b.t * 3) * Math.min(1, (b.d - b.t) * 1.4) : k < 0.35 ? smooth(k / 0.35) : 1 - smooth((k - 0.35) / 0.65), s = b.on ? (b.hold ? b.s1 * g : lerp(b.s0, b.s1, g)) : 0; Mx.compose(P.set(b.x, b.y, b.z), Q.setFromEuler(e1.set(b.r, b.r + b.t * 0.6, 0)), SC.set(s, s, s)); puffs.m.setMatrixAt(i, Mx); }); if (any) puffs.m.instanceMatrix.needsUpdate = true;
@@ -206,9 +220,20 @@ var Arena = (() => {
     const discG = new T.CircleGeometry(0.42, 20), discM = new T.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.24, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
     const actors = match.ps.map(p => { const s = soldier(p.color, { ghost: true }); s.root.visible = false; S.add(s.root); const disc = new T.Mesh(discG, discM); disc.rotation.x = -Math.PI / 2; S.add(disc); return { p, s, disc, at: new T.Matrix4(), bits: null, item: null, hit: 0 }; });
     const actorOf = p => actors[p.id];
-    /* Toys come apart: every part becomes a loose piece. */
-    const shatter = (a, dir) => { const src = [...a.s.bones.map(b => b.matrixWorld), a.s.gun.matrix]; a.bits = src.map((m, i) => { const p = V(), q = new T.Quaternion(); m.decompose(p, q, SC); return { p, q, v: V((dir ? dir[0] : 0) * rnd(2, 4.5) + rnd(-1.6, 1.6), rnd(1.5, 4.6) + (dir ? dir[1] * 2 : 0), (dir ? dir[2] : 0) * rnd(2, 4.5) + rnd(-1.6, 1.6)), w: V(rnd(-9, 9), rnd(-6, 6), rnd(-9, 9)), r: i === 1 ? 0.2 : 0.09 }; }); a.dead = 0; };
-    const stepBits = (a, dt) => { a.dead += dt; const k = 1 - smooth(clamp((a.dead - 2.3) / 0.6)); a.bits.forEach((b, i) => { b.v.y -= 15 * dt; const ox = b.p.x, oz = b.p.z; b.p.addScaledVector(b.v, dt); const g = a.p.y + b.r; if (b.p.y < g) { b.p.y = g; if (b.v.y < -1.2) b.v.y *= -0.36; else b.v.y = 0; b.v.x *= 0.72; b.v.z *= 0.72; b.w.multiplyScalar(0.6); } if (match.world.at(b.p.x, b.p.y, b.p.z, 0.05, 0.1)) { b.p.x = ox; b.p.z = oz; b.v.x *= -0.4; b.v.z *= -0.4; } const w = b.w.length(); if (w > 0.01) b.q.premultiply(Q.setFromAxisAngle(SC.copy(b.w).divideScalar(w), w * dt)); m1.compose(b.p, b.q, SC.set(k, k, k)); if (i < BN) a.s.bones[i].matrixWorld.copy(m1); else { a.s.gun.matrix.copy(m1); a.s.gun.matrixWorldNeedsUpdate = true; } }); };
+    /* A toy that is hit topples over in one piece, lies there for a moment and shrinks away. The weapon flies off. */
+    const topple = (a, dir) => {
+      const { p, s } = a, w = match.world, base = m1.makeTranslation(p.x, p.y, p.z).invert(), rel = s.bones.map(b => base.clone().multiply(b.matrixWorld)), g = { p: V(), q: new T.Quaternion(), v: V(rnd(-1.4, 1.4), rnd(2.5, 4), rnd(-1.4, 1.4)), w: V(rnd(-8, 8), rnd(-5, 5), rnd(-8, 8)) }; s.gun.matrix.decompose(g.p, g.q, SC);
+      let x = dir ? dir[0] : Math.sin(p.yaw), z = dir ? dir[2] : Math.cos(p.yaw), l = Math.hypot(x, z); if (l < 0.05) { x = Math.sin(p.yaw); z = Math.cos(p.yaw); l = 1; } x /= l; z /= l;
+      const free = ([x, z]) => { let n = 0; for (const d of [0.5, 0.9, 1.3, 1.7]) { if (w.at(p.x + x * d, p.y + 0.12, p.z + z * d, 0.2, 0.3)) break; n++; } return n; }, way = [[x, z], [z, -x], [-z, x], [-x, -z]].reduce((m, d) => free(d) > free(m) ? d : m), hit = w.ray(p.x, p.y + 0.3, p.z, 0.0001, -1, 0.0001, 30);
+      a.bits = { rel, gun: g, axis: V(way[1], 0, -way[0]), turn: 0.06, spin: 1.6, y: p.y, vy: p.ground ? 1.2 : 0, floor: hit ? p.y + 0.3 - hit.t : p.y, x: p.x, z: p.z }; a.dead = 0;
+    };
+    const FLAT = Math.PI / 2, MIDDLE = 0.9;
+    const stepBits = (a, dt) => {
+      const b = a.bits, g = b.gun; a.dead += dt; const k = Math.max(1e-3, 1 - smooth(clamp((a.dead - 2.3) / 0.6)));
+      b.vy -= 15 * dt; b.y += b.vy * dt; if (b.y < b.floor) { b.y = b.floor; b.vy = 0; } b.spin += Math.sin(b.turn) * 13 * dt; b.turn += b.spin * dt; if (b.turn > FLAT) { b.turn = FLAT; b.spin = b.spin > 1 ? -b.spin * 0.24 : 0; }
+      m1.makeRotationAxis(b.axis, b.turn).setPosition(b.x, b.y + Math.sin(b.turn) * 0.15 * k, b.z); m1.multiply(m2.makeTranslation(0, MIDDLE * (1 - k), 0)).scale(SC.setScalar(k)); b.rel.forEach((r, i) => a.s.bones[i].matrixWorld.multiplyMatrices(m1, r));
+      g.v.y -= 15 * dt; const ox = g.p.x, oz = g.p.z; g.p.addScaledVector(g.v, dt); if (g.p.y < b.floor + 0.06) { g.p.y = b.floor + 0.06; g.v.y = g.v.y < -1.2 ? g.v.y * -0.36 : 0; g.v.x *= 0.72; g.v.z *= 0.72; g.w.multiplyScalar(0.6); } if (match.world.at(g.p.x, g.p.y, g.p.z, 0.05, 0.1)) { g.p.x = ox; g.p.z = oz; g.v.x *= -0.4; g.v.z *= -0.4; } const w = g.w.length(); if (w > 0.01) g.q.premultiply(Q.setFromAxisAngle(SC.copy(g.w).divideScalar(w), w * dt)); a.s.gun.matrix.compose(g.p, g.q, SC.setScalar(k)); a.s.gun.matrixWorldNeedsUpdate = true;
+    };
     const stepActor = (a, dt) => {
       const { p, s } = a, own = p === match.me; s.mat.emissive.setScalar(a.hit > 0 ? a.hit * 3.2 : 0); a.hit = Math.max(0, a.hit - dt); a.disc.visible = !p.dead && !(own && !o.free);
       if (p.dead) { if (a.bits) { stepBits(a, dt); s.root.visible = a.dead < 2.9; } else s.root.visible = false; s.ghost.visible = false; return; }
@@ -222,7 +247,7 @@ var Arena = (() => {
     /* ---------- the weapon in your hands ---------- */
     const hands = new T.Group(); H.add(hands); const wpn = new T.Mesh(), arms = {}, held = { item: null, raw: null, mats: null };
     hands.add(wpn);
-    const glove = side => { const g = new T.Group(), sub = [new Kit.Model(), new Kit.Model()], [h, f] = sub; h.box('accent', 0, 0, 0, 0.92, 0.98, 0.98, { r: 0.34, b: 0.3, bs: 3 }); for (let i = 0; i < 4; i++) h.box('accent', -side * 0.2, 0.32 - i * 0.23, -0.42, 0.66, 0.24, 0.42, { r: 0.1, b: 0.09, bs: 2 }); h.box('accent', -side * 0.36, 0.42, 0.02, 0.32, 0.34, 0.72, { r: 0.12, b: 0.1, bs: 2 }); f.cyl('accent', 0, 0, 0.15, 6.7, 0.42, { axis: 'z', r2: 0.72, b: 0.08, seg: 22 }); /* bare, like the figure */ const c = match.me ? match.me.color : '#3f74e8', mk = m => { const q = m.bake(); q.scale(U, U, U); return new T.Mesh(q, [new T.MeshStandardMaterial({ color: c, roughness: 0.7 }), new T.MeshStandardMaterial({ color: 0x2b2e37, roughness: 0.6 }), K.glass, new T.MeshStandardMaterial({ color: c, roughness: 0.6 }), K.glass, K.glass]); }; g.hand = mk(h); g.sleeve = mk(f); g.add(g.hand, g.sleeve); g.side = side; hands.add(g); return g; };
+    const glove = side => { const g = new T.Group(), sub = [new Kit.Model(), new Kit.Model()], [h, f] = sub; h.box('accent', 0, 0, 0, 0.92, 0.98, 0.98, { r: 0.34, b: 0.3, bs: 3 }); for (let i = 0; i < 4; i++) h.box('accent', -side * 0.2, 0.32 - i * 0.23, -0.42, 0.66, 0.24, 0.42, { r: 0.1, b: 0.09, bs: 2 }); h.box('accent', -side * 0.36, 0.42, 0.02, 0.32, 0.34, 0.72, { r: 0.12, b: 0.1, bs: 2 }); f.cyl('accent', 0, 0, 0.15, 6.7, 0.42, { axis: 'z', r2: 0.72, b: 0.08, seg: 22 }); /* bare, like the figure */ const c = SKIN, mk = m => { const q = m.bake(); q.scale(U, U, U); return new T.Mesh(q, [new T.MeshStandardMaterial({ color: c, roughness: 0.7 }), new T.MeshStandardMaterial({ color: 0x2b2e37, roughness: 0.6 }), K.glass, new T.MeshStandardMaterial({ color: c, roughness: 0.6 }), K.glass, K.glass]); }; g.hand = mk(h); g.sleeve = mk(f); g.add(g.hand, g.sleeve); g.side = side; hands.add(g); return g; };
     if (match.me) { arms.R = glove(1); arms.L = glove(-1); }
     const lens = new T.MeshStandardMaterial({ color: 0xbfe3f2, transparent: true, opacity: 0.18, roughness: 0.05, metalness: 0.3, depthWrite: false });
     const flash = new T.Mesh(new T.ShapeGeometry(new T.Shape(Kit.polar(16, (a, i) => i % 2 ? 0.42 : 1).map(([x, y]) => new T.Vector2(x, y)))), new T.MeshBasicMaterial({ color: 0xfff3c4, side: T.DoubleSide, toneMapped: false })); flash.visible = false; hands.add(flash);
@@ -276,9 +301,9 @@ var Arena = (() => {
       },
       trace: e => { const a = tip(e.p); P.set(e.x, e.y, e.z); if (e.beam) line(a, P, '#8dfcff', 0.05, 0.35, true); else if (e.p !== match.me || Math.random() < 0.7) line(a, P, '#fff6d8', 0.014, clamp(a.distanceTo(P) / 260, 0.03, 0.12)); },
       wall: e => { const c = colorOf(e.c); chip(e.x, e.y, e.z, [c, '#ffffff', c], e.blade ? 8 : e.type === 'water' ? 5 : 5, 1.5, [e.nx, e.ny, e.nz]); if (e.type !== 'water') mark(e, e.blade ? 0.07 : rnd(0.028, 0.045)); if (!e.blade) puff(e.x + e.nx * 0.05, e.y + e.ny * 0.05, e.z + e.nz * 0.05, e.type === 'water' ? '#9adcff' : '#ffffff', { d: 0.3, s0: 0.02, s1: 0.11, vy: 0.3 }); },
-      hit: e => { actorOf(e.q).hit = 0.12; chip(e.x, e.y, e.z, [e.q.color, '#ffffff', e.q.color], e.fire ? 2 : e.head ? 16 : 8, e.head ? 2.6 : 1.8, e.d && [e.d[0] * 0.6, 0.3, e.d[2] * 0.6]); },
+      hit: e => { actorOf(e.q).hit = 0.12; chip(e.x, e.y, e.z, CONFETTI, e.fire ? 2 : e.head ? 16 : 8, e.head ? 2.6 : 1.8, e.d && [e.d[0] * 0.6, 0.3, e.d[2] * 0.6]); },
       block: ({ p }) => { shake = Math.max(shake, 0.12); if (p === match.me) anim.gear = Math.max(anim.gear, 0.3); },
-      kill: e => { const a = actorOf(e.p); if (e.p === match.me && !o.free) { m1.makeRotationY(e.p.yaw).setPosition(e.p.x, e.p.y, e.p.z); a.s.carry(match.gun(e.p).item); a.s.pose(m1, { pitch: 0, vf: 0, vs: 0, h: e.p.h, ground: true, dt: 0.01 }); } a.s.root.visible = true; shatter(a, e.dir); chip(e.p.x, e.p.y + 1, e.p.z, [e.p.color, '#ffffff', '#17150f'], lite ? 16 : 30, 3, e.dir && [e.dir[0], 0.6, e.dir[2]]); },
+      kill: e => { const a = actorOf(e.p); if (e.p === match.me && !o.free) { a.at.makeRotationY(e.p.yaw).setPosition(e.p.x, e.p.y, e.p.z); a.s.carry(match.gun(e.p).item); a.s.pose(a.at, { pitch: 0, vf: 0, vs: 0, h: e.p.h, ground: true, dt: 0.01 }); } a.s.root.visible = true; topple(a, e.dir); chip(e.p.x, e.p.y + 1, e.p.z, CONFETTI, lite ? 16 : 30, 3, e.dir && [e.dir[0], 0.6, e.dir[2]]); },
       blast: e => { const n = lite ? 12 : 22; for (let i = 0; i < n; i++) { const a = rnd(0, 6.28), v = rnd(1, e.size * 2.2); puff(e.x, e.y + 0.2, e.z, ['#fff3c4', '#ffb74a', '#ff7a2f', '#ffffff'][i % 4], { d: rnd(0.45, 0.95), s0: 0.2, s1: rnd(0.4, 0.95) * e.size / 4.5, vx: Math.cos(a) * v, vy: rnd(0.5, 5), vz: Math.sin(a) * v }); } chip(e.x, e.y + 0.2, e.z, ['#17150f', '#ffb74a', '#ffffff'], lite ? 18 : 34, 5); const d = Math.hypot(cam.position.x - e.x, cam.position.y - e.y, cam.position.z - e.z); shake = Math.max(shake, clamp(1.3 - d / 16)); },
       smoke: e => { for (let i = 0; i < (lite ? 22 : 34); i++) { const a = rnd(0, 6.28), r = Math.sqrt(Math.random()) * 2.9; puff(e.x + Math.cos(a) * r, e.y + rnd(0.3, 2.9), e.z + Math.sin(a) * r, ['#ffffff', '#f3efe6', '#e6e2d8'][i % 3], { d: rnd(8.2, 9), s1: rnd(0.8, 1.35), hold: 1, vy: 0.02 }); } },
       gear: ({ p, use, w }) => { if (p === match.me) { anim.use = use; anim.gear = 0; anim.item = w.item; } if (use === 'heal') for (let i = 0; i < 8; i++) puff(p.x + rnd(-0.4, 0.4), p.y + rnd(0.2, 1.6), p.z + rnd(-0.4, 0.4), '#8ee6a2', { s1: 0.12, vy: 1.6 }); if (use === 'flash') { const t = V(p.x, match.eye(p), p.z); for (let i = 0; i < 5; i++) line(t, V(p.x - Math.sin(p.yaw + (i - 2) * 0.14) * 16, match.eye(p), p.z - Math.cos(p.yaw + (i - 2) * 0.14) * 16), '#ffffff', 0.12, 0.4, true); } },
@@ -321,7 +346,7 @@ var Arena = (() => {
       },
       dispose() { if (held.mats) K.drop(held.mats); S.remove(world); sun.shadow.map && sun.shadow.map.dispose(); 
         /* Weapons, figures and the map are kept for the next match; everything else goes. */
-        const kept = new Set([...figures.values(), ...[...raws.values()].map(r => r.geo)]), free = m => { if (m.isInstancedMesh) m.dispose(); if (m.isSkinnedMesh) { m.skeleton.dispose(); m.material.dispose(); } if (m.geometry && !kept.has(m.geometry)) m.geometry.dispose(); };
+        const kept = new Set([...(body ? Object.values(body) : []), ...[...raws.values()].map(r => r.geo)]), free = m => { if (m.isInstancedMesh) m.dispose(); if (m.isSkinnedMesh) { m.skeleton.dispose(); m.material.dispose(); } if (m.geometry && !kept.has(m.geometry)) m.geometry.dispose(); };
         S.traverse(free); H.traverse(free); for (const [g, m] of Object.values(shapes)) { g.dispose(); m.dispose(); }
       }
     };
