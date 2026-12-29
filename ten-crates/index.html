@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ten Crates</title>
+<meta name="claude:search" content="Ten Crates is a 3D case opening game that runs in the browser. Players open ten crates with play-money coins, watch a reel of 3D models run past, and collect 600 skins across 100 categories, from pistols and knives to a chainsaw. Skins can be turned, inspected, sold or traded up. It looks like toy photography on flat coloured paper with big stencil lettering. Also known as a crate opening, loot box or skin case simulator.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f6b93f">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23f6b93f'/%3E%3Cpath d='M4 13h24v14H4z' fill='%231d6a67'/%3E%3Cpath d='M5 5l22 3-1 4H4z' fill='%23123b3a'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-view="home">
+
+<div class="bands" id="bands" aria-hidden="true"></div>
+<p class="giant" id="giant" aria-hidden="true"></p>
+<canvas id="stage" aria-hidden="true"></canvas>
+
+<header class="bar">
+  <a class="mark" href="#">Ten Crates</a>
+  <nav class="tabs" aria-label="Main">
+    <a href="#" data-tab="home">Crates</a>
+    <a href="#inventory" data-tab="inventory">Inventory <span id="count"></span></a>
+    <a href="#collection" data-tab="collection">Collection</a>
+    <a href="#trade" data-tab="trade">Trade up</a>
+  </nav>
+  <div class="purse">
+    <button id="free" class="quiet"></button>
+    <span class="coins"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9"/><path d="M10 5v10M6.5 8.5 10 5l3.5 3.5" /></svg><b id="coins">0</b><span class="sr"> coins</span></span>
+    <button id="sound" class="icon" aria-pressed="true" aria-label="Sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="on" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="m16.5 9.5 5 5m0-5-5 5"/></svg></button>
+  </div>
+</header>
+
+<main id="home">
+  <h1 class="sr" id="crate-title"></h1>
+  <button class="step prev" id="prev" aria-label="Previous crate"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
+  <button class="step next" id="next" aria-label="Next crate"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+  <div class="deck">
+    <div class="about">
+      <p id="crate-text"></p>
+      <button id="inside" class="line">See all 60 skins and odds</button>
+    </div>
+    <div class="buy">
+      <fieldset class="seg"><legend class="sr">How many crates</legend>
+        <label><input type="radio" name="n" value="1" checked><span>1 crate</span></label>
+        <label><input type="radio" name="n" value="3"><span>3 crates</span></label>
+      </fieldset>
+      <label class="check"><input type="checkbox" id="fast"><span>Skip the reel</span></label>
+      <button id="open" class="main"></button>
+    </div>
+  </div>
+  <div class="shelf" id="shelf" role="group" aria-label="Choose a crate"></div>
+</main>
+
+<section id="reel" aria-label="Opening"><button id="skip" class="line">Skip to the result</button></section>
+
+<section id="show" aria-label="Item on show">
+  <div class="cards" id="cards"></div>
+  <div class="acts" id="acts"></div>
+</section>
+
+<section class="page" id="inventory" aria-labelledby="inv-h">
+  <div class="top"><h2 id="inv-h">Inventory</h2><p id="inv-sum"></p>
+    <div class="tools">
+      <label>Rarity <select id="inv-tier"></select></label>
+      <label>Crate <select id="inv-crate"></select></label>
+      <label>Sort <select id="inv-sort"><option value="new">Newest first</option><option value="value">Most valuable</option><option value="tier">Rarest first</option><option value="wear">Cleanest first</option></select></label>
+      <button id="inv-sell" class="line"></button>
+    </div>
+  </div>
+  <div class="grid" id="inv-grid"></div>
+  <button id="inv-more" class="line more">Show more</button>
+</section>
+
+<section class="page" id="collection" aria-labelledby="col-h">
+  <div class="top"><h2 id="col-h">Collection</h2><p id="col-sum"></p>
+    <div class="tools">
+      <label>Find <input id="col-find" type="search" placeholder="Katana, revolver, koi…" autocomplete="off"></label>
+      <label>Crate <select id="col-crate"></select></label>
+    </div>
+  </div>
+  <div id="col-list"></div>
+</section>
+
+<section class="page" id="trade" aria-labelledby="tr-h">
+  <div class="top"><h2 id="tr-h">Trade up</h2><p>Swap five skins of one rarity for one of the next. The new skin comes from one of the crates you put in, and its wear is the average of the five.</p>
+    <div class="tools tiers" id="tr-tiers" role="group" aria-label="Rarity to trade"></div>
+  </div>
+  <div class="bench"><div class="slots" id="tr-slots"></div><div class="do"><button id="tr-fill" class="line">Add the cheapest</button><button id="tr-go" class="main"></button></div></div>
+  <div class="grid" id="tr-grid"></div>
+</section>
+
+<dialog id="contents" aria-labelledby="con-h"><div class="sheet"><div class="head"><h2 id="con-h"></h2><button class="icon" data-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
+  <div class="odds" id="con-odds"></div><div id="con-list"></div></div></dialog>
+<dialog id="ask" aria-labelledby="ask-t"><p id="ask-t"></p><div class="row"><button class="line" data-close>Keep them</button><button class="main" id="ask-ok"></button></div></dialog>
+<div id="toast" role="status"></div>
+
+<script src="vendor/three.min.js"></script>
+<script src="js/kit.js"></script>
+<script src="js/models-guns.js"></script>
+<script src="js/models-gear.js"></script>
+<script src="js/finishes.js"></script>
+<script src="js/catalog.js"></script>
+<script src="js/game.js"></script>
+<script src="js/crates.js"></script>
+<script src="js/stage.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/ui.js"></script>
+</body>
+</html>
