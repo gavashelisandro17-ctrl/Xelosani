@@ -99,10 +99,10 @@ var Arena = (() => {
   const BIG = V(1.18, 1.18, 1.18); /* a touch oversized, so the skins read from afar */
   /* How a weapon is carried: turn of the chest, then the grip from between the shoulders (tenths of a metre) and its turns. */
   const HOLD = { pistol: [-0.12, 0.3, -0.25, -4.7, 0, 0, 0], long: [-0.78, 1.2, -0.75, -3.0, 0, 0.03, 0], hip: [-0.55, 1.5, -2.7, -2.0, 0.02, 0.1, 0], tube: [-0.8, 2.15, 0, -1.7, 0, 0.02, 0], one: [0.1, 2.0, -0.7, -2.9, 0.25, 0.25, 0], sling: [0.45, 0.6, -0.4, -4.8, 0, 0, 0], stand: [0, 1.5, -1.0, -3.6, 0, 0, 0] };
-  const CHEST = { sword: -0.25, axe: -0.3, pole: -0.6 }, PLAIN = {}, GUARD = [-1.5, -1.0, -2.7];
+  const CHEST = { sword: -0.25, axe: -0.3, pole: -0.6 }, PLAIN = {}, READY = { long: { low: 0.3, feet: -1.5 }, pistol: { low: 0.2, feet: -0.6 }, tube: { low: 0.4, feet: -1.6 } }, GUARD = [-1.5, -1.0, -2.7];
   /* From the space of your own eye, in which blades are swung, to that of a figure's shoulders. */
   const swung = (k, p) => p.set(k[0] * 1.15 + 0.03, k[1] * (k[1] > 0 ? 2.4 : 0.85) - 0.01, k[2] * 0.8);
-  const { B, BN, LIMB, FIST, HANG } = Figure, DANGLE = HANG.clone().setPosition(0, HANG.elements[13] * U, 0);
+  const { B, BN, LIMB, FIST, HANG } = Figure, DANGLE = HANG.clone().setPosition(0, HANG.elements[13] * U, 0), ANKLE = new T.Matrix4().makeTranslation(0, LIMB.shin * U, 0);
 
   const m1 = new T.Matrix4(), m2 = new T.Matrix4(), q1 = new T.Quaternion(), e1 = new T.Euler(), one = V(1, 1, 1), vx = V(), vy = V(), vz = V();
   /* Bone from a to b: its -y axis points along the limb, its front follows `front`. */
@@ -138,23 +138,30 @@ var Arena = (() => {
       get held() { return held; },
       /* s: { pitch, vf, vs, h, ground, dt } in the soldier's own frame, and what the hands are busy with: load 0..1 or -1, empty, missing, ammo, spin, shield. at: world matrix. */
       pose(at, s) {
-        const sp = Math.hypot(s.vf, s.vs), move = clamp(sp / 4), dt = s.dt; S.phase += sp * dt * 2.25; S.kick *= Math.exp(-dt * 12); S.tilt = lerp(S.tilt, clamp(s.vf / 8, -0.12, 0.2), 1 - Math.exp(-dt * 8));
-        S.sl = lerp(S.sl || 0, s.slide ? 1 : 0, 1 - Math.exp(-dt * 14)); const own = held && BLADES[held.a.model], body = own ? own.body : PLAIN, sl = S.sl, ph = S.phase; S.low = lerp(S.low || 0, (body.low || 0) * (1 - sl), 1 - Math.exp(-dt * 8)); const drop = (1.75 - s.h) * 7.6 + sl * 1.7 + S.low, bob = Math.abs(Math.sin(ph)) * 0.35 * move, breathe = Math.sin((s.time || 0) * 2) * 0.06, hy = 8.75 - drop - (s.ground ? bob : 0), pit = clamp(s.pitch, -1.2, 1.2);
+        const sp = Math.hypot(s.vf, s.vs), move = clamp(sp / 4), dt = s.dt; S.fast = clamp((sp - 3.5) / 4); S.phase += sp * dt * 2.9 / (1 + 0.045 * sp); S.kick *= Math.exp(-dt * 12); S.tilt = lerp(S.tilt, clamp(s.vf / 8, -0.12, 0.2), 1 - Math.exp(-dt * 8));
+        S.sl = lerp(S.sl || 0, s.slide ? 1 : 0, 1 - Math.exp(-dt * 14)); const own = held && BLADES[held.a.model], body = own ? own.body : held && held.a.act !== 'melee' ? READY[held.w.stance || (held.a.slot === 'sidearm' ? 'pistol' : 'long')] || READY.long : PLAIN, sl = S.sl, ph = S.phase; S.low = lerp(S.low || 0, (body.low || 0) * (1 - sl), 1 - Math.exp(-dt * 8)); 
+        /* Down onto bent knees after a jump, up again. The weight goes over the foot that stands, lowest when both feet are down. */
+        if (!s.ground) S.air = (S.air || 0) + dt; else { if (S.air > 0.15) S.sv = Math.min(14, 4 + S.air * 14); S.air = 0; } S.sv = (S.sv || 0) + (-150 * (S.sq || 0) - 17 * (S.sv || 0)) * Math.min(dt, 0.03); S.sq = clamp((S.sq || 0) + S.sv * Math.min(dt, 0.03), -0.2, 1.4);
+        S.roll = lerp(S.roll || 0, clamp(s.vs * -0.016, -0.09, 0.09), 1 - Math.exp(-dt * 8)); const drop = (1.75 - s.h) * 7.6 + sl * 1.7 + S.low + S.sq * (1 - sl), walk = s.ground ? move * (1 - sl) : 0, hx = Math.sin(ph) * 0.28 * walk, bob = Math.cos(ph) ** 2 * 0.42 * move, breathe = Math.sin((s.time || 0) * 2) * 0.06, hy = 8.75 - drop - (s.ground ? bob : 0), pit = clamp(s.pitch, -1.2, 1.2);
         const set = (i, m) => bones[i].matrixWorld.multiplyMatrices(W, m);
         W.multiplyMatrices(at, m1.makeScale(1, 1, 1));
-        set(B.pelvis, m1.makeRotationFromEuler(e1.set(-S.tilt * 0.5, 0, Math.sin(ph) * 0.05 * move)).setPosition(0, hy * U, 0));
+        set(B.pelvis, m1.makeRotationFromEuler(e1.set(-S.tilt * 0.5, Math.cos(ph) * 0.12 * walk, -Math.sin(ph) * 0.06 * walk + S.roll * 0.5)).setPosition(hx * U, hy * U, 0));
         const a = held && held.a, style = held && (held.w.stance || (a.slot === 'sidearm' ? 'pistol' : 'long')), blade = a && a.act === 'melee' && !a.level, base = HOLD[style] || HOLD.long; S.since += dt; S.up += dt; S.useT += dt; S.spin += (s.spin || 0) * dt * 26;
         const busy = s.load >= 0 ? 1 : 0; busyT = lerp(busyT, busy, 1 - Math.exp(-dt * 10)); let turn = blade ? body.chest ?? CHEST[style] ?? -0.2 : a ? base[0] * (1 - busyT * 0.35) : 0;
         /* The chest goes with a swing. */
         if (blade) { act.step(dt); turn += clamp((now[0] - MOVES.restOf(held)[0]) * 2.2, -0.6, 0.6); }
         chest = lerp(chest, turn, 1 - Math.exp(-dt * (blade && act.c ? 30 : 12)));
-        const lean = -S.tilt * 0.7 + pit * 0.3 - drop * 0.045 + sl * 0.78; m2.makeRotationFromEuler(e1.set(lean, Math.sin(ph) * 0.06 * move + chest, 0)).setPosition(0, (hy + 0.9) * U, 0); set(B.torso, m2);
-        const up = m2.clone(); flat.makeRotationFromEuler(e1.set(lean, 0, 0)).setPosition(0, (hy + 0.9) * U, 0); a1.set(0, 4.75 * U, 0).applyMatrix4(up); set(B.head, m1.makeRotationFromEuler(e1.set(pit * 0.85, blade ? 0 : chest * 0.12, 0)).setPosition(a1));
+        const lean = -S.tilt * 0.7 + pit * 0.3 - drop * 0.045 + sl * 0.78; m2.makeRotationFromEuler(e1.set(lean, chest - Math.cos(ph) * 0.09 * walk, S.roll + Math.sin(ph) * 0.03 * walk)).setPosition(hx * U, (hy + 0.9) * U, 0); set(B.torso, m2);
+        const up = m2.clone(); flat.makeRotationFromEuler(e1.set(lean, 0, 0)).setPosition(hx * U, (hy + 0.9) * U, 0); a1.set(0, 4.75 * U, 0).applyMatrix4(up); set(B.head, m1.makeRotationFromEuler(e1.set(pit * 0.85, blade ? 0 : chest * 0.12, 0)).setPosition(a1));
         /* legs */
         for (const [i, side] of [[B.thighR, 1], [B.thighL, -1]]) {
-          const c = ph + (side > 0 ? 0 : Math.PI), st = Math.cos(c) * 2.9 * move, lift = Math.max(0, Math.sin(c)) * 1.7 * move, f = sp > 0.1 ? s.vf / sp : 0, r = sp > 0.1 ? s.vs / sp : 0;
-          hipR.set(side * 0.95 * U, (hy - 0.35) * U, 0); foot.set((side * (1.05 + drop * 0.1) + st * r * 0.8) * U, (0.98 + (s.ground ? lift : 1.6 + side * 0.7)) * U, (-st * f + (s.ground ? 0 : side * 1.1) - (drop - S.low) * 0.25 * side - (body.feet || 0) * 0.5 * side * (1 - move) * (1 - sl)) * U); if (sl > 0.01) { t1.set(side * 1.15 * U, (side > 0 ? 1.7 : 1.05) * U, (side > 0 ? -6.6 : -2.6) * U); foot.lerp(t1, sl); }
-          joint(knee, hipR, foot, LIMB.thigh * U, LIMB.shin * U, fwd); set(i, limb(m1, hipR, knee, fwd)); set(i + 1, limb(m1, knee, foot, fwd));
+          /* On the ground a foot goes back with it; in the air it comes forward, the toes hang behind and point up in front. */
+          const c = ph + (side > 0 ? 0 : Math.PI), fc = Math.cos(c), st = fc * (2.7 + S.fast * 0.9) * move, lift = Math.max(0, -Math.sin(c)) * (1.3 + S.fast * 1.1) * move, f = sp > 0.1 ? s.vf / sp : 0, r = sp > 0.1 ? s.vs / sp : 0;
+          let toe = s.ground ? (fc * f > 0 ? 0.28 : -0.72) * fc * fc * Math.abs(f) * move : side > 0 ? -0.75 : -0.35; toe *= 1 - sl;
+          hipR.set((side * 0.95 + hx) * U, (hy - 0.35) * U, 0); foot.set((side * (1.05 + drop * 0.1) + st * r * 0.8) * U, (0.98 + (s.ground ? lift + Math.max(0, -Math.sin(toe)) * 1.5 : 1.6 + side * 0.7)) * U, (-st * f + (s.ground ? 0 : side * 1.1) - (drop - S.low) * 0.25 * side - (body.feet || 0) * 0.5 * side * (1 - move) * (1 - sl)) * U); if (sl > 0.01) { t1.set(side * 1.15 * U, (side > 0 ? 1.7 : 1.05) * U, (side > 0 ? -6.6 : -2.6) * U); foot.lerp(t1, sl); }
+          joint(knee, hipR, foot, LIMB.thigh * U, LIMB.shin * U, fwd); set(i, limb(m1, hipR, knee, fwd)); limb(m1, knee, foot, fwd); set(i + 1, m1);
+          /* The ankle: the sole lies on the ground unless the leg is too far bent for that. */
+          q2.setFromRotationMatrix(m1).slerp(q1.setFromEuler(e1.set(toe, -side * 0.12, 0)), (1 - sl) * (1 - clamp((drop - 1.5) / 4) * 0.45)); set(side > 0 ? B.footR : B.footL, m2.compose(foot, q2, one).multiply(ANKLE));
         }
         /* the weapon, then hands that reach for it */
         G.makeRotationFromEuler(e1.set(pit * 0.7, 0, 0)); sh.set(0, 3.75 * U, 0).applyMatrix4(flat); const low = 1 - smooth(clamp(S.up / 0.3));

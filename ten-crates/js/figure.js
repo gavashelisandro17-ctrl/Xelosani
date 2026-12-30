@@ -3,7 +3,7 @@
    Units while modelling: 1 = 10 cm. y is up, -z is the front, and every chunk is drawn in the space of its own bone. */
 var Figure = (() => {
   const T = THREE, U = 0.1, { SLOTS } = WARDROBE;
-  const B = { pelvis: 0, torso: 1, head: 2, armR: 3, foreR: 4, armL: 5, foreL: 6, thighR: 7, shinR: 8, thighL: 9, shinL: 10, handR: 11, handL: 12 }, BN = 13;
+  const B = { pelvis: 0, torso: 1, head: 2, armR: 3, foreR: 4, armL: 5, foreL: 6, thighR: 7, shinR: 8, thighL: 9, shinL: 10, handR: 11, handL: 12, footR: 13, footL: 14 }, BN = 15;
   const LIMB = { arm: 2.7, fore: 2.7, thigh: 3.8, shin: 3.7 };
   const SKIN = '#eeb088', SHADE = '#c97f5b', HAIR = '#4b2a1a', INK = '#17150f', PI = Math.PI;
   const mix = (a, b, t) => a + (b - a) * t, unit = t => Math.min(1, Math.max(0, t)), soft = t => { t = unit(t); return t * t * (3 - 2 * t); }, pow = (v, e) => Math.sign(v) * Math.abs(v) ** e;
@@ -366,6 +366,8 @@ var Figure = (() => {
           const b = q.B[i] % GLOVE; let x = q.P[i * 3], y = q.P[i * 3 + 1], z = q.P[i * 3 + 2], a = q.N[i * 3], c = q.N[i * 3 + 1], e = q.N[i * 3 + 2];
           if (o.at && o.at[b]) { V.set(x, y, z).applyMatrix4(o.at[b]); ({ x, y, z } = V); V.set(a, c, e).applyMatrix3(N3.getNormalMatrix(o.at[b])).normalize(); a = V.x; c = V.y; e = V.z; } else { x *= U; y *= U; z *= U; }
           P[v * 3] = x; P[v * 3 + 1] = y; P[v * 3 + 2] = z; N[v * 4] = a * 32767; N[v * 4 + 1] = c * 32767; N[v * 4 + 2] = e * 32767; C[v * 4] = q.C[i * 4]; C[v * 4 + 1] = q.C[i * 4 + 1]; C[v * 4 + 2] = q.C[i * 4 + 2]; C[v * 4 + 3] = q.C[i * 4 + 3]; UV[v * 2] = q.T[i * 2]; UV[v * 2 + 1] = q.T[i * 2 + 1]; S[v * 4] = b; W[v * 4] = 255;
+          /* Shoes are drawn in the space of the shin; below the ankle they follow the foot. */
+          if (!o.at && (b === B.shinR || b === B.shinL)) { const k = Math.min(1, Math.max(0, (-3.15 - q.P[i * 3 + 1]) / 0.5)), w = Math.round(k * k * (3 - 2 * k) * 255); S[v * 4 + 1] = b === B.shinR ? B.footR : B.footL; W[v * 4] = 255 - w; W[v * 4 + 1] = w; }
         }
         for (let i = 0; i < q.I.length; i += 3) if (keep(q.B[q.I[i]])) { I[t++] = base + q.I[i]; I[t++] = base + q.I[i + 1]; I[t++] = base + q.I[i + 2]; }
       }
@@ -378,14 +380,14 @@ var Figure = (() => {
   };
   /* The outline and the shadow need the shape, not the details: points close together become one. */
   const rough = (g, cell = 0.05) => {
-    const p = g.attributes.position.array, n = g.attributes.normal.array, b = g.attributes.skinIndex.array, idx = g.index.array, seen = new Map(), to = new Uint32Array(p.length / 3), P = [], N = [], S = [], W = [], K = [], I = [], q = v => Math.round(v / cell) + 512;
+    const p = g.attributes.position.array, n = g.attributes.normal.array, b = g.attributes.skinIndex.array, bw = g.attributes.skinWeight.array, idx = g.index.array, seen = new Map(), to = new Uint32Array(p.length / 3), P = [], N = [], S = [], W = [], K = [], I = [], q = v => Math.round(v / cell) + 512;
     for (let i = 0; i < to.length; i++) {
       const x = n[i * 4], y = n[i * 4 + 1], z = n[i * 4 + 2], ax = Math.abs(x), ay = Math.abs(y), az = Math.abs(z), side = ax > ay && ax > az ? (x > 0 ? 0 : 1) : ay > az ? (y > 0 ? 2 : 3) : z > 0 ? 4 : 5;
       const key = ((q(p[i * 3]) * 1024 + q(p[i * 3 + 1])) * 1024 + q(p[i * 3 + 2])) * 66 + b[i * 4] * 6 + side; let k = seen.get(key);
-      if (k === undefined) { seen.set(key, k = K.length); K.push(0); P.push(0, 0, 0); N.push(0, 0, 0); S.push(b[i * 4], 0, 0, 0); W.push(255, 0, 0, 0); }
-      to[i] = k; K[k]++; for (let j = 0; j < 3; j++) { P[k * 3 + j] += p[i * 3 + j]; N[k * 3 + j] += n[i * 4 + j]; }
+      if (k === undefined) { seen.set(key, k = K.length); K.push(0); P.push(0, 0, 0); N.push(0, 0, 0); S.push(b[i * 4], b[i * 4 + 1], 0, 0); W.push(0, 0, 0, 0); }
+      to[i] = k; K[k]++; W[k * 4 + 1] += bw[i * 4 + 1]; for (let j = 0; j < 3; j++) { P[k * 3 + j] += p[i * 3 + j]; N[k * 3 + j] += n[i * 4 + j]; }
     }
-    for (let k = 0; k < K.length; k++) { const l = Math.hypot(N[k * 3], N[k * 3 + 1], N[k * 3 + 2]) || 1; for (let j = 0; j < 3; j++) { P[k * 3 + j] /= K[k]; N[k * 3 + j] /= l; } }
+    for (let k = 0; k < K.length; k++) { W[k * 4 + 1] = Math.round(W[k * 4 + 1] / K[k]); W[k * 4] = 255 - W[k * 4 + 1]; const l = Math.hypot(N[k * 3], N[k * 3 + 1], N[k * 3 + 2]) || 1; for (let j = 0; j < 3; j++) { P[k * 3 + j] /= K[k]; N[k * 3 + j] /= l; } }
     const once = new Set(); for (let i = 0; i < idx.length; i += 3) { const u = to[idx[i]], v = to[idx[i + 1]], w = to[idx[i + 2]]; if (u === v || v === w || w === u) continue; const m = Math.min(u, v, w), key = m === u ? (u * 65536 + v) * 65536 + w : m === v ? (v * 65536 + w) * 65536 + u : (w * 65536 + u) * 65536 + v; if (once.has(key)) continue; once.add(key); I.push(u, v, w); }
     const o = new T.BufferGeometry(); o.setAttribute('position', new T.Float32BufferAttribute(P, 3)); o.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); o.setAttribute('skinIndex', new T.Uint8BufferAttribute(S, 4)); o.setAttribute('skinWeight', new T.BufferAttribute(new Uint8Array(W), 4, true)); o.setIndex(I); return o;
   };
