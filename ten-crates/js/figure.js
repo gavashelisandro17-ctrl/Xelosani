@@ -285,7 +285,7 @@ var Figure = (() => {
 
   /* ---------- from chunks to meshes ---------- */
   const PAIRS = { arms: ['armR', 'armL'], fores: ['foreR', 'foreL'], hands: ['handR', 'handL'], thighs: ['thighR', 'thighL'], shins: ['shinR', 'shinL'], torso: ['torso'], head: ['head'] };
-  const GLOVE = 64, METAL = 0, GLOSS = 128, MATT = 255; /* kept in the alpha of the vertex colour, see coat() */
+  const GLOVE = 64, METAL = 0, GLOSS = 128, MATT = 255, CLOTH = 240, HIDE = 226, HAIRY = 212; /* kept in the alpha of the vertex colour, see coat() */
   /* A kit model whose boxes have fewer, still round enough, corners: a crowd is wearing these. */
   const model = () => { const m = new Kit.Model(), ex = m.ex; m.box = function (...a) { m.ex = (s, o, d, q) => ex.call(m, s, o, d, { ...q, seg: 2 }); try { return Kit.Model.prototype.box.apply(m, a); } finally { delete m.ex; } }; return m; };
   /* Run a builder and gather what it draws, bone by bone. */
@@ -318,10 +318,10 @@ var Figure = (() => {
   const tone = (c, shine) => { const k = new T.Color(c), l = [k.r, k.g, k.b].map(v => Math.round(v * 255)); l.push(shine); l.key = l[0] << 23 ^ l[1] << 15 ^ l[2] << 7 ^ l[3] >> 1; return l; };
   const blend = (stops, v, shine) => { let i = 0; while (i < stops.length - 2 && v > stops[i + 1][0]) i++; const [a, b] = [stops[i], stops[i + 1]]; return tone(new T.Color(a[1]).lerp(new T.Color(b[1]), Math.round(unit((v - a[0]) / (b[0] - a[0])) * 24) / 24), shine); };
   const pack = (fn, colors, o = {}) => {
-    const c = collect(fn), out = { skin: buffer(), cloth: buffer(), hull: buffer(), hole: buffer(), cover: c.cover, palm: c.palm && colors[c.palm], hang: c.hang, fin: o.fin ?? null }, white = tone('#ffffff', MATT), none = tone('#000000', 0);
+    const c = collect(fn), out = { skin: buffer(), cloth: buffer(), hull: buffer(), hole: buffer(), cover: c.cover, palm: c.palm && colors[c.palm], hang: c.hang, fin: o.fin ?? null }, feel = s => o.feel?.[s] ?? o.feel?.rest ?? MATT, white = tone('#ffffff', feel('paint')), none = tone('#000000', 0);
     for (const { bone, parts, kind } of c.chunks) for (const s of Kit.SLOTS) {
       const q = parts[s], n = q.p.length / 3; if (!n) continue;
-      const flat = tone(colors[s], c.shine[s] ?? MATT), cloth = s === 'paint' && out.fin != null, round = bone !== B.torso && bone !== B.head, to = kind === 'hole' ? out.hole : cloth ? out.cloth : out.skin, A = bone === B.torso ? 1.7 : 0.55, D = bone === B.torso ? 1.1 : 0.55;
+      const flat = tone(colors[s], c.shine[s] ?? feel(s)), cloth = s === 'paint' && out.fin != null, round = bone !== B.torso && bone !== B.head, to = kind === 'hole' ? out.hole : cloth ? out.cloth : out.skin, A = bone === B.torso ? 1.7 : 0.55, D = bone === B.torso ? 1.1 : 0.55;
       for (let i = 0; i < n; i += 3) {
         let f = 0;
         if (cloth) { const w = i * 3, gx = q.n[w] + q.n[w + 3] + q.n[w + 6], gy = q.n[w + 1] + q.n[w + 4] + q.n[w + 7], gz = q.n[w + 2] + q.n[w + 5] + q.n[w + 8]; f = Math.abs(gy) > Math.hypot(gx, gz) * 1.6 ? 2 : Math.abs(gx) > Math.abs(gz) * 1.05 ? 1 : 0; }
@@ -331,7 +331,7 @@ var Figure = (() => {
           const x = q.p[j * 3], y = q.p[j * 3 + 1], z = q.p[j * 3 + 2], a = q.n[j * 3], b = q.n[j * 3 + 1], e = q.n[j * 3 + 2];
           /* The print is wrapped round the body from the front. */
           const u = !cloth ? 0 : (round && f < 2 ? (mid + Math.atan2(Math.sin(Math.atan2(x, -z) - mid), Math.cos(Math.atan2(x, -z) - mid))) * 1.02 : f === 1 ? Math.sign(a) * (A + z + D) : x) / 6.4 + 0.5, v = !cloth ? 0 : (f === 2 ? y - z : y) / 3.2 + 0.13;
-          const col = cloth ? white : o.grad && s === 'paint' ? blend(o.grad, o.across ? x : y, MATT) : flat;
+          const col = cloth ? white : o.grad && s === 'paint' ? blend(o.grad, o.across ? x : y, feel('paint')) : flat;
           if (kind !== 'shape') to.put(x, y, z, a, b, e, col, u, v, bone); if (kind === 'solid' || kind === 'shape') out.hull.put(x, y, z, a, b, e, none, 0, 0, bone);
         }
       }
@@ -343,9 +343,12 @@ var Figure = (() => {
   /* Finished garments are kept, the ones used longest ago make room. */
   const packs = new Map(), made = (k, fn) => { let p = packs.get(k); if (p) packs.delete(k); else p = fn(); packs.set(k, p); if (packs.size > 90) packs.delete(packs.keys().next().value); return p; };
   const bare = part => made('body:' + part, () => pack(body[part], { paint: SKIN, accent: SHADE, body: HAIR, steel: '#c3c8ce', glow: '#ffffff', glass: INK }));
-  const quiff = () => made('body:quiff', () => pack(hair.quiff, { paint: HAIR, accent: HAIR, body: HAIR, steel: HAIR, glow: HAIR, glass: HAIR }));
+  const quiff = () => made('body:quiff', () => pack(hair.quiff, { paint: HAIR, accent: HAIR, body: HAIR, steel: HAIR, glow: HAIR, glass: HAIR }, { feel: { rest: HAIRY } }));
   const TUCKED = ['tee', 'tank', 'cowboy']; /* shirts worn inside the trousers */
-  const garment = id => made(id, () => { const p = WARDROBE.get(id), [a, b = a, c = b] = p.c, build = garments[p.slot][p.style]; if (!build) throw new Error('No pattern for ' + p.slot + ' ' + p.style); const g = pack(build, { paint: a, accent: b, body: c, steel: '#c3c8ce', glow: p.white || '#ffffff', glass: INK }, { fin: p.f, grad: p.grad, across: p.across }); if (p.slot === 'shirt' && !TUCKED.includes(p.style)) g.hang ||= () => 1; return g; });
+  /* What a garment is made of: hats sit on hair, armour and helmets are lacquered, leather has a grain. */
+  const HATS = 'cowboyhat tricorn toque cap bandana fedora crown'.split(' '), HARD = 'kabuto helm bubble'.split(' '), LEATHER = 'biker leather samurai suneate'.split(' ');
+  const feelOf = ({ slot, style }) => HARD.includes(style) ? { rest: MATT } : HATS.includes(style) ? { rest: CLOTH, body: HAIRY, glow: MATT } : slot === 'shoes' || LEATHER.includes(style) ? { rest: HIDE, glow: MATT } : slot !== 'hair' || style === 'hood' ? { rest: CLOTH } : { rest: CLOTH, paint: HAIRY };
+  const garment = id => made(id, () => { const p = WARDROBE.get(id), [a, b = a, c = b] = p.c, build = garments[p.slot][p.style]; if (!build) throw new Error('No pattern for ' + p.slot + ' ' + p.style); const g = pack(build, { paint: a, accent: b, body: c, steel: '#c3c8ce', glow: p.white || '#ffffff', glass: INK }, { fin: p.f, grad: p.grad, across: p.across, feel: feelOf(p) }); if (p.slot === 'shirt' && !TUCKED.includes(p.style)) g.hang ||= () => 1; return g; });
 
   /* Join packs into one geometry. at = a matrix per bone for a figure that stands still, or null for one with bones. */
   const V = new T.Vector3(), N3 = new T.Matrix3();
@@ -402,12 +405,24 @@ var Figure = (() => {
   const VIEW = { hair: [0, 0], shirt: [0, 0], pants: [0, 0], shoes: [0.95, 0.34] }; /* extra turn and tilt for a single piece */
   const turned2 = (yaw, tilt) => { const m = new T.Matrix4().makeRotationY(tilt ? 0.42 : 0).multiply(new T.Matrix4().makeRotationX(tilt)).multiply(new T.Matrix4().makeRotationY(PI + yaw - (tilt ? 0.42 : 0))); return REST.map(b => m.clone().multiply(b)); };
 
-  /* Smooth and matt like vinyl; the alpha of the vertex colour makes a part glossy or metal. */
+  /* Skin is smooth and matt like vinyl; the alpha of the vertex colour makes a part glossy or metal, or gives it a weave, a hide or strands of hair. */
   const coat = (fin, tex, own) => {
     const t = fin == null ? null : tex(fin), f = fin == null ? null : FINISHES.list[fin];
     const m = new T.MeshStandardMaterial({ vertexColors: true, roughness: f ? Math.max(0.34, Math.min(0.85, f.r + 0.15)) : 0.6, metalness: f && f.m > 0.5 ? 0.85 : 0.02, map: t ? t.map : null });
     if (t && t.light) { m.emissiveMap = t.light; m.emissive.set(0xffffff); m.emissiveIntensity = 0.9; }
-    m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nfloat shine = 1.0 - vColor.a; roughnessFactor = mix(roughnessFactor, shine > 0.75 ? 0.3 : 0.14, step(0.25, shine));').replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = mix(metalnessFactor, 0.92, step(0.75, shine));'); };
+    const u = { uWeave: { value: TEXTURES.grain('weave') }, uStrand: { value: TEXTURES.grain('brush') }, uGrit: { value: TEXTURES.grain('grit') }, uFold: { value: TEXTURES.grain('fold') } };
+    m.onBeforeCompile = s => {
+      Object.assign(s.uniforms, u); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vAt, vOn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvAt = position; vOn = normal;');
+      /* Laid on from the three sides, in the space of each bone, so it moves with the arm. */
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+          uniform sampler2D uWeave, uStrand, uGrit, uFold; varying vec3 vAt, vOn; vec3 knit;
+          vec3 side(vec2 p, float k) { return (k > 0.92 ? texture2D(uWeave, p * 2.6).xyz * 0.5 + texture2D(uFold, p * 1.15).xyz * vec3(1.0, 1.0, 0.4) - vec3(0.25, 0.25, 0.2) : k > 0.855 ? texture2D(uGrit, p * 3.0).xyz : texture2D(uStrand, p.yx * vec2(1.6, 3.4)).xyz) - 0.5; }
+          ${TEXTURES.LEAN}`)
+        .replace('#include <color_fragment>', `#include <color_fragment>
+          knit = vec3(0.0); float made = vColor.a; vec2 lay = vAt.xy; if (made > 0.8 && made < 0.97) { vec3 w = abs(vOn); lay = w.x > w.y && w.x > w.z ? vAt.zy : w.y > w.z ? vAt.xz : vAt.xy; w = pow(w, vec3(6.0)); w /= w.x + w.y + w.z; vec3 q = side(vAt.zy, made) * w.x + side(vAt.xz, made) * w.y + side(vAt.xy, made) * w.z; knit = q; diffuseColor.rgb *= 1.0 + knit.z * (made < 0.855 ? 1.2 : 0.8); }`)
+        .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nif (knit != vec3(0.0)) normal = lean(normal, lay, knit.xy * (made < 0.855 ? 1.3 : 1.5));')
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor + knit.z * 0.3, 0.05, 1.0); float shine = 1.0 - vColor.a; roughnessFactor = mix(roughnessFactor, shine > 0.75 ? 0.3 : 0.14, step(0.25, shine));').replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = mix(metalnessFactor, 0.92, step(0.75, shine));');
+    };
     m.customProgramCacheKey = () => 'toy'; m.userData.own = !!own; return m;
   };
 

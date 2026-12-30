@@ -8,36 +8,23 @@ var Arena = (() => {
   const seeded = s => () => { s = (s * 48271) % 2147483647; return s / 2147483647; };
   let K; /* renderer, light and materials from Stage */
 
-  /* ---------- surfaces: grey artwork, tinted by the colour of each box ---------- */
-  const TILE = 2.4, surfaces = new Map();
-  const art = {
-    plain: () => {},
-    panel: (x, r) => { for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) { const a = i * 256, b = j * 256, v = 232 + r() * 16 | 0; x.fillStyle = `rgb(${v},${v},${v})`; x.fillRect(a, b, 256, 256); x.fillStyle = '#bdbdbd'; x.fillRect(a, b, 256, 4); x.fillRect(a, b, 4, 256); x.fillStyle = '#fff'; x.fillRect(a + 4, b + 4, 252, 3); x.fillRect(a + 4, b + 4, 3, 252); for (const [u, w] of [[22, 22], [234, 22], [22, 234], [234, 234]]) { x.fillStyle = '#a8a8a8'; x.beginPath(); x.arc(a + u, b + w, 6, 0, 7); x.fill(); } } },
-    brick: (x, r) => { x.fillStyle = '#c9c9c9'; x.fillRect(0, 0, 512, 512); for (let j = 0; j < 8; j++) for (let i = -1; i < 4; i++) { const v = 226 + r() * 26 | 0, a = i * 128 + (j % 2) * 64; x.fillStyle = `rgb(${v},${v},${v})`; x.beginPath(); x.roundRect(a + 3, j * 64 + 3, 122, 58, 7); x.fill(); if (a < 0 || a > 384) { x.beginPath(); x.roundRect((a + 512) % 512 - (a > 384 ? 512 : 0) + 3, j * 64 + 3, 122, 58, 7); x.fill(); } } },
-    plank: (x, r) => { for (let i = 0; i < 6; i++) { const h = 512 / 6, v = 222 + r() * 30 | 0; x.fillStyle = `rgb(${v},${v},${v})`; x.fillRect(0, i * h, 512, h); x.fillStyle = '#9f9f9f'; x.fillRect(0, i * h, 512, 4); x.fillStyle = '#fff'; x.fillRect(0, i * h + 4, 512, 3); x.strokeStyle = 'rgba(0,0,0,.09)'; for (let k = 0; k < 5; k++) { const y = i * h + 14 + r() * (h - 24); x.lineWidth = 1 + r() * 2.5; x.beginPath(); x.moveTo(0, y); x.bezierCurveTo(170, y + (r() - 0.5) * 16, 340, y + (r() - 0.5) * 16, 512, y); x.stroke(); } const j = r() * 512; x.fillStyle = '#a6a6a6'; x.fillRect(j, i * h, 4, h); } },
-    tile: (x, r) => { for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { const v = 226 + r() * 26 | 0; x.fillStyle = `rgb(${v},${v},${v})`; x.fillRect(i * 128, j * 128, 128, 128); x.fillStyle = '#c0c0c0'; x.fillRect(i * 128, j * 128, 128, 4); x.fillRect(i * 128, j * 128, 4, 128); } },
-    floor: (x, r) => { x.fillStyle = '#efefef'; x.fillRect(0, 0, 512, 512); for (let i = 0; i < 26; i++) { x.fillStyle = `rgba(0,0,0,${0.012 + r() * 0.022})`; const a = r() * 512, b = r() * 512, s = 30 + r() * 90; for (const u of [0, 512, -512]) for (const w of [0, 512, -512]) { x.beginPath(); x.ellipse(a + u, b + w, s, s * 0.6, a, 0, 7); x.fill(); } } x.fillStyle = '#d2d2d2'; x.fillRect(0, 0, 512, 5); x.fillRect(0, 0, 5, 512); x.fillStyle = '#fff'; x.fillRect(5, 5, 507, 3); x.fillRect(5, 5, 3, 507); }
-  };
-  const surface = name => {
-    let m = surfaces.get(name); if (m) return m;
-    const c = document.createElement('canvas'); c.width = c.height = 512; const x = c.getContext('2d'), r = seeded(name.length * 77 + 3); x.fillStyle = '#ececec'; x.fillRect(0, 0, 512, 512); art[name](x, r);
-    for (let i = 0; i < 2600; i++) { x.fillStyle = r() < 0.5 ? 'rgba(0,0,0,.05)' : 'rgba(255,255,255,.14)'; x.fillRect(r() * 512, r() * 512, 1 + r() * 2, 1 + r() * 2); }
-    const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8;
-    surfaces.set(name, m = new T.MeshStandardMaterial({ map: t, vertexColors: true, roughness: 0.82, metalness: 0 })); return m;
-  };
+  const TILE = TEXTURES.UNIT, made = n => TEXTURES.material(n);
 
   /* ---------- boxes with softened edges, gathered into one mesh per surface ---------- */
   const bucket = () => ({ p: [], n: [], u: [], c: [] });
   const quad = (o, v, n, cols, uv) => { const e = (a, b) => [b[0] - a[0], b[1] - a[1], b[2] - a[2]], a = e(v[0], v[1]), b = e(v[0], v[2]), k = (a[1] * b[2] - a[2] * b[1]) * n[0] + (a[2] * b[0] - a[0] * b[2]) * n[1] + (a[0] * b[1] - a[1] * b[0]) * n[2]; const idx = v.length === 3 ? (k > 0 ? [0, 1, 2] : [0, 2, 1]) : k > 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]; for (const i of idx) { o.p.push(...v[i]); o.n.push(...n); o.c.push(...cols[i]); o.u.push(...uv(v[i])); } };
-  const block = (o, b, col, floor) => {
+  /* get: the bucket of a material; name and top: what the sides and the upper face are made of. */
+  const block = (get, name, top, b, col, floor) => {
+    const o = get(name), up = get(top), of = n => TEXTURES.PAINT[n];
     const lo = [b.x0, b.y0, b.z0], hi = [b.x1, b.y1, b.z1], ch = Math.min(0.055, ...[0, 1, 2].map(i => (hi[i] - lo[i]) * 0.22)), base = new T.Color(col), H = hi[1] - lo[1];
     const P = (s, a) => [0, 1, 2].map(i => i === a ? (s[i] > 0 ? hi[i] : lo[i]) : s[i] > 0 ? hi[i] - ch : lo[i] + ch);
     /* Darker towards the ground, lighter on the edges: cheap, and it reads as a painted block. */
     const shade = (v, k = 1) => { const g = k * (H > 0.6 ? lerp(floor ? 0.8 : 0.9, 1.02, clamp((v[1] - lo[1]) / Math.min(H, 2.6))) : 1); return [base.r * g, base.g * g, base.b * g]; };
-    const map = a => a === 0 ? v => [v[2] / TILE, v[1] / TILE] : a === 1 ? v => [v[0] / TILE, v[2] / TILE] : v => [v[0] / TILE, v[1] / TILE];
+    /* The pattern runs on from box to box. Boards lie along the longer side of theirs; panels, tiles and cushions fit in a whole number of times. */
+    const map = (a, n = name) => { const { long, fit } = of(n), i = a === 0 ? 2 : 0, j = a === 1 ? 2 : 1, I = hi[i] - lo[i], J = hi[j] - lo[j], turn = long && J > I, k = l => Math.max(1, Math.round(l / fit)) * fit / l / TILE, s = fit ? [k(I), k(J)] : [1 / TILE, 1 / TILE], z = fit ? [lo[i], lo[j]] : long ? [lo[i] * 0.37 + lo[j], 0] : [0, 0]; return v => { const p = (v[i] - z[0]) * s[0], q = (v[j] - z[1]) * s[1]; return turn ? [q, p] : [p, q]; }; };
     for (let a = 0; a < 3; a++) for (const s of [1, -1]) {
       if (a === 1 && s < 0 && floor) continue;
-      const [i, j] = [0, 1, 2].filter(k => k !== a), S = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) => { const q = [0, 0, 0]; q[a] = s; q[i] = u; q[j] = v; return P(q, a); }), n = [0, 0, 0]; n[a] = s; quad(o, S, n, S.map(v => shade(v)), map(a));
+      const [i, j] = [0, 1, 2].filter(k => k !== a), S = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) => { const q = [0, 0, 0]; q[a] = s; q[i] = u; q[j] = v; return P(q, a); }), n = [0, 0, 0], t = a === 1 && s > 0; n[a] = s; quad(t ? up : o, S, n, S.map(v => shade(v)), map(a, t ? top : name));
     }
     for (const [a, b2, c] of [[0, 1, 2], [1, 2, 0], [0, 2, 1]]) for (const s of [1, -1]) for (const t of [1, -1]) {
       const mk = (e, w) => { const q = [0, 0, 0]; q[a] = s; q[b2] = t; q[c] = e; return P(q, w); }, S = [mk(-1, a), mk(1, a), mk(1, b2), mk(-1, b2)], n = [0, 0, 0]; n[a] = s * 0.7071; n[b2] = t * 0.7071; quad(o, S, n, S.map(v => shade(v, 1.16)), map(a));
@@ -55,26 +42,8 @@ var Arena = (() => {
   };
 
   /* ---------- floors that do something ---------- */
-  let hotT, hotM, iceM;
-  const lava = () => {
-    if (hotM) return hotM; const c = document.createElement('canvas'), n = 512; c.width = c.height = n; const x = c.getContext('2d'), r = seeded(41); x.fillStyle = '#ff6a1f'; x.fillRect(0, 0, n, n);
-    /* Dark plates drifting on bright cracks. The pattern repeats without a seam. */
-    const seeds = Array.from({ length: 15 }, () => [r() * n, r() * n]), img = x.createImageData(n, n), d = img.data, stops = [[0, 255, 226, 122], [9, 255, 196, 60], [20, 255, 138, 36], [52, 247, 92, 28], [120, 232, 74, 24]];
-    for (let v = 0, i = 0; v < n; v++) for (let u = 0; u < n; u++, i += 4) {
-      const wu = u + Math.sin(v / n * 6.283 * 3) * 9, wv = v + Math.sin(u / n * 6.283 * 2) * 11; let a = 1e9, b = 1e9; for (const [p, q] of seeds) { let e = Math.abs(wu - p) % n, f = Math.abs(wv - q) % n; e = Math.min(e, n - e); f = Math.min(f, n - f); const l = e * e + f * f; if (l < a) { b = a; a = l; } else if (l < b) b = l; }
-      const t = Math.sqrt(b) - Math.sqrt(a); let k = 1; while (k < 4 && t > stops[k][0]) k++; const A = stops[k - 1], B = stops[k], m = clamp((t - A[0]) / (B[0] - A[0])); for (let j = 0; j < 3; j++) d[i + j] = lerp(A[j + 1], B[j + 1], m); d[i + 3] = 255;
-    }
-    x.putImageData(img, 0, 0);
-    hotT = new T.CanvasTexture(c); hotT.colorSpace = T.SRGBColorSpace; hotT.wrapS = hotT.wrapT = T.RepeatWrapping; hotT.anisotropy = 8; return hotM = new T.MeshBasicMaterial({ map: hotT, toneMapped: false });
-  };
-  const ice = () => {
-    if (iceM) return iceM; const c = document.createElement('canvas'), n = 512; c.width = c.height = n; const x = c.getContext('2d'), r = seeded(23); x.fillStyle = '#a9def0'; x.fillRect(0, 0, n, n);
-    for (let i = 0; i < 60; i++) { x.fillStyle = `rgba(255,255,255,${0.03 + r() * 0.08})`; x.beginPath(); x.ellipse(r() * n, r() * n, 20 + r() * 80, 10 + r() * 40, r() * 3, 0, 7); x.fill(); } x.lineCap = 'round';
-    for (let i = 0; i < 46; i++) { x.strokeStyle = `rgba(255,255,255,${0.35 + r() * 0.5})`; x.lineWidth = 1 + r() * 2.4; const a = r() * n, b = r() * n, t = r() * 6.28, q = 50 + r() * 190; x.beginPath(); x.moveTo(a, b); x.quadraticCurveTo(a + Math.cos(t) * q * 0.5 + (r() - 0.5) * 60, b + Math.sin(t) * q * 0.5 + (r() - 0.5) * 60, a + Math.cos(t) * q, b + Math.sin(t) * q); x.stroke(); }
-    const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; return iceM = new T.MeshStandardMaterial({ map: t, roughness: 0.16, metalness: 0.12 });
-  };
-  const sheet = (l, y, m, size) => { const p = [], u = [], n = []; for (const [x0, z0, x1, z1] of l) for (const [x, z] of [[x0, z0], [x0, z1], [x1, z1], [x0, z0], [x1, z1], [x1, z0]]) { p.push(x, y, z); u.push(x / size, z / size); n.push(0, 1, 0); } const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(n, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(u, 2)); const q = new T.Mesh(g, m); q.receiveShadow = true; return q; };
-  const flow = time => { if (hotT) hotT.offset.set(Math.sin(time * 0.13) * 0.12 + time * 0.006, Math.cos(time * 0.11) * 0.12); };
+  const sheet = (l, y, m, size = TILE) => { const p = [], u = [], n = []; for (const [x0, z0, x1, z1] of l) for (const [x, z] of [[x0, z0], [x0, z1], [x1, z1], [x0, z0], [x1, z1], [x1, z0]]) { p.push(x, y, z); u.push(x / size, z / size); n.push(0, 1, 0); } const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(n, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(u, 2)); const q = new T.Mesh(g, m); q.receiveShadow = true; return q; };
+  const flow = time => { TEXTURES.heat.value = time; };
 
   /* ---------- the horizon: paper cut-outs behind the walls ---------- */
   const cutouts = {
@@ -108,11 +77,12 @@ var Arena = (() => {
   const model = map => {
     let g = models.get(map.id); if (g) return g;
     g = new T.Group(); const by = new Map(), get = m => { let o = by.get(m); if (!o) by.set(m, o = bucket()); return o; }, r = seeded(17);
-    for (const b of map.boxes) if (!b.prop) block(get(b.m), b, new T.Color(map.colors[b.c]).multiplyScalar(0.97 + r() * 0.06), b.y0 <= 0);
-    const f = get('floor'), [W, D] = map.size, c = new T.Color(map.colors.floor), cc = [c.r, c.g, c.b]; quad(f, [[-W / 2, 0, -D / 2], [W / 2, 0, -D / 2], [W / 2, 0, D / 2], [-W / 2, 0, D / 2]], [0, 1, 0], [cc, cc, cc, cc], v => [v[0] / TILE, v[2] / TILE]);
-    for (const p of map.props) Scenery.prop(get('plain'), map, p.kind, Scenery.mx(p.x, p.y, p.z, 0, p.turn, 0, p.s)); for (const b of map.pads) Scenery.prop(get('plain'), map, 'pad', Scenery.mx(b.x, b.y, b.z), b);
-    if (map.lava) g.add(sheet(map.lava, 0.03, lava(), 6)); if (map.ice) g.add(sheet(map.ice, 0.02, ice(), 7));
-    for (const [m, o] of by) g.add(meshOf(o, surface(m)));
+    const skin = map.skin, of = (m, c) => skin[m + ':' + c] || skin[m];
+    for (const b of map.boxes) if (!b.prop) { const n = of(b.m, b.c); block(get, n, b.m === 'brick' && b.y1 < 4.5 && skin.top || n, b, new T.Color(map.colors[b.c]).multiplyScalar(0.97 + r() * 0.06), b.y0 <= 0); }
+    const f = get(skin.floor), [W, D] = map.size, c = new T.Color(map.colors.floor), cc = [c.r, c.g, c.b]; quad(f, [[-W / 2, 0, -D / 2], [W / 2, 0, -D / 2], [W / 2, 0, D / 2], [-W / 2, 0, D / 2]], [0, 1, 0], [cc, cc, cc, cc], v => [v[0] / TILE, v[2] / TILE]);
+    for (const p of map.props) Scenery.prop(get('soft'), map, p.kind, Scenery.mx(p.x, p.y, p.z, 0, p.turn, 0, p.s)); for (const b of map.pads) Scenery.prop(get('soft'), map, 'pad', Scenery.mx(b.x, b.y, b.z), b);
+    if (map.lava) g.add(sheet(map.lava, 0.03, TEXTURES.lava())); if (map.ice) g.add(sheet(map.ice, 0.02, TEXTURES.material('ice', { colour: map.colors.ice })));
+    for (const [m, o] of by) g.add(meshOf(o, made(m)));
     /* Contact shadows where blocks meet the floor. */
     const p = [], a = [], q = (x0, z0, x1, z1, w) => { const y = 0.012, i = [[x0, z0], [x1, z0], [x1, z1], [x0, z1]], o = [[x0 - w, z0 - w], [x1 + w, z0 - w], [x1 + w, z1 + w], [x0 - w, z1 + w]]; for (let k = 0; k < 4; k++) { const n = (k + 1) % 4; for (const [v, al] of [[i[k], 0.3], [i[n], 0.3], [o[n], 0], [i[k], 0.3], [o[n], 0], [o[k], 0]]) { p.push(v[0], y, v[1]); a.push(0, 0, 0, al); } } };
     for (const b of map.boxes) if (b.y0 <= 0 && !b.ghost) q(b.x0, b.z0, b.x1, b.z1, Math.min(0.5, (b.y1 - b.y0) * 0.35));
@@ -301,7 +271,7 @@ var Arena = (() => {
 
     /* ---------- what the mode and the map put on the floor ---------- */
     const beamG = new T.CylinderGeometry(1, 1, 1, 24, 1, true).translate(0, 0.5, 0), glow = (c, a) => new T.MeshBasicMaterial({ color: c, transparent: true, opacity: a, depthWrite: false, side: T.DoubleSide, toneMapped: false, fog: false });
-    const goods = match.items.map(i => { const g = meshOf(Scenery.pickup(i.k), surface('plain')); g.matrixAutoUpdate = true; g.receiveShadow = false; const f = new T.Mesh(new T.RingGeometry(0.42, 0.55, 24), glow(i.k === 'health' ? '#23a866' : '#3f74e8', 0.75)); f.rotation.x = -Math.PI / 2; f.position.set(i.x, i.y + 0.035, i.z); S.add(g, f); return { i, g, f, k: 0 }; });
+    const goods = match.items.map(i => { const g = meshOf(Scenery.pickup(i.k), made('soft')); g.matrixAutoUpdate = true; g.receiveShadow = false; const f = new T.Mesh(new T.RingGeometry(0.42, 0.55, 24), glow(i.k === 'health' ? '#23a866' : '#3f74e8', 0.75)); f.rotation.x = -Math.PI / 2; f.position.set(i.x, i.y + 0.035, i.z); S.add(g, f); return { i, g, f, k: 0 }; });
     const LOOT = { armor: '#3f74e8', rage: '#ffb01f', fast: '#28b7a5', coins: '#ffcb3d', scan: '#b05ce0', rain: '#f07a2a' }, falls = new Map();
     const crateUp = (ci, s) => { const m = K.crate(ci), g = new T.Group(); m.scale.setScalar(s); g.add(m); return g; };
     const bands = []; const band = (r, h, c, x, y, z) => { const m = new T.Mesh(beamG, glow(c, 0.34)); m.scale.set(r, h, r); const f = new T.Mesh(new T.RingGeometry(r - 0.14, r, 56), glow(c, 0.9)); f.rotation.x = -Math.PI / 2; const b = { m, f, at(x, y, z) { m.position.set(x, y + 0.03, z); f.position.set(x, y + 0.045, z); }, tint(c) { m.material.color.set(c); f.material.color.set(c); } }; b.at(x, y, z); S.add(m, f); bands.push(b); return b; };
@@ -310,7 +280,7 @@ var Arena = (() => {
     const stepGoods = dt => {
       for (const q of goods) { const on = q.i.t <= 0; q.k = lerp(q.k, on ? 1 : 0, 1 - Math.exp(-dt * 9)); q.g.visible = q.k > 0.02; q.g.position.set(q.i.x, q.i.y + 0.62 + Math.sin(time * 2.4 + q.i.id) * 0.06, q.i.z); q.g.rotation.y = time * 1.5 + q.i.id; q.g.scale.setScalar(q.k); q.f.material.opacity = 0.2 + 0.55 * q.k; }
       for (const d of match.drops) {
-        let f = falls.get(d.id); if (!f) { const g = crateUp((d.id * 7) % CATALOG.CRATES.length, 0.5), c = meshOf(Scenery.chute(LOOT[d.k]), surface('plain')); c.matrixAutoUpdate = true; c.material = surface('plain').clone(); c.material.side = T.DoubleSide; const b = new T.Mesh(beamG, glow(LOOT[d.k], 0.3)); b.scale.set(0.5, 30, 0.5); b.position.set(d.x, d.y, d.z); g.add(c); S.add(g, b); falls.set(d.id, f = { g, c, b, t: 0 }); }
+        let f = falls.get(d.id); if (!f) { const g = crateUp((d.id * 7) % CATALOG.CRATES.length, 0.5), c = meshOf(Scenery.chute(LOOT[d.k]), made('soft')); c.matrixAutoUpdate = true; c.material = made('soft').clone(); c.material.side = T.DoubleSide; const b = new T.Mesh(beamG, glow(LOOT[d.k], 0.3)); b.scale.set(0.5, 30, 0.5); b.position.set(d.x, d.y, d.z); g.add(c); S.add(g, b); falls.set(d.id, f = { g, c, b, t: 0 }); }
         f.live = time; f.g.position.set(d.x + Math.sin(time * 1.1) * 0.25 * Math.min(1, d.up), d.y + d.up, d.z); f.g.rotation.set(Math.sin(time * 1.3) * 0.07 * Math.min(1, d.up), time * 0.4, 0); if (d.down) f.t += dt; const k = Math.max(0.001, 1 - f.t * 1.6); f.c.scale.set(1 + f.t * 0.7, k, 1 + f.t * 0.7); f.c.visible = k > 0.01; f.b.material.opacity = 0.22 + Math.sin(time * 5) * 0.08; if (d.life < 6) f.g.visible = d.life % 0.5 > 0.2;
       }
       for (const [id, f] of falls) if (f.live !== time) { S.remove(f.g, f.b); f.c.geometry.dispose(); f.c.material.dispose(); f.b.material.dispose(); falls.delete(id); }
@@ -391,7 +361,7 @@ var Arena = (() => {
       warm() {
         const l = actors.flatMap(a => [...Figure.steps(a.outfit), () => { a.s.wear(a.outfit); a.s.detail(true); a.s.detail(false); for (const m of a.s.mesh.material) if (m.map) R.initTexture(m.map); }]), seen = new Set(), add = it => { if (!it || seen.has(it.s)) return; seen.add(it.s); const s = SKINS[it.s]; l.push(() => { coarse(raw(s.cat).geo, FARG); const m = K.materials(FIN[s.finish]); if (m[0].map) R.initTexture(m[0].map); if (m[0].emissiveMap) R.initTexture(m[0].emissiveMap); }); };
         for (const it of match.stock) add(it); for (const p of match.ps) for (const g of p.guns) add(g.item); if (match.me && !match.ladder) for (const it of match.mine) l.push(() => { const s = SKINS[it.s]; raw(s.cat); K.drop(K.materials(FIN[s.finish], it.w, it.p, !lite)); });
-        l.push(() => { for (const a of actors) { a.item = (match.gun(a.p) || match.gun(match.ps[0])).item; a.s.carry(a.item); a.s.pose(new T.Matrix4(), { pitch: 0, vf: 0, vs: 0, h: 1.75, ground: true, dt: 0.01 }); } }, () => R.compile(S, cam), () => { if (match.me) mine.step(match.me, match.gun(match.me), 0.01, 0, cam.aspect); R.compile(H, hcam); }); return l;
+        l.push(() => { for (const a of actors) { a.item = (match.gun(a.p) || match.gun(match.ps[0])).item; a.s.carry(a.item); a.s.pose(new T.Matrix4(), { pitch: 0, vf: 0, vs: 0, h: 1.75, ground: true, dt: 0.01 }); } }, () => R.compile(S, cam), () => { if (match.me) mine.step(match.me, match.gun(match.me), 0.01, 0, cam.aspect); R.compile(H, hcam); }); return [...TEXTURES.steps(R), ...l];
       },
       dispose() { if (mine) mine.dispose(); S.remove(world); sun.shadow.map && sun.shadow.map.dispose(); 
         /* Weapons and the map are kept for the next match; everything else goes. */
@@ -413,7 +383,7 @@ var Arena = (() => {
       layout(tall) { wide = !tall; },
       step(dt, time, pointer) {
         if (shown && shown.parent !== table) { shown.position.set(0, 0.02, 0); table.add(shown); }
-        flow(time); held = Math.max(0, held - dt); if (!held) turn *= Math.exp(-dt * 0.8); drop *= Math.exp(-dt * 9);
+        flow(time); TEXTURES.work(5); held = Math.max(0, held - dt); if (!held) turn *= Math.exp(-dt * 0.8); drop *= Math.exp(-dt * 9);
         table.rotation.y = -0.42 + turn + Math.sin(time * 0.25) * 0.06 + pointer.x * 0.16; table.position.set(wide ? 0.35 : 0.3, 0.16 + drop * 0.5, -0.9);
         side.set(wide ? -3.5 : -2.4, 0, wide ? 2.0 : 2.7); at.makeRotationY(Math.PI + 0.62 + pointer.x * 0.35 + Math.sin(time * 0.5) * 0.05).scale(SC1.setScalar(wide ? 1.6 : 1.45)).setPosition(side);
         man.pose(at, { pitch: 0, vf: 0, vs: 0, h: 1.75, ground: true, dt, time });

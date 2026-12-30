@@ -4,7 +4,7 @@ var MAPS = (() => {
   const { CRATES } = CATALOG;
   const make = (o, fill) => {
     const m = { ...o, boxes: [], crates: [], signs: [], props: [], spawns: [], spots: [], items: [], pads: [], drops: [], rings: [], ground: { c: o.colors.floor, m: 'floor' } };
-    /* Centre x, z, width, depth, height; y is the underside. c: colour key, m: surface. */
+    /* Centre x, z, width, depth, height; y is the underside. c: colour key, m: surface; what it is made of on this map stands in `skin` (textures.js), 'm:c' for one colour of it. */
     const box = (x, z, w, d, h, q = {}) => { m.boxes.push({ x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2, y0: q.y || 0, y1: (q.y || 0) + h, c: q.c || 'wall', m: q.m || 'panel', ghost: q.ghost, low: q.low }); };
     /* Steps climbing towards +x (0), +z (1), -x (2) or -z (3), starting at x, z. */
     const stairs = (x, z, dir, width, top, q = {}) => { const n = Math.ceil(top / 0.32), r = 0.5; for (let i = 0; i < n; i++) { const a = (i + 0.5) * r, h = top * (i + 1) / n, [dx, dz] = [[1, 0], [0, 1], [-1, 0], [0, -1]][dir]; box(x + dx * a, z + dz * a, dx ? r : width, dz ? r : width, h - (q.y0 || 0), { y: q.y0 || 0, c: q.c || 'trim', m: q.m || 'plain' }); } };
@@ -37,6 +37,7 @@ var MAPS = (() => {
   return [
     make({
       id: 'dock', name: 'Loading Dock', paper: '#ff9583', size: [52, 40], sky: 'port', base: [-24, 0], heart: [0, 1.28, 2.6], text: 'Containers, catwalks and one long lane.',
+      skin: { brick: 'brick', panel: 'cast', plank: 'plank', plain: 'steel', floor: 'concrete' },
       colors: { floor: '#e8806f', wall: '#f7ead9', edge: '#ffb5a4', trim: '#2a3f9d', deck: '#ffd447', blue: '#3558c9', red: '#d23a34', wood: '#c8965a', ink: '#ffffff', far: '#f58573', farther: '#ff8e7c' }
     }, ({ box, stairs, crate, sign, spawn, spot, twin, item, drop, ring, pad, prop }) => {
       /* the raised middle */
@@ -62,6 +63,7 @@ var MAPS = (() => {
     }),
     make({
       id: 'sandstone', name: 'Sandstone', paper: '#f6b93f', size: [48, 44], sky: 'town', wall: 5, base: [-21.6, 0], heart: [0, 0, 0], text: 'Three lanes, two arches and a door in the middle.',
+      skin: { brick: 'ashlar', panel: 'cast', plank: 'plank', plain: 'clay', tile: 'glaze', floor: 'sand' },
       colors: { floor: '#e5a833', wall: '#f9dfa4', edge: '#fbd27a', trim: '#b5482f', deck: '#f3e7c8', blue: '#2f7f8f', red: '#c0392b', wood: '#a86a3a', ink: '#ffffff', far: '#eaa92f', farther: '#f1b236' }
     }, ({ box, stairs, crate, sign, spawn, spot, twin, item, drop, ring, pad, prop }) => {
       ring(0, 0); ring(0, -18.6, 1.6); ring(0, 0); ring(0, 18.6, 1.6);
@@ -84,6 +86,7 @@ var MAPS = (() => {
     }),
     make({
       id: 'playroom', name: 'Playroom', paper: '#c4aef5', size: [44, 44], sky: 'toys', base: [-20.2, 0], heart: [0, 3.4, 2.6], text: 'A fort made of blocks. Hold the top.',
+      skin: { brick: 'stripes', panel: 'toy', plank: 'varnish', plain: 'toy', floor: 'carpet' },
       colors: { floor: '#ad93e6', wall: '#fff6e6', edge: '#d9c9fb', trim: '#e2442f', deck: '#ffcf33', blue: '#2f7fe0', red: '#e2442f', wood: '#d79a55', ink: '#ffffff', far: '#b59bee', farther: '#bda5f2', mint: '#1fb5a6' }
     }, ({ box, stairs, crate, sign, spawn, spot, twin, item, drop, ring, pad, prop }) => {
       ring(0, 0, 3.4); ring(-3.4, 13); ring(0, 0, 3.4); ring(3.4, -13);
@@ -107,6 +110,7 @@ var MAPS = (() => {
     }),
     make({
       id: 'rooftops', name: 'Rooftops', paper: '#6d8ff2', size: [54, 42], sky: 'city', wall: 6.4, base: [-22, 0, 3.2], heart: [0, 3.2, 3.4], text: 'Four roofs over narrow streets. The yellow pads throw you across.',
+      skin: { brick: 'brick', panel: 'cast', plank: 'plank', plain: 'steel', 'plain:wall': 'cast', floor: 'asphalt', top: 'felt' },
       colors: { floor: '#b4bff0', wall: '#f3e9da', edge: '#87a3f7', trim: '#31439a', deck: '#ffb27a', blue: '#2b4fd0', red: '#e0483b', wood: '#b9764a', ink: '#ffffff', far: '#5a7ae0', farther: '#6485ea', mint: '#5fd0c0', roof: '#e9c9a4' }
     }, ({ box, stairs, crate, sign, spawn, spot, twin, item, drop, ring, pad, prop }) => {
       ring(0, 0, 3.2); ring(0.8, -13); ring(0, 0, 3.2); ring(-0.8, 13);
@@ -131,6 +135,7 @@ var MAPS = (() => {
     make({
       id: 'cold-snap', name: 'Cold Snap', paper: '#7fcbe0', size: [50, 44], sky: 'peaks', wall: 4.8, base: [-21.6, 0], heart: [0, 0, 6], text: 'A frozen lake between two cabins. Ice carries you further than you meant to go.',
       ice: [[-9.5, -7, 9.5, 7], [-6, -11.5, 6, 11.5]],
+      skin: { brick: 'brick', 'brick:snow': 'igloo', plank: 'plank', plain: 'frost', 'plain:snow': 'snow', 'plain:deck': 'snow', floor: 'snow' },
       colors: { floor: '#eef6f7', wall: '#ffffff', edge: '#a9dfee', trim: '#1d5f78', deck: '#d6eef5', blue: '#2f6fd8', red: '#d8432f', wood: '#a9683f', ink: '#ffffff', far: '#9ad8e8', farther: '#b4e3ee', ice: '#9fdcf0', leaf: '#2f8f7a', snow: '#ffffff' }
     }, ({ box, stairs, crate, sign, spawn, spot, twin, item, drop, ring, pad, prop }) => {
       ring(0, 6); ring(-1.6, -16, 1.6); ring(0, -6); ring(1.6, 16, 1.6);
@@ -154,6 +159,7 @@ var MAPS = (() => {
     make({
       id: 'lava', name: 'Hot Floor', paper: '#8bc97c', size: [48, 42], sky: 'home', wall: 5, base: [-20.6, 0], heart: [0, 1.1, 0], text: 'The floor is lava, so stay on the furniture.',
       lava: [[-13.5, -21, 13.5, 21]],
+      skin: { brick: 'leaves', plank: 'varnish', plain: 'fabric', 'plain:trim': 'varnish', 'plain:book': 'leather', floor: 'parquet' },
       colors: { floor: '#c98f5c', wall: '#f7efdc', edge: '#a9da9b', trim: '#264a3b', deck: '#ffd15c', blue: '#3a74d8', red: '#d6492f', wood: '#a8693f', ink: '#ffffff', far: '#76b768', farther: '#80c072', sofa: '#e8708c', mint: '#4fc2b2', lava: '#ff6a1f', book: '#5b6bd0' }
     }, ({ box, stairs, crate, sign, spawn, spot, twin, item, drop, ring, pad, prop }) => {
       ring(0, 0, 1.1); ring(0, -15.4, 0.95); ring(0, 0, 1.1); ring(0, 15.4, 0.95);

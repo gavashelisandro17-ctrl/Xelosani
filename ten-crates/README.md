@@ -40,6 +40,7 @@ Open `index.html`. That is all: no build, no install. It also works from any sta
 | The six maps, their pads, pickups, bases and rings | `js/maps.js` |
 | Match rules, modes, waves, power-ups, bots, bot levels, coins per takedown | `js/match.js` |
 | Levels, medals, missions, trophies and what they pay | `js/ranks.js` |
+| What walls, floors, crates and clothes are made of: brick, wood, concrete, sand, snow, ice, lava, cloth | `js/textures.js` |
 | Trees, tanks, pads, pickups, parachutes, skylines, and the coarser copies used far away | `js/scenery.js` |
 | Collisions, ledges, ice, lava, bullets' paths, routes for the bots | `js/world.js` |
 | The hands: bones, fingers, how a fist closes round a handle | `js/hands.js` |

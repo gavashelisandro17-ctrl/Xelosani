@@ -36,20 +36,22 @@ var Stage = (() => {
     if (o.ir) { m.iridescence = 1; m.iridescenceIOR = 1.6; m.iridescenceThicknessRange = [180, 520]; }
     if (o.bu) { m.bumpMap = o.map; m.bumpScale = o.bu; }
     if (o.light) { m.emissiveMap = o.light; m.emissive.set(0xffffff); m.emissiveIntensity = 1.1; }
-    const u = { uWear: { value: o.wear }, uBare: { value: new T.Color(o.bare) }, uWearTex: { value: wearTex } };
+    const u = { uWear: { value: o.wear }, uBare: { value: new T.Color(o.bare) }, uWearTex: { value: wearTex }, uFine: { value: TEXTURES.grain(o.grain || (o.m > 0.6 ? 'brush' : 'grit')) }, /* how fine, how deep, how much of it shows as light and dark, and how blotchy */ uGrain: { value: new T.Vector4(...o.fine || (o.m > 0.6 ? [0.5, 0.3, 0.32, 0.26] : [0.7, 0.26, 0.24, 0.3])) } };
     m.userData = { u, fx: o.fx };
     m.onBeforeCompile = s => {
       Object.assign(s.uniforms, u);
-      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float edge; varying float vEdge; varying vec2 vRaw;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvEdge = edge; vRaw = uv;');
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uWear; uniform vec3 uBare; uniform sampler2D uWearTex; varying float vEdge; varying vec2 vRaw; float gone;')
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float edge; attribute vec2 uv1; varying float vEdge; varying vec2 vRaw, vReal;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvEdge = edge; vRaw = uv; vReal = uv1;');
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uWear; uniform vec3 uBare; uniform sampler2D uWearTex, uFine; uniform vec4 uGrain; varying float vEdge; varying vec2 vRaw, vReal; float gone, smear; vec4 fine;\n' + TEXTURES.LEAN)
         .replace('#include <map_fragment>', `#include <map_fragment>
-          float wn = texture2D(uWearTex, vRaw * vec2(3.0, 1.5)).r;
+          float wn = texture2D(uWearTex, vRaw * vec2(3.0, 1.5)).r; fine = texture2D(uFine, vReal * uGrain.x); smear = texture2D(uWearTex, vReal * uGrain.x * 0.21).r - 0.6;
           float wt = uWear * uWear * 0.62 + uWear * 0.12;
           float et = 0.16 + uWear * 0.72;
           gone = max(1.0 - smoothstep(wt, wt + 0.05, wn), vEdge * (1.0 - smoothstep(et, et + 0.1, wn)));
           gone *= smoothstep(0.0, 0.06, uWear);
-          diffuseColor.rgb = mix(diffuseColor.rgb * (1.0 - 0.18 * uWear * (1.0 - wn)), uBare, gone);`)
-        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(clamp(roughnessFactor + uWear * 0.25 * (1.0 - wn), 0.0, 1.0), 0.42, gone);')
+          diffuseColor.rgb = mix(diffuseColor.rgb * (1.0 - 0.18 * uWear * (1.0 - wn)), uBare * (0.8 + 0.4 * fine.b), gone) * (1.0 + (fine.b - 0.5) * uGrain.z + smear * uGrain.w) * (1.0 - 1.9 * gone * (1.0 - gone));`)
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = clamp(mix(roughnessFactor + uWear * 0.25 * (1.0 - wn) + smear * 0.34 + (fine.b - 0.5) * uGrain.z, 0.42 + (fine.b - 0.5) * 0.3, gone), 0.04, 1.0);')
+        /* Grain in the paint, and a step down where it has chipped off. */
+        .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nvec2 rim = vec2(0.0); if (gone > 0.02 && gone < 0.98) { vec2 q = vRaw * vec2(3.0, 1.5); rim = (vec2(texture2D(uWearTex, q + vec2(0.003, 0.0)).r, texture2D(uWearTex, q + vec2(0.0, 0.003)).r) - wn) * -9.0 * gone * (1.0 - gone); }\nnormal = lean(normal, vReal, (fine.xy * 2.0 - 1.0) * uGrain.y + clamp(rim, -0.5, 0.5));')
         .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = mix(metalnessFactor, 0.85, gone);')
         .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= 1.0 - gone;');
     };
@@ -132,11 +134,6 @@ var Stage = (() => {
   /* ---------- crates ---------- */
   const crates = [], STEP = 7.6;
   let shelf, shelfX = 0, picked = 0, pointer = { x: 0, y: 0 };
-  const woodMap = (a, b, c) => {
-    const k = document.createElement('canvas'); k.width = 512; k.height = 256; const x = k.getContext('2d'); let s = 5; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
-    x.fillStyle = a; x.fillRect(0, 0, 512, 256); for (let i = 0; i < 420; i++) { x.strokeStyle = r() < 0.5 ? b : c; x.globalAlpha = 0.1 + r() * 0.3; x.lineWidth = 0.6 + r() * 2.4; const y = r() * 256, q = r() * 512, l = 60 + r() * 300; x.beginPath(); x.moveTo(q, y); x.quadraticCurveTo(q + l / 2, y + (r() - 0.5) * 7, q + l, y); x.stroke(); }
-    const t = new T.CanvasTexture(k); t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(1.5, 2.5); return t;
-  };
   const decal = c => {
     const k = document.createElement('canvas'), [W, H] = c.size, w = 1024, h = Math.round(w * (H * 0.62) / (W * 0.66)); k.width = w; k.height = h;
     const x = k.getContext('2d'); x.fillStyle = c.colors.ink; x.textBaseline = 'alphabetic'; x.textAlign = 'center';
@@ -150,7 +147,7 @@ var Stage = (() => {
   };
   const makeCrate = c => {
     const g = CrateModel(c), k = c.colors, wood = c.style === 'wood' || c.style === 'chest';
-    const mats = [surface({ map: wood ? woodMap(k.paint, '#2a1a0e', '#e0b983') : null, color: wood ? 0xffffff : k.paint, m: c.style === 'steel' || c.style === 'can' ? 0.35 : 0.02, r: wood ? 0.85 : c.style === 'toy' || c.style === 'cooler' ? 0.28 : 0.55, bare: wood ? k.paint : '#9a9da1', wear: wood ? 0 : c.style === 'toy' || c.style === 'cooler' ? 0 : 0.34 }),
+    const mats = [surface({ map: wood ? TEXTURES.wood(k.paint, '#2a1a0e', '#e0b983') : null, bu: wood ? 1.4 : 0, grain: wood ? 'brush' : 'grit', fine: wood ? [0.9, 0.3, 0.3, 0.4] : c.style === 'toy' || c.style === 'cooler' ? [2.2, 0.16, 0.08, 0.1] : [1.5, 0.3, 0.26, 0.6], color: wood ? 0xffffff : k.paint, m: c.style === 'steel' || c.style === 'can' ? 0.35 : 0.02, r: wood ? 0.85 : c.style === 'toy' || c.style === 'cooler' ? 0.28 : 0.55, bare: wood ? k.paint : '#9a9da1', wear: wood ? 0 : c.style === 'toy' || c.style === 'cooler' ? 0 : 0.34 }),
       plain(k.body, 0.1, 0.65), plain('#a9adb2', 1, 0.35), plain(k.accent, c.style === 'chest' ? 0.7 : 0.05, 0.5), plain('#fff', 0, 1), glassMat];
     const box = new T.Group(), body = new T.Mesh(g.body, mats), lid = new T.Mesh(g.lid, mats), hinge = new T.Group();
     hinge.position.set(0, g.H, -g.D / 2); hinge.add(lid); box.add(body, hinge, decal(c)); body.castShadow = lid.castShadow = body.receiveShadow = lid.receiveShadow = true;
