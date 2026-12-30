@@ -15,13 +15,21 @@ class World {
   bump(x, y) {
     const a = Math.max(0, (x - 1) / CH | 0), b = Math.min(this.cw - 1, (x + 1) / CH | 0), c = Math.max(0, (y - 1) / CH | 0), d = Math.min(this.ch - 1, (y + 1) / CH | 0);
     for (let j = c; j <= d; j++) for (let i = a; i <= b; i++) this.ver[j * this.cw + i]++;
-    this.mapDirty.add((y / CH | 0) * this.cw + (x / CH | 0));
+    this.mapDirty.add((y / CH | 0) * this.cw + (x / CH | 0)); if (this.log) this.log.add(y * this.w + x);
   }
   set(x, y, t, d = 0) {
     if (x < 0 || y < 0 || x >= this.w || y >= this.h) return; const i = y * this.w + x; this.tile[i] = t; this.data[i] = d; if (SOLID[t]) this.liq[i] = 0; if (this.hurt.size) this.hurt.delete(i);
     this.bump(x, y); this.wake(i); this.wake(i - this.w); this.wake(i - 1); this.wake(i + 1);
   }
   setWall(x, y, v) { this.wall[y * this.w + x] = v; this.bump(x, y); }
+  /* ქსელით მოსული უჯრები: [ინდექსი, ბლოკი, მონაცემი, კედელი, …]. live: სითხე და ცვენადი ბლოკები იღვიძებს */
+  raw(L, live) {
+    const lg = this.log; this.log = null; for (let q = 0; q < L.length; q += 4) {
+      const i = L[q], t = L[q + 1], v = L[q + 2], wl = L[q + 3], d = TILES[t], o = TILES[this.tile[i]]; if (this.tile[i] === t && this.data[i] === v && this.wall[i] === wl) continue;
+      const org = d.chest && !(v & 31); if (o.chest && !(this.data[i] & 31) && !org) this.chests.delete(i); this.tile[i] = t; this.data[i] = v; this.wall[i] = wl; if (SOLID[t]) this.liq[i] = 0; this.hurt.delete(i); if (org && !this.chests.has(i)) this.chests.set(i, { items: Array(24).fill(null) });
+      this.bump(i % this.w, i / this.w | 0); if (live) { for (const j of [i, i - 1, i + 1, i - this.w]) this.wake(j); if (d.falls) this.fallq.push(i); const u = i - this.w; if (u >= 0 && TILES[this.tile[u]].falls) this.fallq.push(u); }
+    } this.log = lg;
+  }
 
   /* მრავალუჯრიანი საგნის ზედა მარცხენა უჯრა */
   origin(x, y) { const t = this.def(x, y); if (!t.obj) return [x, y]; const k = this.data[y * this.w + x] & 31; return [x - k % t.w, y - (k / t.w | 0)]; }
@@ -70,11 +78,11 @@ class World {
   }
 
   /* ---- სითხე ---- */
-  wake(i) { if (i >= 0 && i < this.liq.length && this.liq[i] && !(this.flag[i] & 2)) { this.flag[i] |= 2; this.act.push(i); } }
+  wake(i) { if (this.still) return; if (i >= 0 && i < this.liq.length && this.liq[i] && !(this.flag[i] & 2)) { this.flag[i] |= 2; this.act.push(i); } }
   wakeAll() { for (let i = 0; i < this.liq.length; i++) if (this.liq[i]) this.wake(i); }
   flow(max = 1500, quiet) {
     const { liq, tile, flag, w: W } = this, N = Math.min(max, this.act.length); if (!N) return 0; const list = this.act.splice(0, N); let moved = 0;
-    const touch = i => { this.wake(i); this.wake(i - 1); this.wake(i + 1); this.wake(i - W); };
+    const wet = this.wet, touch = i => { if (wet) wet.add((i / W >> 4) * 4096 + (i % W >> 4)); this.wake(i); this.wake(i - 1); this.wake(i + 1); this.wake(i - W); };
     for (const i of list) {
       flag[i] &= ~2; let l = liq[i]; if (!l) continue; const x = i % W, lava = flag[i] & 1; if (x < 1 || x > W - 2 || i + W >= liq.length) continue; if (SOLID[tile[i]]) { liq[i] = 0; continue; }
       /* წყალი და ლავა ობსიდიანს ქმნის */

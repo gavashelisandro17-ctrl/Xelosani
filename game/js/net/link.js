@@ -1,0 +1,61 @@
+'use strict';
+/* კავშირი მეგობრებთან. ორი გზა ერთი და იმავე ბრძანებებით:
+   room — claude.ai-ზე გახსნილი გვერდის ოთახი, ws — საკუთარი სერვერი (server.js).
+   მასპინძელი ერთ პაკეტს ყველას უგზავნის (cast), სტუმარი მხოლოდ თავის უახლეს მდგომარეობას (state): ძველი ახლით იცვლება.
+   პაკეტი შეიძლება დაიკარგოს ან ორჯერ მოვიდეს: სანდოობას js/net/net.js უზრუნველყოფს.
+   cb: state(peer, o) · cast(o) · gone(peer) · up(1|0) · end(მიზეზი) */
+const CODEC = 'abcdefghjkmnpqrstuvwxyz23456789';
+const Link = {
+  room: null, roomP: null,
+  kind() { return window.claude?.use ? 'room' : /^https?:$/.test(location.protocol) ? 'ws' : 'none'; },
+  code() { const a = crypto.getRandomValues(new Uint32Array(5)); return [...a].map(v => CODEC[v % CODEC.length]).join(''); },
+  clean(s) { const c = String(s || '').toLowerCase().replace(/^.*play-/, '').replace(/[^a-z0-9]/g, ''); return c.length === 5 && [...c].every(q => CODEC.includes(q)) ? c : ''; },
+  url(code) { try { return location.href.split('#')[0] + '#play-' + code; } catch { return '#play-' + code; } },
+  /* მასპინძელი: { host: 1, code }; სტუმარი: { code } */
+  open(o, cb) { const k = this.kind(); return k === 'room' ? this.viaRoom(o, cb) : k === 'ws' ? this.viaWs(o, cb) : Promise.reject(new Error('nonet')); },
+
+  /* ---- claude.ai ---- */
+  getRoom() { return this.roomP ??= Promise.resolve(window.claude?.use?.('room')).then(r => { if (!r) this.roomP = null; return this.room = r || null; }, () => { this.roomP = null; return null; }); },
+  async viaRoom(o, cb) {
+    const base = await this.getRoom(); if (!base) throw new Error('noroom'); let R; try { R = await base.join('g-' + o.code); } catch (e) { throw new Error(e?.code === 'not_permitted' ? 'denied' : 'noroom'); }
+    let dead = 0, host = null, last = new Map(), seen = new Map(), down = 0, up = 1; const t0 = performance.now(), end = why => { if (dead) return; dead = 1; try { R.leave().catch(() => 0); } catch { /* უკვე დახურულია */ } if (o.host) base.presence({ g: null }).catch(() => 0); cb.end?.(why); }, bad = e => end(e?.code === 'not_granted' || e?.code === 'not_permitted' ? 'denied' : 'lost');
+    const L = {
+      kind: 'room', host: !!o.host, every: 5, rate: 30, burst: 45, max: 3800, id: '',
+      cast(d) { if (!dead) R.emit('m', d).catch(e => { if (e?.code === 'not_permitted') end('role'); else if (e?.code && !['upstream_error', 'invalid_argument'].includes(e.code)) end('lost'); }); },
+      state(d) { if (!dead) R.presence({ n: d }).catch(() => 0); },
+      info(g) { if (!dead) base.presence({ g }).catch(() => 0); },
+      drop() { /* ოთახიდან ვერავის გავუშვებთ: მასპინძელი უბრალოდ აღარ უსმენს */ },
+      close() { dead = 1; try { R.leave().catch(() => 0); } catch { /* უკვე დახურულია */ } if (o.host) base.presence({ g: null }).catch(() => 0); },
+      /* ყოველ ნაბიჯზე: ვინ არის აქ და რა შეცვალა. დამალულ ჩანართში onPeers დუმს, ეს კი მუშაობს */
+      poll() {
+        if (dead) return; const now = performance.now(), on = R.connected(); if (!on) { down ||= now; if (up && now - down > 2000) { up = 0; cb.up?.(0); } } else { down = 0; if (!up) { up = 1; cb.up?.(1); } }
+        const P = R.peers(), here = new Set(); for (const q of P) { if (q.sameTab) { L.id = q.peer; continue; } here.add(q.peer); if (o.host) { if (last.get(q.peer) !== q) { last.set(q.peer, q); if (q.presence.n) cb.state(q.peer, q.presence.n); } } else if (!host && q.presence.host === 1) host = q.peer; }
+        if (o.host) { for (const k of last.keys()) if (!here.has(k)) { last.delete(k); cb.gone?.(k); } } else if (host) { if (here.has(host)) seen.set(host, now); else if (on && now - (seen.get(host) || t0) > 9000) end('left'); } else if (on && now - t0 > 14000) end('nogame');
+      },
+    };
+    if (o.host) { R.on('m', () => 0, bad); await R.presence({ host: 1 }); } else R.on('m', m => { if (dead || m.sameTab) return; if (!host) { const q = R.peers().find(v => v.peer === m.peer); if (q?.presence.host !== 1) return; host = m.peer; } if (m.peer === host) cb.cast(m.data); }, bad);
+    return L;
+  },
+  /* გახსნილი თამაშების სია: მხოლოდ claude.ai-ზე, სადაც ერთმანეთს ვხედავთ */
+  games() { const L = []; if (this.room) for (const q of this.room.peers()) { const g = q.presence.g; if (q.sameTab || !g || typeof g !== 'object' || !this.clean(g.code)) continue; L.push({ code: this.clean(g.code), world: String(g.world || 'World').slice(0, 28), hero: String(g.hero || '').slice(0, 18), n: clamp(g.n | 0, 1, 8), day: clamp(g.day | 0, 0, 99999), v: g.v | 0 }); } return L; },
+
+  /* ---- საკუთარი სერვერი ---- */
+  viaWs(o, cb) {
+    return new Promise((ok, no) => {
+      let ws, open = 0, dead = 0, tries = 0, at = 0, alive = 0; const secret = [...crypto.getRandomValues(new Uint32Array(3))].map(v => v.toString(36)).join(''), end = why => { if (dead) return; dead = 1; clearInterval(tick); try { ws?.close(); } catch { /* არ იყო ღია */ } if (open) cb.end?.(why); else no(new Error(why)); };
+      const say = s => { if (ws?.readyState === 1 && ws.bufferedAmount < 400000) ws.send(s); };
+      const L = { kind: 'ws', host: !!o.host, every: 3, rate: 90, burst: 120, max: 12000, id: '', cast(d) { say('M' + JSON.stringify(d)); }, state(d) { say('S' + JSON.stringify(d)); }, info() { }, drop(peer) { say('X' + peer); }, poll() { }, close() { dead = 1; clearInterval(tick); if (ws?.readyState === 1) ws.send('Q'); ws?.close(); } };
+      const on = d => {
+        alive = performance.now(); const k = d[0], v = d.slice(1); switch (k) {
+          case 'O': L.id = v; tries = 0; at = 0; if (!open) { open = 1; ok(L); } else cb.up?.(1); break; case 'E': end(v === 'nogame' && open ? 'left' : v); break; case 'B': end('left'); break; case 'D': cb.up?.(0); break; case 'U': cb.up?.(1); break; case '-': cb.gone?.(v); break;
+          case 'S': { const i = v.indexOf(':'); let q; try { q = JSON.parse(v.slice(i + 1)); } catch { return; } cb.state?.(v.slice(0, i), q); break; } case 'M': { let q; try { q = JSON.parse(v); } catch { return; } cb.cast?.(q); break; } default: break;
+        }
+      };
+      const go = () => {
+        try { const u = new URL('online', location.href); u.protocol = u.protocol === 'https:' ? 'wss:' : 'ws:'; u.hash = ''; u.search = ''; ws = new WebSocket(u); } catch { end('noserver'); return; } const me = ws; me.onopen = () => { alive = performance.now(); me.send(o.host ? `H${o.code}:${secret}` : 'J' + o.code); }; me.onmessage = e => { if (me === ws && typeof e.data === 'string') on(e.data); };
+        me.onclose = me.onerror = () => { if (dead || me !== ws) return; ws = null; if (!open) { end('noserver'); return; } if (!at) { at = performance.now(); cb.up?.(0); } if (performance.now() - at > 24000) { end('lost'); return; } setTimeout(() => { if (!dead && !ws) go(); }, Math.min(4000, 400 * ++tries)); };
+      };
+      const tick = setInterval(() => { if (!ws || ws.readyState !== 1) return; if (performance.now() - alive > 15000) { const q = ws; ws = null; q.onclose = q.onerror = null; q.close(); at ||= performance.now(); cb.up?.(0); go(); return; } ws.send('P'); }, 4000); go();
+    });
+  },
+};

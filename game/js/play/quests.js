@@ -45,11 +45,11 @@ const SIDEQ = [
   { id: 'kudi', t: 'Witch Hunter', d: 'Defeat 10 kudiani', ev: 'kill:kudiani', n: 10, c: 150 },
 ];
 const Quest = {
-  on(ev, k, n = 1) { const F = G.w?.meta.facts; if (!F) return; const key = ev + ':' + (k || ''); F[key] = (F[key] || 0) + n; this.check(); },
+  on(ev, k, n = 1) { if (G.net === 2) { Net.quest(ev, k, n); return; } const F = G.w?.meta.facts; if (!F) return; const key = ev + ':' + (k || ''); F[key] = (F[key] || 0) + n; this.check(); },
   val(q) { const F = G.w.meta.facts, [ev, ks] = q.ev.split(':'); let s = 0; for (const k of ks.split(',')) for (const e of k[0] === '*' ? groupOf(k) : [k]) s += F[ev + ':' + e] || 0; return s; },
   cur() { return MAINQ[G.w.meta.q]; },
   check() {
     const m = G.w.meta; if (G.noQuest) return; let q; while ((q = MAINQ[m.q]) && this.val(q) >= (q.n || 1)) { m.q++; this.done(q); for (const n of G.npcs) if (n.k === 'n_bard') n.news = 1; } for (const s of SIDEQ) if (!m.side[s.id] && this.val(s) >= (s.n || 1)) { m.side[s.id] = 1; this.done(s, 1); } UI.quest();
   },
-  done(q, side) { const p = G.p; p.coins += q.c || 0; if (q.r) for (const k in q.r) if (p.inv.add(k, q.r[k])) Drops.add(p.cx, p.cy, k, q.r[k]); UI.questDone(q, side); sfx('quest'); },
+  done(q, side) { if (G.net === 1) Net.ev('Q', side ? 1 : 0, (side ? SIDEQ : MAINQ).indexOf(q)); const p = G.p; p.coins += q.c || 0; if (q.r) for (const k in q.r) if (p.inv.add(k, q.r[k])) Drops.add(p.cx, p.cy, k, q.r[k]); UI.questDone(q, side); sfx('quest'); },
 };

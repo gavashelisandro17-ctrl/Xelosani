@@ -28,23 +28,25 @@ const FX = {
 const Drops = {
   add(x, y, k, n = 1, o = {}) {
     if (n <= 0) return; if (!ITEMS[k] && k !== 'coin' && k !== 'seed' && k !== 'dewdrop') return; const max = ITEMS[k]?.stack ?? 1e9;
-    while (n > 0) { const m = Math.min(n, max); n -= m; for (const d of G.drops) if (d.k === k && !o.lv && !d.lv && Math.abs(d.x - x) < 26 && Math.abs(d.y - y) < 26 && d.n + m <= max) { d.n += m; d.t = Math.min(d.t, 300); return d; } if (G.drops.length > 260) G.drops.shift(); G.drops.push({ x: x - 5, y: y - 5, w: 10, h: 10, vx: o.vx ?? rand(-1.1, 1.1), vy: o.vy ?? rand(-2.4, -.8), k, n: m, lv: o.lv, t: 0, hold: o.hold ?? 14, ph: rand(TAU) }); }
+    let r; while (n > 0) { const m = Math.min(n, max); n -= m; r = G.net === 2 || o.lv ? null : G.drops.find(d => d.k === k && !d.lv && d.who === o.who && Math.abs(d.x - x) < 26 && Math.abs(d.y - y) < 26 && d.n + m <= max); if (r) { r.n += m; r.t = Math.min(r.t, 300); continue; } if (G.drops.length > 260) G.drops.shift(); r = { x: x - 5, y: y - 5, w: 10, h: 10, vx: o.vx ?? rand(-1.1, 1.1), vy: o.vy ?? rand(-2.4, -.8), k, n: m, lv: o.lv, t: 0, hold: o.hold ?? 14, ph: rand(TAU), who: o.who }; G.drops.push(r); } return r;
   },
   list(L, x0, y0) { for (const [k, n, x, y, lv] of L) this.add(x !== undefined ? x * 16 + 8 : x0, y !== undefined ? y * 16 + 8 : y0, k, n, { lv }); },
   step() {
     const w = G.w, p = G.p; for (let i = G.drops.length - 1; i >= 0; i--) {
-      const d = G.drops[i]; d.t++; if (d.t > 60 * 60 * 6) { G.drops.splice(i, 1); continue; } const cx = d.x + 5, cy = d.y + 5, px = p.x + p.w / 2, py = p.y + p.h / 2, D = dist(cx, cy, px, py), R = d.k === 'coin' ? 60 + p.st.magnet * 14 : 38 + p.st.magnet * 16;
-      if (d.t > d.hold && !p.dead && D < R && (d.k.length > 0) && (d.k === 'coin' || d.k === 'seed' || d.k === 'dewdrop' || p.inv.room(d.k, 1, d.lv))) { const s = Math.min(7, 2 + (R - D) * .09 + d.t * .004); d.vx = lerp(d.vx, (px - cx) / D * s, .35); d.vy = lerp(d.vy, (py - cy) / D * s, .35); d.x += d.vx; d.y += d.vy; if (D < 15) { this.take(d, i); } continue; }
+      const d = G.drops[i]; d.t++; if (d.ask && G.tick - d.ask > 150) d.ask = 0; if (d.t > 60 * 60 * 6 && G.net !== 2) { G.drops.splice(i, 1); continue; } const cx = d.x + 5, cy = d.y + 5, px = p.x + p.w / 2, py = p.y + p.h / 2, D = dist(cx, cy, px, py), R = d.k === 'coin' ? 60 + p.st.magnet * 14 : 38 + p.st.magnet * 16;
+      if (d.t > d.hold && !p.dead && D < R && !d.ask && (G.net !== 2 || d.id) && (d.who === undefined || d.who === Net.slot) && (d.k === 'coin' || d.k === 'seed' || d.k === 'dewdrop' || p.inv.room(d.k, 1, d.lv))) { const s = Math.min(7, 2 + (R - D) * .09 + d.t * .004); d.vx = lerp(d.vx, (px - cx) / D * s, .35); d.vy = lerp(d.vy, (py - cy) / D * s, .35); d.x += d.vx; d.y += d.vy; if (D < 15) { this.take(d, i); } continue; }
       const wet = Phys.wet(w, d); d.vy += wet > .4 ? -.05 : .24; d.vx *= d.ground ? .82 : .985; if (wet) { d.vy *= .9; d.vx *= .94; } d.vy = clamp(d.vy, -6, 7); if (Math.abs(d.vx) < .02) d.vx = 0; Phys.move(w, d);
-      if (d.lava && ITEMS[d.k] && (ITEMS[d.k].rar || 0) < 1) { FX.burst(cx, cy, 6, { c: C.fire, e: GLOW, vy: -1 }); G.drops.splice(i, 1); }
+      if (d.lava && G.net !== 2 && ITEMS[d.k] && (ITEMS[d.k].rar || 0) < 1) { FX.burst(cx, cy, 6, { c: C.fire, e: GLOW, vy: -1 }); G.drops.splice(i, 1); }
     }
   },
-  take(d, i) {
-    const p = G.p; if (d.k === 'coin') { p.coins += d.n; sfx('coin', d.x, d.y); UI.got('coin', d.n); G.drops.splice(i, 1); return; } if (d.k === 'seed') { p.heal(15 * d.n); sfx('heart', d.x, d.y); G.drops.splice(i, 1); return; } if (d.k === 'dewdrop') { p.mana(30 * d.n); sfx('mana', d.x, d.y); G.drops.splice(i, 1); return; }
-    const left = p.inv.add(d.k, d.n, d.lv), got = d.n - left; if (got) { sfx('pick', d.x, d.y); UI.got(d.k, got); Quest.on('get', d.k, got); } if (left) { d.n = left; d.hold = d.t + 60; } else G.drops.splice(i, 1);
+  take(d, i) { if (G.net === 2) { Net.take(d); return; } const left = this.got(d); if (left) { d.n = left; d.hold = d.t + 60; } else G.drops.splice(i, 1); },
+  /* გმირი იღებს ნივთს; აბრუნებს, რამდენი ვერ ჩაეტია */
+  got(d) {
+    const p = G.p; if (d.k === 'coin') { p.coins += d.n; sfx('coin', d.x, d.y); UI.got('coin', d.n); return 0; } if (d.k === 'seed') { p.heal(15 * d.n); sfx('heart', d.x, d.y); return 0; } if (d.k === 'dewdrop') { p.mana(30 * d.n); sfx('mana', d.x, d.y); return 0; }
+    const left = p.inv.add(d.k, d.n, d.lv), got = d.n - left; if (got) { sfx('pick', d.x, d.y); UI.got(d.k, got); Quest.on('get', d.k, got); } return left;
   },
   draw(R) {
-    const q = R.q; for (const d of G.drops) { if (!R.sees(d.x, d.y, 10, 10, 30)) continue; const y = d.y + 5 + Math.sin(d.t * .05 + d.ph) * 1.4 - 1, it = ITEMS[d.k];
+    const q = R.q; for (const d of G.drops) { if (d.ask || (d.who !== undefined && d.who !== Net.slot) || !R.sees(d.x, d.y, 10, 10, 30)) continue; const y = d.y + 5 + Math.sin(d.t * .05 + d.ph) * 1.4 - 1, it = ITEMS[d.k];
       if (d.k === 'coin') { const s = SPR.coin[Math.floor(d.t / 7 + d.ph) & 3]; q.e = fx4(.35); q.spr(s, d.x - 1, y - 6); if (d.n > 20) q.spr(SPR.coin[0], d.x - 5, y - 3); if (d.n > 80) q.spr(SPR.coin[0], d.x + 4, y - 3); } else if (d.k === 'seed' || d.k === 'dewdrop') { q.e = GLOW; q.spr(SPR[d.k], d.x - 1, y - 6); } else { const s = SPR['i_' + d.k]; if (!s) continue; const z = Math.min(1, 15 / Math.max(s.w, s.h) * (it.kind === 'tile' && !it.furn ? .8 : 1)); if (it.rar > 1 || it.kind === 'wing') { q.c = colf(...hexf(RARITY[it.rar]), .5); q.e = ADD; q.rot(SPR.glow, d.x + 5, y, 0, undefined, undefined, .45, .45); q.reset(); G.light.add(d.x + 5, y, .3, .28, .2); } q.e = it.rar > 0 || it.kind === 'wing' ? fx4(.4) : fx4(.08); q.rot(s, d.x + 5, y, 0, undefined, undefined, z, z); }
       q.reset(); }
   },

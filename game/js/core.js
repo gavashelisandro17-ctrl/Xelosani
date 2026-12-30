@@ -76,6 +76,12 @@ const G = {
   w: null, p: null,        // სამყარო და მოთამაშე
   mobs: [], npcs: [], shots: [], drops: [], fx: [], texts: [], falls: [],
   boss: null, tick: 0, shake: 0, slow: 0,
+  net: 0,                  // 0 მარტო | 1 მასპინძელი | 2 სტუმარი
+  mates: [], tgt: null,    // მეგობრების გმირები; ვის უყურებს ახლა მტერი
 };
+/* ბოსი, რომელსაც მე ვებრძვი: ონლაინში შეიძლება მეგობარი შორს იბრძოდეს */
+const bossNear = () => G.boss && (!G.net || !G.p || dist(G.boss.x, G.boss.y, G.p.x, G.p.y) < 1800) ? G.boss : null;
+/* უახლოესი ცოცხალი გმირი: ჩემი ან მეგობრის */
+const heroNear = (x, y) => { let b = G.p, bd = b && !b.dead ? dist(x, y, b.cx, b.cy) : 1e9; for (const q of G.mates) { if (q.dead) continue; const d = dist(x, y, q.cx, q.cy); if (d < bd) { bd = d; b = q; } } return b; };
 /* კადრში: გავიდა თუ არა n ნაბიჯი. ნელ ეკრანზე ერთ კადრში რამდენიმე ნაბიჯია, ამიტომ ნაშთით შემოწმება ზოგჯერ აცდებოდა */
 const every = n => Math.floor(G.tick / n) !== Math.floor(G.tickP / n);

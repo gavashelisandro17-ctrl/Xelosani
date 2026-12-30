@@ -79,7 +79,7 @@ const heroSpec = (look, eq = {}) => {
 };
 
 function artCreatures() {
-  addHuman('hero', heroSpec({ skin: 0, hair: 0, style: 0, top: 0 }));
+  addHuman('hero', heroSpec({ skin: 0, hair: 0, style: 0, top: 0 })); /* მეგობრების გმირები: ადგილი ატლასში, ნახატი შემოსვლისას იცვლება */ for (let i = 1; i < 8; i++) addHuman('hero' + i, heroSpec({ skin: i & 3, hair: i % 6, style: i % 6, top: i }));
   /* სოფლელები */
   addHuman('n_bard', { hair: C.white, hs: 'short', beard: C.white, beard2: 1, hat: 'papakha', hatR: C.wool, top: C.purple, robe: 1, masri: 1, belt: C.gold[2], legs: C.dark }); addHuman('n_healer', { hair: C.white, hs: 'bun', hat: 'kerchief', hatR: C.dark, top: C.teal, robe: 2, apron: C.white, legs: C.dark, fat: 1 });
   addHuman('n_smith', { skin: LOOKS.skin[1], hair: LOOKS.hair[0], hs: 'short', beard: LOOKS.hair[0], top: C.leather, sleeve: 0, apron: C.dark, legs: C.dark, thick: 1.22 }); addHuman('n_trader', { hair: LOOKS.hair[1], hs: 'curly', beard: LOOKS.hair[1], top: C.gold, vest: C.red, legs: C.teal, hat: 'svan', hatR: C.red, fat: 1 });

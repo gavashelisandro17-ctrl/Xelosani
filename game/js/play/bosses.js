@@ -3,7 +3,7 @@
 const BOSS = {}, GB = .34;
 const BH = {
   set(b, st, t = 0) { b.last = b.st; b.st = st; b.t = t; b.n = 0; }, cx: b => b.x + b.w / 2, cy: b => b.y + b.h / 2,
-  touch(b, box, dmg) { const p = G.p; if (!p.dead && dmg && Phys.overlap(box, p, -4)) p.hurt(dmg, box.x + box.w / 2, { by: b.d.n, src: b }); },
+  touch(b, box, dmg, m) { const p = G.p; if (G.net === 1 && dmg) Net.box(b, box, dmg, m); if (!p.dead && dmg && Phys.overlap(box, p, -4)) p.hurt(dmg, box.x + box.w / 2, { by: b.d.n, src: b }); },
   pickNew(b, L) { const M = L.filter(k => k !== b.last || L.length < 2); return pick(M); },
   unstick(b) { const w = G.w; for (let i = 0; i < 12 && Phys.hitX(w, b.x, b.y, b.w, b.h); i++) b.y = Math.floor((b.y + b.h - .01) / 16) * 16 - b.h; if (Phys.hitX(w, b.x, b.y, b.w, b.h)) for (const s of [16, -16, 32, -32, 48, -48, 64, -64]) if (Phys.free(w, b.x + s, b.y, b.w, b.h)) { b.x += s; return; } },
   walk(b, dir, v) { const w = G.w; b.vx = approach(b.vx, dir * v, .14); if (b.ground && (b.hitL || b.hitR)) { const bx = Math.floor((b.cx + dir * (b.w / 2 + 8)) / 16), by = Math.floor((b.y + b.h - 4) / 16); let h = 1; while (h < 9 && w.solid(bx, by - h)) h++; b.vy = -Math.sqrt(2 * GB * (Math.min(h, 8) * 16 + 14)); b.hop = dir; } if (!b.ground && b.hop) b.vx = approach(b.vx, b.hop * v * 1.3, .3); else if (b.ground) b.hop = 0; b.vy = Math.min(b.vy + GB, 11); b.step = 1; Phys.move(w, b); b.anim += Math.abs(b.vx) * .045; if (b.ground && Math.abs(b.vx) > .4) { const f = Math.floor(b.anim) % 2; if (f !== b.ft) { b.ft = f; sfx('stomp', b.cx, b.y, .6); G.shake = Math.max(G.shake, 1.6); } } if (Phys.wet(w, b) > .5) b.vy -= .5; },
@@ -13,7 +13,7 @@ const BH = {
   fly(b) { b.vy = Math.min(b.vy + GB, 12); if (b.vy < 0 || b.y + b.h < b.ty - 26) { b.x += b.vx; b.y += b.vy; b.un = 1; return 0; } if (b.un) { b.un = 0; if (Phys.hitX(G.w, b.x, b.y, b.w, b.h)) this.unstick(b); } b.step = 1; Phys.move(G.w, b); if (b.ground) { b.air = 0; b.vx = 0; return 1; } return 0; },
   waves(b, v, dmg, only) { for (const s of only ? [only] : [-1, 1]) Shots.foe('ewave', b.cx + s * (b.w / 2 + 4), b.y + b.h - 8, s * v, 0, dmg, b.d.n); G.shake = Math.max(G.shake, 9); sfx('slam', b.cx, b.y); FX.puff(b.cx, b.y + b.h, 14); },
   /* ქვების ცვენა მოთამაშის თავზე */
-  rocks(b, n, dmg, sp = 190, k = 'rock') { const p = G.p, w = G.w; for (let i = 0; i < n; i++) { const x = p.cx + (i ? rand(-sp, sp) : p.vx * 20); let y = p.cy - 24, c = 0; while (c < 15 && !w.solid(Math.floor(x / 16), Math.floor((y - 16) / 16))) { y -= 16; c++; } const D = 34 + i * 9; Shots.foe(k, x, y + 6, 0, .6, dmg, b.d.n, { delay: D }); Events.after(Math.max(1, D - 26), () => { for (let q = 0; q < 5; q++) FX.add({ x: x + rand(-10, 10), y, vy: rand(.4, 1.6), c: pick(C.stone), z: 2, life: 30, g: .06 }); const f = Combat.floor(x, y + 20, 40); FX.ring(x, f - 2, 16, colf(1, .5, .3, .8), 26); }); } },
+  rocks(b, n, dmg, sp = 190, k = 'rock') { const p = G.tgt || G.p, w = G.w; for (let i = 0; i < n; i++) { const x = p.cx + (i ? rand(-sp, sp) : p.vx * 20); let y = p.cy - 24, c = 0; while (c < 15 && !w.solid(Math.floor(x / 16), Math.floor((y - 16) / 16))) { y -= 16; c++; } const D = 34 + i * 9; Shots.foe(k, x, y + 6, 0, .6, dmg, b.d.n, { delay: D }); Events.after(Math.max(1, D - 26), () => { for (let q = 0; q < 5; q++) FX.add({ x: x + rand(-10, 10), y, vy: rand(.4, 1.6), c: pick(C.stone), z: 2, life: 30, g: .06 }); const f = Combat.floor(x, y + 20, 40); FX.ring(x, f - 2, 16, colf(1, .5, .3, .8), 26); }); } },
   ring(b, k, n, v, dmg, off = 0, o = {}) { for (let i = 0; i < n; i++) { const a = off + i / n * TAU; Shots.foe(k, b.cx, b.cy, Math.cos(a) * v, Math.sin(a) * v, dmg, b.d.n, o); } },
   fan(b, k, n, v, dmg, sp, x, y, o = {}) { for (let i = 0; i < n; i++) Shots.aim(k, x ?? b.cx, y ?? b.cy, v, dmg, b.d.n, { off: (i - (n - 1) / 2) * sp, ...o }); },
   steer(b, tx, ty, v, a) { const dx = tx - b.cx, dy = ty - b.cy, D = Math.hypot(dx, dy) || 1, s = Math.min(v, D * .12); b.vx = lerp(b.vx, dx / D * s, a); b.vy = lerp(b.vy, dy / D * s, a); b.x += b.vx; b.y += b.vy; return D; },
@@ -23,21 +23,27 @@ const BH = {
 };
 
 const Bosses = {
-  wait: 0, next: null, away: 0,
+  wait: 0, next: null, away: 0, owner: null, tg: null, tgT: 0,
+  /* ვის ებრძვის: მარტო თამაშისას ჩემს გმირს, მეგობრებთან — ახლომყოფთაგან ერთ-ერთს, რამდენიმე წამით */
+  hero() {
+    if (!G.mates.length) return G.p; const L = [G.p, ...G.mates].filter(q => !q.dead), b = G.boss; if (!L.length) return G.p; if (!b) return L.includes(this.owner) ? this.owner : L[0]; const D = q => dist(b.cx, b.cy, q.cx, q.cy), max = b.d.leash || 1500;
+    if (!L.includes(this.tg) || --this.tgT <= 0 || D(this.tg) > max) { const N = L.filter(q => D(q) < Math.min(max, 1100)); this.tg = N.length ? pick(N) : L.reduce((a, q) => D(q) < D(a) ? q : a); this.tgT = randInt(300, 540); } return this.tg;
+  },
   call(k, slot) {
     const p = G.p, D = BOSS[k]; if (G.boss || this.wait || G.won === 1) { UI.msg('A boss fight is already under way', 'bad'); return; } const why = D.where(G.place, p, G.w.meta); if (why) { UI.msg(why, 'bad'); return; }
-    this.item = slot ? slot.k : null; if (slot) p.inv.take(slot.k, 1); this.wait = 130; this.next = k; sfx(D.call || 'horn', p.x, p.y); UI.msg(D.omen, 'bad'); G.shake = 6; Quest.on('call', k, 1);
+    const it = slot ? slot.k : null; if (slot) p.inv.take(it, 1); if (G.net === 2) Net.req('B', k, it || 0); else this.start(k, it, p);
   },
+  start(k, item, p) { const D = BOSS[k]; this.item = item; this.owner = p; this.wait = 130; this.next = k; Net.wide(() => { sfx(D.call || 'horn', p.x, p.y); UI.msg(D.omen, 'bad'); }); G.shake = 6; Quest.on('call', k, 1); },
   spawn(k) {
-    const d = BOSS[k], p = G.p, w = G.w, D = DIFF[w.meta.diff] || DIFF.normal, b = { k, d, boss: 1, w: d.w, h: d.h, x: p.x, y: p.y, vx: 0, vy: 0, dir: 1, t: 0, tt: 0, n: 0, st: 'in', anim: 0, flash: 0, cd: 70, parts: [], slide: 1, mul: 1, heavy: 0, get cx() { return this.x + this.w / 2; }, get cy() { return this.y + this.h / 2; } }; b.hp = b.max = Math.round(d.hp * D.hp); G.boss = b; G.mobs.push(b); d.init(b, p, w); this.away = 0; UI.boss(b); sfx('roar', b.cx, b.cy); G.shake = 12; G.stat.boss0 = G.tick; return b;
+    const d = BOSS[k], p = this.hero(), w = G.w, D = DIFF[w.meta.diff] || DIFF.normal, b = { k, d, boss: 1, w: d.w, h: d.h, x: p.x, y: p.y, vx: 0, vy: 0, dir: 1, t: 0, tt: 0, n: 0, st: 'in', anim: 0, flash: 0, cd: 70, parts: [], slide: 1, mul: 1, heavy: 0, get cx() { return this.x + this.w / 2; }, get cy() { return this.y + this.h / 2; } }; b.hp = b.max = Math.round(d.hp * D.hp * (1 + .6 * G.mates.length)); this.tgT = 0; G.boss = b; G.mobs.push(b); d.init(b, p, w); this.away = 0; UI.boss(b); sfx('roar', b.cx, b.cy); G.shake = 12; G.stat.boss0 = G.tick; return b;
   },
   step() {
-    const p = G.p, w = G.w; if (this.wait > 0) { if (p.dead) { this.wait = 0; return; } if (--this.wait % 26 === 0) { G.shake = Math.max(G.shake, 4); sfx('stomp', p.x, p.y, .8); } if (!this.wait) this.spawn(this.next); return; } const b = G.boss; if (!b) return; b.t++; b.tt++;
+    const p = this.hero(), w = G.w; if (this.wait > 0) { if (p.dead) { this.wait = 0; return; } if (--this.wait % 26 === 0) { G.shake = Math.max(G.shake, 4); sfx('stomp', p.x, p.y, .8); } if (!this.wait) this.spawn(this.next); return; } const b = G.boss; if (!b) return; if (G.mates.length) G.tgt = p; b.t++; b.tt++;
     if (b.dying) { this.dyingStep(b); return; } if (b.burn > 0) { b.burn--; if (b.burn % 20 === 0 && !b.safe) { const v = Math.round(6 + b.max * .0012); b.hp -= v; FX.text(b.cx, b.y, v, '#ff9a4a'); if (b.hp <= 0) { Combat.kill(b); return; } } if (G.tick % 4 === 0) FX.add({ x: b.cx + rand(-b.w / 2, b.w / 2), y: b.y + rand(b.h), vy: -.8, c: pick(C.fire), e: GLOW, z: 2.6, life: 18 }); }
     const rage = clamp(1 - b.hp / b.max, 0, 1); b.fr = undefined; b.shk = 0; b.d.tick(b, p, w, rage); if (b.d.lum) G.light.add(b.cx, b.cy, ...b.d.lum); for (const m of b.parts) if (m.flash) m.flash--;
     if (p.dead || dist(b.cx, b.cy, p.cx, p.cy) > (b.d.leash || 1500)) { if (++this.away > (p.dead ? 100 : 240)) this.leave(b); } else this.away = 0;
   },
-  leave(b) { UI.msg(`${b.d.n} has left`, 'dim'); FX.puff(b.cx, b.cy, 20); this.clear(b); if (this.item && ITEMS[this.item]) { if (G.p.inv.add(this.item, 1)) Drops.add(G.p.cx, G.p.cy, this.item, 1); UI.msg(`“${ITEMS[this.item].n}” was returned to you`, 'gold'); } b.d.gone?.(b); },
+  leave(b) { UI.msg(`${b.d.n} has left`, 'dim'); FX.puff(b.cx, b.cy, 20); this.clear(b); if (this.item && ITEMS[this.item] && this.owner && this.owner !== G.p) Net.gift(this.owner, this.item); else if (this.item && ITEMS[this.item]) { if (G.p.inv.add(this.item, 1)) Drops.add(G.p.cx, G.p.cy, this.item, 1); UI.msg(`“${ITEMS[this.item].n}” was returned to you`, 'gold'); } b.d.gone?.(b); },
   clear(b) { b.dead = b.gone = 1; for (const m of b.parts) m.dead = m.gone = 1; G.mobs = G.mobs.filter(m => m !== b && m.main !== b); G.shots = G.shots.filter(s => !s.foe); G.boss = null; UI.boss(null); },
   fell(b) { if (b.dying) return; b.hp = 0; b.dying = b.d.dieT || 170; b.vx *= .3; b.vy = 0; for (const s of G.shots) if (s.foe) s.life = 0; for (const m of G.mobs) if (!m.boss && !m.main && !m.friend && !m.d.passive && m.minion) Combat.kill(m); sfx('roar', b.cx, b.cy); G.slow = 26; G.shake = 14; b.d.fell?.(b); },
   dyingStep(b) {
@@ -45,7 +51,9 @@ const Bosses = {
     if (--b.dying > 0) return; const x = b.cx, y = b.cy; Combat.boom(x, y, 70, 0, {}); FX.burst(x, y, 70, { c: [...C.gold, ...C.sun], e: GLOW, v: 7, life: 60, g: .04, z: 3 }); FX.ring(x, y, 190, colf(1, .9, .55, 1), 34); UI.flash('#fff4cc', .8); G.shake = 18; this.loot(b, x, y); this.clear(b);
     const m = G.w.meta, first = !m.boss[b.k]; m.boss[b.k] = (m.boss[b.k] || 0) + 1; if (first) m.bossT[b.k] = m.day; UI.msg(`${d.n} has been defeated`, 'gold'); sfx('victory'); G.stat.bosses = (G.stat.bosses || 0) + 1; Quest.on('boss', b.k, 1); if (d.done) d.done(b, first);
   },
-  loot(b, x, y) { const d = b.d, m = G.w.meta, first = !m.boss[b.k], drop = (k, n = 1) => Drops.add(clamp(x + rand(-30, 30), 40, G.w.w * 16 - 40), y, k, n, { vy: -rand(2, 5), vx: rand(-2.4, 2.4) }); drop('coin', Math.round(d.coins * rand(.9, 1.1) * (1 + G.p.st.luck))); for (const [k, c, a = 1, n = a] of d.loot) if (chance(c)) drop(k, randInt(a, n)); if (first) for (const k of d.first || []) drop(k); else for (const k of d.first || []) if (chance(.35)) drop(k); const wk = 'wing' + (d.wing + 1); if (!m.wings[d.wing] && !G.p.inv.count(wk)) { const q = Drops.add(x, y, wk, 1, { vy: -4.5, vx: 0 }); void q; } for (let i = 0; i < 5; i++) drop('seed'); for (let i = 0; i < 3; i++) drop('dewdrop'); },
+  /* მეგობრებთან თამაშისას ყველას თავისი ნადავლი აქვს (who), ფრთა კი ერთია */
+  loot(b, x, y) { if (G.mates.length) { this.lootOf(b, x, y, 0, G.p.st.luck); for (const q of G.mates) this.lootOf(b, x, y, q.slot, q.st.luck); } else this.lootOf(b, x, y, undefined, G.p.st.luck); },
+  lootOf(b, x, y, who, luck) { const d = b.d, m = G.w.meta, first = !m.boss[b.k], drop = (k, n = 1) => Drops.add(clamp(x + rand(-30, 30), 40, G.w.w * 16 - 40), y, k, n, { vy: -rand(2, 5), vx: rand(-2.4, 2.4), who }); drop('coin', Math.round(d.coins * rand(.9, 1.1) * (1 + luck))); for (const [k, c, a = 1, n = a] of d.loot) if (chance(c)) drop(k, randInt(a, n)); if (first) for (const k of d.first || []) drop(k); else for (const k of d.first || []) if (chance(.35)) drop(k); const wk = 'wing' + (d.wing + 1); if (!who && !m.wings[d.wing] && !G.p.inv.count(wk)) { const q = Drops.add(x, y, wk, 1, { vy: -4.5, vx: 0 }); void q; } for (let i = 0; i < 5; i++) drop('seed'); for (let i = 0; i < 3; i++) drop('dewdrop'); },
   draw(b, R, q) { const sh = b.shk ? rand(-1.6, 1.6) : 0; q.e = fx4(b.d.glow || .06, 0, b.flash > 3 ? .6 : 0); b.d.draw(b, R, q, sh); },
 };
 
@@ -109,7 +117,11 @@ BOSS.veshapi = {
       case 'coil': { b.an = (b.t === 1 ? Math.atan2(b.cy - p.cy, b.cx - p.cx) : b.an) + .042; const r = 172; go(p.cx + Math.cos(b.an) * r, p.cy + Math.sin(b.an) * r, .2, 7.4); if (b.t > 50 && b.t % (hot ? 24 : 34) === 0) { b.jaw = 14; Shots.aim('spit', b.cx, b.cy, 4.2, 24, b.d.n, { lead: .2 }); sfx('spit', b.cx, b.cy, .7); } if (b.t > 260) { BH.set(b, 'hunt'); b.cd = randInt(180, 300); } break; }
     }
     b.x += b.vx; b.y += b.vy; b.y = Math.min(b.y, w.h * 16 - 80); if (b.jaw > 0) { b.jaw--; b.open = 1; } if (dist(b.cx, b.cy, p.cx, p.cy) < 90) b.open = 1; if (inG !== b.was) { b.was = inG; if (Math.abs(b.cx - p.cx) < 500) { FX.puff(b.cx, b.cy, 10); FX.burst(b.cx, b.cy, 16, { c: w.liq[Y * w.w + X] > 40 ? C.sky : C.wood, a: -1.57, sp: 1, v: 4 }); sfx(w.liq[Y * w.w + X] > 40 ? 'splash' : 'break_dirt', b.cx, b.cy); G.shake = Math.max(G.shake, 4); } }
-    let px = b.cx - Math.cos(Math.atan2(b.vy, b.vx)) * 10, py = b.cy - Math.sin(Math.atan2(b.vy, b.vx)) * 10; b.seg.forEach((s, i) => { const gap = i < 13 ? 25 : 19, a = Math.atan2(py - s.y, px - s.x), d = dist(s.x, s.y, px, py); s.x = px - Math.cos(a) * Math.min(gap, d); s.y = py - Math.sin(a) * Math.min(gap, d); s.a = a; px = s.x; py = s.y; const m = b.parts[i]; BH.at(m, s.x, s.y); if (i % 2 === 0 || i === 5) BH.touch(b, m, 24); }); BH.touch(b, b, b.d.dmg); G.light.add(b.seg[5].x, b.seg[5].y, .8, .6, .2);
+    this.chain(b); BH.touch(b, b, b.d.dmg);
+  },
+  /* ტანი თავს მიჰყვება; ონლაინში ყოველი მანქანა თვითონ ითვლის */
+  chain(b) {
+    let px = b.cx - Math.cos(Math.atan2(b.vy, b.vx)) * 10, py = b.cy - Math.sin(Math.atan2(b.vy, b.vx)) * 10; b.seg.forEach((s, i) => { const gap = i < 13 ? 25 : 19, a = Math.atan2(py - s.y, px - s.x), d = dist(s.x, s.y, px, py); s.x = px - Math.cos(a) * Math.min(gap, d); s.y = py - Math.sin(a) * Math.min(gap, d); s.a = a; px = s.x; py = s.y; const m = b.parts[i]; BH.at(m, s.x, s.y); if (i % 2 === 0 || i === 5) BH.touch(b, m, 24); }); G.light.add(b.seg[5].x, b.seg[5].y, .8, .6, .2);
   },
   draw(b, R, q) { for (let i = b.seg.length - 1; i >= 0; i--) { const s = b.seg[i], fl = b.parts[i].flash > 3 || b.flash > 5 && b.dying ? .6 : 0, f = Math.cos(s.a) < 0 ? -1 : 1; if (!R.sees(s.x - 40, s.y - 40, 80, 80)) continue; q.e = fx4(i === 5 ? .7 : .06, 0, fl); const S = i === 20 ? SPR.vesh_t : i === 5 ? SPR.vesh_f : SPR.vesh_b[i < 9 ? i & 1 : i < 13 ? 2 : i < 17 ? 3 : 4]; q.rot(S, s.x, s.y, s.a, i === 20 ? 40 : S.w / 2, S.h / 2, 1, f); if (i === 5) { q.c = 0x60ffffff; q.e = ADD; q.rot(SPR.glow, s.x, s.y, 0, undefined, undefined, 1.1, 1.1); q.c = WHITE; } } const a = Math.atan2(b.vy, b.vx), f = Math.cos(a) < 0 ? -1 : 1; q.e = fx4(.1, 0, b.flash > 3 ? .6 : 0); q.rot(SPR.vesh_h[b.open ? 1 : 0], b.cx, b.cy, a, 24, 30, 1, f); },
 };

@@ -111,7 +111,7 @@ const Music = {
   start() { if (this.timer) return; this.timer = setInterval(() => this.pump(), 90); },
   /* რომელი თემა უხდება ახლანდელ ადგილს */
   choose() {
-    if (G.mode !== 'play') return 'title'; if (G.won === 1) return 'ending'; if (G.boss) return G.boss.dying ? '' : G.boss.d.music; if (Bosses.wait || G.p.dead) return ''; const pl = G.place, n = !G.day; if (pl === 'fort' || pl === 'kaji' || G.ev === 'kudi' && !['cave', 'deep', 'sky', 'under'].includes(pl)) return 'kajeti'; if (['cave', 'deep', 'sky', 'under'].includes(pl)) return pl; if (n) return 'night'; if (G.town > 2) return 'village'; return pl === 'forest' || pl === 'meadow' || !THEMES[pl] ? 'day' : pl;
+    if (G.mode !== 'play') return 'title'; if (G.won === 1) return 'ending'; if (bossNear()) return bossNear().dying ? '' : bossNear().d.music; if (Bosses.wait || G.p.dead) return ''; const pl = G.place, n = !G.day; if (pl === 'fort' || pl === 'kaji' || G.ev === 'kudi' && !['cave', 'deep', 'sky', 'under'].includes(pl)) return 'kajeti'; if (['cave', 'deep', 'sky', 'under'].includes(pl)) return pl; if (n) return 'night'; if (G.town > 2) return 'village'; return pl === 'forest' || pl === 'meadow' || !THEMES[pl] ? 'day' : pl;
   },
   pump() {
     const c = Snd.ctx; if (!c || c.state !== 'running' || !this.on) return; const now = c.currentTime, w = this.choose(); if (w !== this.want) { this.want = w; this.wantT = now; } const boss = w === '' || THEMES[w]?.boss || this.cur?.T0.boss, hold = boss || !this.cur ? .1 : 3.2; if (this.want !== this.name && now - this.wantT > hold) this.play(w); if (every(7) || G.mode !== 'play') Snd.ambient(); if (this.cur) this.sched(this.cur, now + .42);
