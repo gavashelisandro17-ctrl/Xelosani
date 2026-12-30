@@ -50,8 +50,11 @@ var Kit = (() => {
   class Model {
     constructor() {
       this.parts = Object.fromEntries(SLOTS.map(s => [s, { p: [], n: [], uv: [], e: [] }]));
-      this.m = new T.Matrix4();
+      this.m = new T.Matrix4(); this.log = []; this.tag = null;
     }
+
+    /* Everything fn adds belongs to a part that can move on its own, such as a magazine. See moves.js. */
+    part(tag, fn) { const keep = this.tag; this.tag = tag; fn(this); this.tag = keep; return this; }
 
     /* Run fn with everything it adds moved / rotated / scaled. */
     at(o, fn) {
@@ -82,8 +85,8 @@ var Kit = (() => {
         P[i * 3] = v.x; P[i * 3 + 1] = v.y; P[i * 3 + 2] = v.z;
       }
       const F = new Float32Array(n), map = new Map(), cos = Math.cos(crease);
-      let D = 0;
-      const key = i => (Math.round(P[i * 3] * 2e3) * 131072 + Math.round(P[i * 3 + 1] * 2e3)) * 131072 + Math.round(P[i * 3 + 2] * 2e3);
+      let D = 0; const box = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]; for (let i = 0; i < n * 3; i++) { const k = i % 3; if (P[i] < box[k]) box[k] = P[i]; if (P[i] > box[k + 3]) box[k + 3] = P[i]; }
+      const from = out.p.length / 3; const key = i => (Math.round(P[i * 3] * 2e3) * 131072 + Math.round(P[i * 3 + 1] * 2e3)) * 131072 + Math.round(P[i * 3 + 2] * 2e3);
       const keys = new Array(n);
       for (let i = 0; i < n; i += 3) {
         const a = i * 3, ux = P[a + 3] - P[a], uy = P[a + 4] - P[a + 1], uz = P[a + 5] - P[a + 2];
@@ -119,6 +122,7 @@ var Kit = (() => {
           out.e.push(e);
         }
       }
+      this.log.push({ slot, from, to: out.p.length / 3, box, tag: this.tag });
       return this;
     }
 

@@ -2,7 +2,7 @@
 const test = require('node:test'), assert = require('node:assert/strict'), vm = require('node:vm'), fs = require('node:fs'), path = require('node:path');
 const js = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 globalThis.window = globalThis.self = globalThis;
-for (const f of ['vendor/three.min.js', 'js/kit.js', 'js/trim.js', 'js/models-guns.js', 'js/models-trim.js', 'js/models-gear.js', 'js/finishes.js', 'js/catalog.js', 'js/wardrobe.js', 'js/figure.js', 'js/arsenal.js', 'js/world.js', 'js/maps.js', 'js/match.js']) vm.runInThisContext(js(f), { filename: f });
+for (const f of ['vendor/three.min.js', 'js/kit.js', 'js/trim.js', 'js/models-guns.js', 'js/models-trim.js', 'js/models-gear.js', 'js/finishes.js', 'js/catalog.js', 'js/wardrobe.js', 'js/hands.js', 'js/figure.js', 'js/arsenal.js', 'js/moves.js', 'js/rig.js', 'js/world.js', 'js/maps.js', 'js/match.js']) vm.runInThisContext(js(f), { filename: f });
 const seeded = s => () => (s = (s * 48271) % 2147483647) / 2147483647;
 const run = (m, seconds = 1e4, each) => { const out = []; for (let i = 0; i < seconds * 60 && !m.over; i++) { if (each) each(i); m.step(1 / 60); out.push(...m.events.splice(0)); } return out; };
 /* A quiet range: you, one bot that does nothing, and any weapon you like. */
@@ -70,4 +70,36 @@ test('gear does what it says', () => {
 test('coins follow from what you did', () => {
   const m = MATCH.create({ map: MAPS[0], mode: 'team', level: 2, random: seeded(5) }), me = m.me; me.kills = 40; me.coins = 40 * MATCH.PAY.kill; m.finish();
   assert.equal(m.over.mine, true); assert.equal(m.over.coins, (400 + MATCH.PAY.win) * MATCH.LEVELS[2].pay);
+});
+
+test('every weapon can be held, swung or loaded', () => {
+  const finite = (name, rows) => rows.forEach((k, i) => {
+    assert.ok(k.every(v => typeof v !== 'number' || Number.isFinite(v)), `${name}: key ${i} has a hole`);
+    if (i) assert.ok(k[0] >= rows[i - 1][0], `${name}: key ${i} goes back in time`);
+  });
+  for (const a of ARSENAL.list) {
+    if (a.slot === 'gear') continue;
+    const w = MOVES.weapon(a.cat), name = a.model;
+    assert.ok(w.F.R && w.F.R.p.toArray().every(Number.isFinite), `${name}: nowhere for the right hand`);
+    for (const k in w.parts) assert.ok(w.parts[k].attributes.position.count > 0, `${name}: ${k} is empty`);
+    if (a.act === 'melee' && !a.level) {
+      const rest = MOVES.restOf(w);
+      for (let n = 0; n < 4; n++) {
+        const keys = MOVES.swing(w, n); finite(name, keys);
+        assert.ok(keys.some(k => Math.abs(k[0] - Math.max(0.05, a.wind || 0.05)) < 1e-6), `${name}: the blade is late for its own hit`);
+        assert.deepEqual(keys[keys.length - 1].slice(1), rest, `${name}: a swing ends where the next one starts`);
+        assert.ok(keys[keys.length - 1][0] <= Math.max(60 / a.rpm, 0.2), `${name}: a swing outlasts the weapon`);
+      }
+      continue;
+    }
+    if (!a.reload) continue;
+    for (const empty of [true, false]) {
+      const p = MOVES.plan(w, empty, empty ? a.mag : 1), S = Rig.create(false);
+      for (const k of ['L', 'R']) if (p[k]) finite(`${name} ${k}`, p[k]); for (const k in p.X) if (p.X[k]) finite(`${name} ${k}`, p.X[k]);
+      assert.ok(p.cues.some(c => c[1] !== 'spill'), `${name}: loads without a sound`);
+      let heard = 0; for (let t = 0; t <= 100; t++) { S.step(w, { load: t / 100, empty, missing: empty ? a.mag : 1, since: 9, ammo: empty ? 0 : 1, trigger: 0, spin: 0 }); heard += S.cues.length; assert.ok([...S.R.p.toArray(), ...(S.two ? S.L.p.toArray() : []), ...S.g].every(Number.isFinite), `${name}: lost a hand at ${t}%`); }
+      assert.equal(heard, p.cues.length, `${name}: a sound was skipped or played twice`);
+      const R = S.R.p.clone(); S.step(w, { load: -1, empty: false, missing: 1, since: 9, ammo: a.mag, trigger: 0, spin: 0 }); assert.ok(R.distanceTo(S.R.p) < 0.03, `${name}: the right hand jumps after loading`);
+    }
+  }
 });

@@ -3,7 +3,7 @@
    Units while modelling: 1 = 10 cm. y is up, -z is the front, and every chunk is drawn in the space of its own bone. */
 var Figure = (() => {
   const T = THREE, U = 0.1, { SLOTS } = WARDROBE;
-  const B = { pelvis: 0, torso: 1, head: 2, armR: 3, foreR: 4, armL: 5, foreL: 6, thighR: 7, shinR: 8, thighL: 9, shinL: 10 }, BN = 11;
+  const B = { pelvis: 0, torso: 1, head: 2, armR: 3, foreR: 4, armL: 5, foreL: 6, thighR: 7, shinR: 8, thighL: 9, shinL: 10, handR: 11, handL: 12 }, BN = 13;
   const LIMB = { arm: 2.7, fore: 2.7, thigh: 3.8, shin: 3.7 };
   const SKIN = '#eeb088', SHADE = '#c97f5b', HAIR = '#4b2a1a', INK = '#17150f', PI = Math.PI;
   const mix = (a, b, t) => a + (b - a) * t, unit = t => Math.min(1, Math.max(0, t)), soft = t => { t = unit(t); return t * t * (3 - 2 * t); }, pow = (v, e) => Math.sign(v) * Math.abs(v) ** e;
@@ -112,12 +112,17 @@ var Figure = (() => {
     mouth: d => d.head(m => m.tube('body', [[-0.4, 0.72, -1.3], [0, 0.6, -1.33], [0.4, 0.72, -1.3]], 0.07), 1),
     arm: d => d.arms(m => { limb(m, 'paint', -LIMB.arm, 0.62, 0.79, { up: 1, low: 1 }); tubeY(m, 'accent', -LIMB.arm + 0.26, -LIMB.arm + 0.44, 0.68, 0.68, { seg: 14 }); }),
     fore: d => d.fores(m => { limb(m, 'paint', -LIMB.fore, 0.58, 0.62, { up: 1 }); tubeY(m, 'accent', -LIMB.fore + 0.76, -LIMB.fore + 0.94, 0.66, 0.66, { seg: 14 }); }),
-    hand: d => d.fores((m, k) => hand(m, 'paint', k)),
+    hand: d => { d.hands((m, k) => hand(m, 'paint', k), 'detail'); d.hands((m, k) => mitten(m, 'paint', k), 'shape'); },
     thigh: d => d.thighs(m => { limb(m, 'paint', -LIMB.thigh, 0.8, 0.88, { up: 1, low: 1 }); tubeY(m, 'accent', -LIMB.thigh + 0.31, -LIMB.thigh + 0.49, 0.86, 0.86, { seg: 14 }); }),
     shin: d => d.shins(m => { limb(m, 'paint', -LIMB.shin, 0.74, 0.8, { up: 1 }); tubeY(m, 'accent', -LIMB.shin + 0.41, -LIMB.shin + 0.59, 0.81, 0.81, { seg: 14 }); }),
     foot: d => d.shins(m => blob(m, 'paint', 0, -LIMB.shin - 0.4, -0.45, 1.7, 1.15, 2.6, 0.65, 18))
   };
-  const hand = (m, s, k, g = 0) => { m.ball(s, 0, -LIMB.fore, 0, 0.86 + g, { seg: 16 }); m.ball(s, -k * 0.5, -LIMB.fore + 0.25, -0.5, 0.34 + g, { seg: 14, sy: 1.4 }); };
+  /* A fist that holds things: see hands.js. FIST is its size; its own bone lies in the palm. */
+  const FIST = 1.32, hand = (m, s, k, g = 0) => { const f = Hands.fist(k, g / FIST).clone(); f.scale(FIST, FIST, FIST); m.add(s, f, null, 1.1); };
+  /* Its outline is drawn from a plain block: lines between the fingers would be a mess. */
+  const mitten = (m, s, k, g = 0) => blob(m, s, -k * 0.17 * FIST, 0.01, -0.02 * FIST, 0.72 * FIST + g, 0.94 * FIST + g, 1.04 * FIST + g, 0.7, 14);
+  /* From the space of a hand to that of its forearm, when the hand hangs in line with it. */
+  const HANG = new T.Matrix4().set(1, 0, 0, 0, 0, 0, 1, -LIMB.fore - 0.12, 0, -1, 0, 0, 0, 0, 0, 1);
 
   /* ---------- hair and hats ---------- */
   /* Where hair starts: at the forehead, above the ear, at the neck. */
@@ -279,7 +284,7 @@ var Figure = (() => {
   garments.shoes = shoes;
 
   /* ---------- from chunks to meshes ---------- */
-  const PAIRS = { arms: ['armR', 'armL'], fores: ['foreR', 'foreL'], thighs: ['thighR', 'thighL'], shins: ['shinR', 'shinL'], torso: ['torso'], head: ['head'] };
+  const PAIRS = { arms: ['armR', 'armL'], fores: ['foreR', 'foreL'], hands: ['handR', 'handL'], thighs: ['thighR', 'thighL'], shins: ['shinR', 'shinL'], torso: ['torso'], head: ['head'] };
   const GLOVE = 64, METAL = 0, GLOSS = 128, MATT = 255; /* kept in the alpha of the vertex colour, see coat() */
   /* A kit model whose boxes have fewer, still round enough, corners: a crowd is wearing these. */
   const model = () => { const m = new Kit.Model(), ex = m.ex; m.box = function (...a) { m.ex = (s, o, d, q) => ex.call(m, s, o, d, { ...q, seg: 2 }); try { return Kit.Model.prototype.box.apply(m, a); } finally { delete m.ex; } }; return m; };
@@ -288,12 +293,12 @@ var Figure = (() => {
     const o = { chunks: [], cover: new Set(), shine: { steel: METAL, glass: GLOSS }, palm: null }, d = {
       cover: (...l) => l.forEach(c => o.cover.add(c)), shine: s => { o.shine[s] = METAL; },
       /* Gloves. In first person the hand is drawn differently, so these are marked and can be left out. */
-      palm: (s, g) => { o.palm = s; o.cover.add('hand'); PAIRS.fores.forEach((b, i) => { const m = model(); hand(m, s, i ? -1 : 1, g); o.chunks.push({ bone: B[b] + GLOVE, parts: m.parts, kind: 'solid' }); }); },
+      palm: (s, g) => { o.palm = s; o.cover.add('hand'); PAIRS.hands.forEach((b, i) => { const m = model(); hand(m, s, i ? -1 : 1, g); o.chunks.push({ bone: B[b] + GLOVE, parts: m.parts, kind: 'detail' }); }); d.hands((m, k) => mitten(m, s, k, g), 'shape'); },
       hang: f => { o.hang = f; },
       /* Openings are only drawn when a garment is shown on its own. */
       hole: (w, y, r, q = {}) => PAIRS[w].forEach(b => { const m = new Kit.Model(); m.at({ y, z: q.z || 0, sz: q.sz || 1 }, () => m.cyl('glass', 0, -0.02, 0, 0.04, r, { axis: 'y', b: 0, seg: 24 })); o.chunks.push({ bone: B[b], parts: m.parts, kind: 'hole' }); })
     };
-    for (const w in PAIRS) d[w] = (f, detail) => PAIRS[w].forEach((b, i) => { const m = model(); f(m, i ? -1 : 1); o.chunks.push({ bone: B[b], parts: m.parts, kind: detail ? 'detail' : 'solid' }); });
+    for (const w in PAIRS) d[w] = (f, kind) => PAIRS[w].forEach((b, i) => { const m = model(); f(m, i ? -1 : 1); o.chunks.push({ bone: B[b], parts: m.parts, kind: kind === 1 ? 'detail' : kind || 'solid' }); });
     fn(d); return o;
   };
   /* Vertices that share position, normal and colour are stored once. */
@@ -327,7 +332,7 @@ var Figure = (() => {
           /* The print is wrapped round the body from the front. */
           const u = !cloth ? 0 : (round && f < 2 ? (mid + Math.atan2(Math.sin(Math.atan2(x, -z) - mid), Math.cos(Math.atan2(x, -z) - mid))) * 1.02 : f === 1 ? Math.sign(a) * (A + z + D) : x) / 6.4 + 0.5, v = !cloth ? 0 : (f === 2 ? y - z : y) / 3.2 + 0.13;
           const col = cloth ? white : o.grad && s === 'paint' ? blend(o.grad, o.across ? x : y, MATT) : flat;
-          to.put(x, y, z, a, b, e, col, u, v, bone); if (kind === 'solid') out.hull.put(x, y, z, a, b, e, none, 0, 0, bone);
+          if (kind !== 'shape') to.put(x, y, z, a, b, e, col, u, v, bone); if (kind === 'solid' || kind === 'shape') out.hull.put(x, y, z, a, b, e, none, 0, 0, bone);
         }
       }
     }
@@ -390,7 +395,7 @@ var Figure = (() => {
   const REST = (() => {
     const at = [], set = (b, x, y, z, rx = 0, rz = 0) => { at[b] = new T.Matrix4().makeRotationFromEuler(new T.Euler(rx, 0, rz)).setPosition(x, y, z); };
     set(B.pelvis, 0, 8.75, 0); set(B.torso, 0, 9.65, 0); set(B.head, 0, 14.4, 0);
-    for (const [s, k] of [['R', 1], ['L', -1]]) { const a = 0.34, f = 0.16, x = k * 2.15, y = 13.35, ex = x + k * Math.sin(a) * LIMB.arm, ey = y - Math.cos(a) * LIMB.arm; set(B['arm' + s], x, y, 0, 0, k * a); set(B['fore' + s], ex, ey, 0, 0.22, k * f); const h = 0.075, kx = k * 0.95 + k * Math.sin(h) * LIMB.thigh, ky = 8.4 - Math.cos(h) * LIMB.thigh; set(B['thigh' + s], k * 0.95, 8.4, 0, 0, k * h); set(B['shin' + s], kx, ky, 0); }
+    for (const [s, k] of [['R', 1], ['L', -1]]) { const a = 0.34, f = 0.16, x = k * 2.15, y = 13.35, ex = x + k * Math.sin(a) * LIMB.arm, ey = y - Math.cos(a) * LIMB.arm; set(B['arm' + s], x, y, 0, 0, k * a); set(B['fore' + s], ex, ey, 0, 0.22, k * f); at[B['hand' + s]] = at[B['fore' + s]].clone().multiply(HANG); const h = 0.075, kx = k * 0.95 + k * Math.sin(h) * LIMB.thigh, ky = 8.4 - Math.cos(h) * LIMB.thigh; set(B['thigh' + s], k * 0.95, 8.4, 0, 0, k * h); set(B['shin' + s], kx, ky, 0); }
     return at;
   })();
   const fit = (g, w, h, d) => { g.computeBoundingBox(); const s = g.boundingBox.getSize(new T.Vector3()), k = Math.min(w / s.x, h / s.y, d / s.z); g.center(); g.scale(k, k, k); g.computeBoundingBox(); g.computeBoundingSphere(); return g; };
@@ -407,7 +412,7 @@ var Figure = (() => {
   };
 
   return {
-    B, BN, LIMB, U, SKIN, HAIR, coat,
+    B, BN, LIMB, U, SKIN, HAIR, FIST, HANG, coat,
     /* A dressed figure with bones, and the shape its outline is drawn from. */
     dress(o) { const l = layers(o); return { geo: join(l), hull: rough(join(l, { hull: true })) }; },
     /* The same, standing still and facing the viewer, scaled to fit a frame. */

@@ -53,7 +53,7 @@ var createPlay = ({ game, el, num, thumb, toast, coins, go, view, fit, paper, op
   const start = () => {
     ready(); for (const k in hud) delete hud[k]; keys.clear(); Object.assign(mouse, { fire: false, aim: false }); Object.assign(tap, { fire: false, aim: false, crouch: false }); $('t-aim').classList.remove('on'); $('t-crouch').classList.remove('on');
     const map = MAPS[mi], load = game.loadout();
-    const match = MATCH.create({ map, mode: set.mode, level: set.level, loadout: load }), arena = Arena.view(match, { lite: touch, calm: Stage.calm, outfit: game.outfit() });
+    const match = MATCH.create({ map, mode: set.mode, level: set.level, loadout: load }), arena = Arena.view(match, { lite: touch, calm: Stage.calm, outfit: game.outfit(), cue: c => Sound.play('c_' + c, null, { gain: 0.6, pan: 0 }) });
     S = { map, match, arena, state: 'load', count: 3, slow: 1, t: 0, ax: 0, ay: 0, load, locked: false, tries: 0, feed: [], frames: 0, spent: 0, good: 0, mult: 0, said: 0 };
     document.body.classList.toggle('touch', touch); view('match'); paper(map.paper);
     for (const id of ['down', 'pause', 'end', 'board']) $(id).hidden = true; $('hud').hidden = true; $('touch').hidden = true; $('feed').replaceChildren(); $('pain').replaceChildren(); $('say').textContent = $('note').textContent = '';
@@ -179,7 +179,7 @@ var createPlay = ({ game, el, num, thumb, toast, coins, go, view, fit, paper, op
     fire: ({ p, a }) => Sound.play(a.quiet && a.act === 'gun' ? 'hush' : a.snd, null, from(p, p === S.match.me ? 0.62 : 0.8)),
     step: ({ p }, me) => { if (p === me || p.team !== me.team || !S.match.teams) Sound.play('foot', null, from(p, p === me ? 0.3 : 0.9)); },
     jump: ({ p }) => Sound.play('jump', null, from(p, 0.4)), land: ({ p, v }) => { if (v > 4) Sound.play('foot', null, from(p, 0.9)); },
-    reload: ({ p }) => Sound.play('out', null, from(p, 0.6)), loaded: ({ p }) => Sound.play('into', null, from(p, 0.6)), dry: ({ p }, me) => { if (p === me) Sound.play('dry'); }, swap: ({ p }, me) => { if (p === me) Sound.play('swap', null, from(p, 0.7)); },
+    reload: ({ p }, me) => { if (p !== me) Sound.play('out', null, from(p, 0.6)); }, loaded: ({ p }, me) => { if (p !== me) Sound.play('into', null, from(p, 0.6)); }, dry: ({ p }, me) => { if (p === me) Sound.play('dry'); }, swap: ({ p }, me) => { if (p === me) Sound.play('swap', null, from(p, 0.7)); },
     hit: ({ p, head, fire }, me, m) => { if (p !== me) return; flash(head); if (!fire || m.time - (S.burnt || 0) > 0.12) { S.burnt = m.time; Sound.play(head ? 'head' : 'hit'); } },
     hurt: ({ p, from: f, n }, me) => { if (p !== me) return; Sound.play('hurt', null, { gain: clamp(n / 40, 0.25, 0.8), pan: 0 }); if (f) { const q = el('i'); q.from = f; q.life = 0.9; $('pain').append(q); while ($('pain').children.length > 5) $('pain').firstChild.remove(); } },
     wall: e => { const d = at(e.x, e.z, 0.55); if (d.gain > 0.1) Sound.play('chip', null, d); }, blast: e => Sound.play('boom', null, at(e.x, e.z, 1.3)), smoke: e => Sound.play('smoke', null, at(e.x, e.z, 1)), bounce: e => Sound.play('bounce', null, at(e.x, e.z, 0.7)), block: ({ p }) => Sound.play('clang', null, from(p, 0.7)),

@@ -76,13 +76,13 @@ var ARSENAL = (() => {
 
     mace: ['blade', { dmg: 68, rpm: 85, hold: [-1.35, 0], sup: [-2.1, 0], reach: 2.4, two: 0 }],
     flail: ['blade', { dmg: 76, rpm: 72, hold: [-1.4, 0.7], sup: [-2.2, 0.7], arc: 90, two: 0 }],
-    trident: ['blade', { dmg: 62, rpm: 85, hold: [-0.4, 0], sup: [-2.2, 0], reach: 3.4, arc: 35, poke: 1 }],
-    halberd: ['blade', { dmg: 84, rpm: 60, hold: [-0.8, 0], sup: [-2.5, 0], reach: 3.5, wind: 0.24 }],
+    trident: ['blade', { dmg: 62, rpm: 85, hold: [-2.2, 0], sup: [-0.4, 0], reach: 3.4, arc: 35, poke: 1 }],
+    halberd: ['blade', { dmg: 84, rpm: 60, hold: [-2.5, 0], sup: [-0.8, 0], reach: 3.5, wind: 0.24 }],
     scimitar: ['blade', { dmg: 58, rpm: 110, hold: [-0.7, 0], two: 0 }],
     warhammer: ['blade', { dmg: 120, rpm: 48, hold: [-1.7, 0], sup: [-2.6, 0], wind: 0.32, move: 0.98 }],
     battleaxe: ['blade', { dmg: 105, rpm: 54, hold: [-1.4, 0], sup: [-2.5, 0], wind: 0.28 }],
     longsword: ['blade', { dmg: 70, hold: [-0.5, 0], sup: [-1.15, 0] }],
-    scythe: ['blade', { dmg: 72, rpm: 66, hold: [-0.3, -0.05], sup: [-2.1, -0.28], arc: 110, reach: 3 }],
+    scythe: ['blade', { dmg: 72, rpm: 66, hold: [-2.1, -0.28], sup: [-0.3, -0.05], arc: 110, reach: 3 }],
     katana: ['blade', { dmg: 64, rpm: 105, hold: [-0.55, 0], sup: [-1.5, 0], move: 1.1 }],
 
     musket: ['sniper', { dmg: 135, rpm: 60, mag: 1, reload: 2.1, scope: 0, zoom: 0.5, hip: 2, ads: 0.15, hold: [-0.6, -0.35], sup: [3.6, -0.3] }],
@@ -97,13 +97,13 @@ var ARSENAL = (() => {
     antimateriel: ['sniper', { dmg: 155, rpm: 38, mag: 5, reload: 3.4, kick: 6, move: 0.8, zoom: 0.2 }],
 
     harpoon: ['heavy', { act: 'shot', shot: 'bolt', speed: 62, fall: 4, dmg: 125, rpm: 60, mag: 1, reload: 1.5, auto: 0, hip: 0.6, ads: 0.1, kick: 3, zoom: 0.6, snd: 'bow', move: 0.95 }],
-    watercooled: ['heavy', { dmg: 27, rpm: 600, mag: 120, reload: 4.6, move: 0.74, hold: [-0.4, -0.35], sup: [1.2, -0.7] }],
+    watercooled: ['heavy', { dmg: 27, rpm: 600, mag: 120, reload: 4.6, move: 0.74, hold: [-0.6, -0.12] }],
     revolvinglauncher: ['heavy', { act: 'shot', shot: 'shell', speed: 26, fall: 12, dmg: 20, blast: 88, size: 3.6, rpm: 110, mag: 6, reload: 3.4, auto: 0, hip: 0.8, ads: 0.4, kick: 2.6, snd: 'thump', move: 0.88 }],
     lightmg: ['heavy', { dmg: 30, rpm: 700, mag: 75 }],
     flamethrower: ['heavy', { act: 'flame', dmg: 9, rpm: 900, mag: 120, reload: 3, reach: 9, arc: 11, head: 1, kick: 0, snd: 'flame', move: 0.9 }],
     rocket: ['heavy', { act: 'shot', shot: 'rocket', speed: 34, fall: 0, dmg: 60, blast: 125, size: 4.8, rpm: 60, mag: 1, reload: 2.4, auto: 0, hip: 0.6, ads: 0.2, kick: 4, snd: 'rocket', move: 0.86 }],
     missilepod: ['heavy', { act: 'shot', shot: 'rocket', speed: 40, fall: 0, dmg: 20, blast: 62, size: 3, rpm: 260, mag: 4, reload: 3.2, hip: 1.8, ads: 1, kick: 1.6, snd: 'rocket', move: 0.86 }],
-    deckcannon: ['heavy', { act: 'shot', shot: 'ball', speed: 30, fall: 10, dmg: 110, blast: 120, size: 4.4, rpm: 60, mag: 1, reload: 2.2, auto: 0, hip: 0.8, ads: 0.5, kick: 5, snd: 'thump', move: 0.8, hold: [-0.9, 0.1], sup: [0.6, -0.4] }],
+    deckcannon: ['heavy', { act: 'shot', shot: 'ball', speed: 30, fall: 10, dmg: 110, blast: 120, size: 4.4, rpm: 60, mag: 1, reload: 2.2, auto: 0, hip: 0.8, ads: 0.5, kick: 5, snd: 'thump', move: 0.8, hold: [-1.02, 0.35] }],
     railcannon: ['heavy', { dmg: 118, rpm: 50, mag: 4, reload: 2.8, auto: 0, pierce: 1, hip: 1, ads: 0.05, kick: 3.4, zoom: 0.45, near: 90, far: 120, low: 1, snd: 'rail', move: 0.86, beam: 1 }],
     minigun: ['heavy', { dmg: 19, rpm: 1150, mag: 160, reload: 4.4, spin: 0.55, hip: 2.6, ads: 1.6, kick: 0.22, move: 0.72, hold: [-0.7, 0.2], sup: [1.2, 0.95] }],
 
@@ -114,7 +114,7 @@ var ARSENAL = (() => {
     crossbow: ['rifle', { act: 'shot', shot: 'bolt', speed: 75, fall: 4, dmg: 105, rpm: 80, mag: 1, reload: 1.35, auto: 0, hip: 0.8, ads: 0.05, kick: 1.4, zoom: 0.45, quiet: 1, snd: 'bow', hold: [-0.6, -0.65], sup: [1, -0.3] }],
     chainsaw: ['blade', { dmg: 17, rpm: 720, reach: 2.3, arc: 45, wind: 0, back: 1, snd: 'saw', hold: [-2.05, -0.35], sup: [0.1, 0.92], level: 1, auto: 1 }],
     raygun: ['pistol', { act: 'shot', shot: 'ray', speed: 58, fall: 0, dmg: 36, rpm: 270, mag: 14, hip: 0.8, ads: 0.2, kick: 0.6, snd: 'ray' }],
-    guitar: ['blade', { dmg: 95, rpm: 62, wind: 0.22, snd: 'chord', hold: [3.5, 0], sup: [2.6, 0], flip: 1 }],
+    guitar: ['blade', { dmg: 95, rpm: 62, wind: 0.22, snd: 'chord', hold: [2.6, 0], sup: [3.5, 0], flip: 1 }],
     plasma: ['rifle', { act: 'shot', shot: 'plasma', speed: 52, fall: 0, dmg: 29, rpm: 540, mag: 40, hip: 1.4, ads: 0.4, kick: 0.35, snd: 'ray' }],
     energysword: ['blade', { dmg: 78, rpm: 100, reach: 2.9, hold: [-0.5, 0], sup: [-1.25, 0], snd: 'hum', move: 1.1 }],
 
