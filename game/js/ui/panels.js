@@ -37,7 +37,7 @@ Object.assign(UI, {
   outside(b) { if (!this.view) return 0; if (this.hand) { this.throwOut(b === 2 ? 1 : this.hand.n); return 1; } if (Input.touch) { this.close(); return 1; } return this.block; },
   /* ყოველ კადრზე, სანამ ფანჯარა ღიაა */
   panelFrame() {
-    const v = this.view; if (!v) return; const p = G.p; if (v.k === 'chest' && (dist(v.o.ox * 16 + 16, v.o.oy * 16 + 16, p.cx, p.cy) > 110 || !G.w.chests.has(v.o.oy * G.w.w + v.o.ox))) { this.close(); return; } if (v.slots) { if (G.tick % 24 === 0 && !this.modal) { const a = [...Craft.st].join(); Craft.scan(); if ([...Craft.st].join() !== a) this.dirty = 1; } if (this.dirty || this.invV !== p.inv.v) this.paint(); }
+    const v = this.view; if (!v) return; const p = G.p; if (v.k === 'chest' && (dist(v.o.ox * 16 + 16, v.o.oy * 16 + 16, p.cx, p.cy) > 110 || !G.w.chests.has(v.o.oy * G.w.w + v.o.ox))) { this.close(); return; } if (v.slots) { if (every(24) && !this.modal) { const a = [...Craft.st].join(); Craft.scan(); if ([...Craft.st].join() !== a) this.dirty = 1; } if (this.dirty || this.invV !== p.inv.v) this.paint(); }
   },
 
   /* ---- უჯრები ---- */

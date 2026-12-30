@@ -30,7 +30,7 @@ const UI = {
     const br = p.breath < p.breathMax - 1 ? Math.max(0, Math.ceil(p.breath / p.breathMax * 10)) : -1; S('br', br, v => { this.el.breath.hidden = v < 0; if (v >= 0) this.el.breath.innerHTML = '<i></i>'.repeat(v); }); S('coins', p.coins, v => this.el.coins.innerHTML = coins(v));
     this.hot(p); this.buffs(p); S('clock', Events.time() + '|' + m.day, () => { this.el.clock.innerHTML = `<b>${Events.time()}</b> დღე ${m.day + 1}`; }); S('dial', Math.round(G.t * 180), v => this.el.dial.style.transform = `rotate(${v * 2}deg)`); S('wings', m.wings.map(Number).join(''), () => { m.wings.forEach((w, i) => { this.el.dial.children[i].style.backgroundImage = `var(--${w ? 'q' : 'u'}${i})`; }); this.el.dial.title = `დაბრუნებული ფრთები: ${wingN()} / 7`; });
     this.boss2(); this.prompt(p); this.floats(); if (this.msgT > 0 && (this.msgT -= dt) <= 0) this.el.msg.classList.remove('on'); if (this.selT > 0 && (this.selT -= dt) <= 0) this.el.selname.classList.remove('on'); for (let i = this.toastL.length - 1; i >= 0; i--) { const t = this.toastL[i]; if ((t.t -= dt) <= 0) { t.e.remove(); this.toastL.splice(i, 1); } }
-    if (G.tick % 30 === 0) this.quest2(); this.mini?.(); this.panelFrame?.(); if (G.dawnSave) { G.dawnSave = 0; Save.auto(); }
+    if (every(30)) this.quest2(); this.mini?.(); this.panelFrame?.(); if (G.dawnSave) { G.dawnSave = 0; Save.auto(); }
   },
   hot(p) {
     const v = p.inv.v + '|' + p.sel + '|' + p.inv.s.slice(0, 10).map(s => s ? s.k + s.n : '').join(); if (this.cache.hot === v) return; this.cache.hot = v; this.hotE.forEach((b, i) => { const s = p.inv.s[i], k = s ? s.k : ''; if (b._k !== k) { b._k = k; const ic = b.firstChild; if (k) { ic.style.cssText = Icons.style(k); ic.hidden = false; } else ic.hidden = true; } b.children[1].textContent = s && s.n > 1 ? s.n : ''; b.classList.toggle('on', i === p.sel); });
@@ -64,7 +64,7 @@ const UI = {
 
   /* ---- რა შეიძლება აქ გაკეთდეს ---- */
   prompt(p) {
-    const e = this.el.prompt, off = this.view || this.modal || p.dead || G.sleep || G.boss; let u = null; if (!off) { if (G.tick % 4 === 0 || this.near === undefined) this.near = p.findUse(Input.touch ? null : { ...Input.I, aim: 1 }); u = this.near; } this.set('actn', u ? u.n : '', v => { const a = this.el.tact; a.classList.toggle('off', !v); $('span', a).textContent = v || 'მოქმედება'; }); if (!u || Input.touch) { if (!e.hidden) e.hidden = true; return; } if (e.hidden) e.hidden = false; this.set('prm', u.n, v => e.innerHTML = `<kbd>E</kbd>${esc(v)}`); const [x, y] = this.toScreen(u.x, u.y); e.style.transform = `translate(${Math.round(x)}px,${Math.round(y - 10)}px) translate(-50%,-100%)`;
+    const e = this.el.prompt, off = this.view || this.modal || p.dead || G.sleep || G.boss; let u = null; if (!off) { if (every(4) || this.near === undefined) this.near = p.findUse(Input.touch ? null : { ...Input.I, aim: 1 }); u = this.near; } this.set('actn', u ? u.n : '', v => { const a = this.el.tact; a.classList.toggle('off', !v); $('span', a).textContent = v || 'მოქმედება'; }); if (!u || Input.touch) { if (!e.hidden) e.hidden = true; return; } if (e.hidden) e.hidden = false; this.set('prm', u.n, v => e.innerHTML = `<kbd>E</kbd>${esc(v)}`); const [x, y] = this.toScreen(u.x, u.y); e.style.transform = `translate(${Math.round(x)}px,${Math.round(y - 10)}px) translate(-50%,-100%)`;
   },
 
   /* ---- შეხებით მართვა ---- */

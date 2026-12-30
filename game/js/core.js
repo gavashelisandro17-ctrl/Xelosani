@@ -77,3 +77,5 @@ const G = {
   mobs: [], npcs: [], shots: [], drops: [], fx: [], texts: [], falls: [],
   boss: null, tick: 0, shake: 0, slow: 0,
 };
+/* კადრში: გავიდა თუ არა n ნაბიჯი. ნელ ეკრანზე ერთ კადრში რამდენიმე ნაბიჯია, ამიტომ ნაშთით შემოწმება ზოგჯერ აცდებოდა */
+const every = n => Math.floor(G.tick / n) !== Math.floor(G.tickP / n);
