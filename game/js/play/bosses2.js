@@ -32,7 +32,7 @@ BOSS.kaji = {
 
 /* ==== 5. ფასკუნჯი ==== */
 BOSS.pask = {
-  n: 'ფასკუნჯი', t: 'ზესკნელის მბრძანებელი', hp: 8600, dmg: 48, def: 22, w: 72, h: 46, wing: 4, coins: 900, music: 'pask', float: 1, ghost: 1, blood: C.gold, voice: 'bird', leash: 1700, omen: 'ღრუბლები ორად გაიპო. ვიღაც ბუდეს უბრუნდება...', loot: [['pask_feather', 1, 20, 26], ['dew', 1, 5, 9], ['heal_l', 1, 1, 2]], first: ['featherfan'],
+  n: 'ფასკუნჯი', t: 'ზესკნელის მბრძანებელი', hp: 7600, dmg: 48, pow: .92, def: 22, w: 72, h: 46, wing: 4, coins: 900, music: 'pask', float: 1, ghost: 1, blood: C.gold, voice: 'bird', leash: 1700, omen: 'ღრუბლები ორად გაიპო. ვიღაც ბუდეს უბრუნდება...', loot: [['pask_feather', 1, 20, 26], ['dew', 1, 5, 9], ['heal_l', 1, 1, 2]], first: ['featherfan'],
   where: pl => pl === 'sky' ? '' : 'კვერცხი ზესკნელში, დიდ ბუდესთან უნდა დადოთ',
   init(b, p) { b.x = p.cx + 500; b.y = p.y - 330; b.wing = 0; BH.set(b, 'circle'); b.cd = 150; b.side = -1; },
   tick(b, p, w, rage) {
@@ -81,7 +81,7 @@ BOSS.rokapi = {
 
 /* ==== 7. გველეშაპი ==== */
 BOSS.gvel = {
-  n: 'გველეშაპი', t: 'მზის მყლაპავი', hp: 24000, dmg: 60, def: 30, w: 120, h: 84, wing: 6, coins: 3000, music: 'gvel', float: 1, ghost: 1, blood: C.fire, glow: .1, leash: 2600, dieT: 300, omen: 'მზე ჩაქრა. სამი თავი ერთდროულად ამოისუნთქავს...', call: 'evil', loot: [['sunshard', 1, 44, 52], ['heal_l', 1, 3, 4]],
+  n: 'გველეშაპი', t: 'მზის მყლაპავი', hp: 30000, dmg: 60, pow: 1.4, def: 30, w: 120, h: 84, wing: 6, coins: 3000, music: 'gvel', float: 1, ghost: 1, blood: C.fire, glow: .1, leash: 2600, dieT: 300, omen: 'მზე ჩაქრა. სამი თავი ერთდროულად ამოისუნთქავს...', call: 'evil', loot: [['sunshard', 1, 44, 52], ['heal_l', 1, 3, 4]],
   where: (pl, p, m) => wingN() >= 6 ? '' : 'გველეშაპი მხოლოდ მაშინ მოვა, როცა დედაბოძზე ექვსი ფრთა იქნება',
   init(b, p) { G.ecl = 1; b.x = p.cx - 460; b.y = p.y - 460; b.wing = 0; b.side = -1; b.heads = [0, 1, 2].map(k => BH.part(b, { k2: k, w: 52, h: 38, hp: Math.round(b.max * .19), max: Math.round(b.max * .19), mul: 1, st: 'idle', t: randInt(0, 60), a: 0, tx: 0, ty: 0, jaw: 0, hx: p.cx - 300, hy: p.cy - 200, ha: 0 })); b.safe = 1; BH.set(b, 'hover'); b.cd = 120; },
   gone() { G.ecl = 0; }, done(b, first) { G.ecl = 0; void first; }, fell(b) { for (const h of b.heads) h.st = 'down'; UI.msg('მზე იღვიძებს...', 'gold'); },
@@ -112,7 +112,7 @@ BOSS.gvel = {
   neck(b, p, w, n) {
     const hot = n <= 1; for (const h of b.heads) {
       const k = h.k2, [rx, ry] = this.root(b, k); h.t++; if (h.jaw > 0) h.jaw--; const pa = Math.atan2(p.cy - h.hy, p.cx - h.hx); let tx = rx + b.dir * (92 + k * 6) + Math.sin(b.tt * .03 + k * 2) * 18, ty = ry - 74 + k * 52 + Math.cos(b.tt * .037 + k * 1.7) * 16, v = .09, look = pa;
-      if (h.st !== 'down' && h.hp <= 0) { h.st = 'down'; h.safe = 1; h.t = 0; FX.burst(h.hx, h.hy, 40, { c: C.fire, e: GLOW, v: 4.6, life: 44 }); FX.text(h.hx, h.hy - 20, 'თავი დაიხარა', '#ffd45c', 1); sfx('roar', h.hx, h.hy); G.shake = 12; for (let i = 0; i < 3; i++) Drops.add(h.hx, h.hy, 'seed'); Drops.add(h.hx, h.hy, 'dewdrop'); }
+      if (h.st !== 'down' && h.hp <= 0) { h.st = 'down'; h.safe = h.pass = 1; h.t = 0; FX.burst(h.hx, h.hy, 40, { c: C.fire, e: GLOW, v: 4.6, life: 44 }); FX.text(h.hx, h.hy - 20, 'თავი დაიხარა', '#ffd45c', 1); sfx('roar', h.hx, h.hy); G.shake = 12; for (let i = 0; i < 3; i++) Drops.add(h.hx, h.hy, 'seed'); Drops.add(h.hx, h.hy, 'dewdrop'); }
       if (h.st === 'down') { if (b.phase === 2 && b.st !== 'fall') { tx = rx + b.dir * (70 + k * 14); ty = ry - 40 + k * 40 + Math.sin(b.tt * .04 + k) * 10; look = pa; if (h.t % 210 === 60 + k * 60 && b.st !== 'down') { h.jaw = 26; Shots.aim(['fireball', 'icebolt', 'spit'][k], h.hx, h.hy, 5.4, 44, b.d.n); } } else { tx = rx + b.dir * 40; ty = ry + 88 + k * 5; look = b.dir > 0 ? .9 : Math.PI - .9; v = .05; } }
       else if (h.st === 'idle') { if (h.t > (hot ? 60 : 110) + k * 22 && b.st !== 'swoop') { h.st = chance(.4) ? 'bite' : 'spit'; h.t = 0; h.n = 0; } }
       else if (h.st === 'bite') { if (h.t < 36) { tx = rx + b.dir * 30; ty = ry - 60; h.jaw = 4; if (h.t === 30) { h.bx = p.cx + p.vx * 6; h.by = p.cy; sfx('growl', h.hx, h.hy); } } else if (h.t < 62) { const D = Math.min(290, dist(rx, ry, h.bx, h.by) + 20), a = Math.atan2(h.by - ry, h.bx - rx); tx = rx + Math.cos(a) * D; ty = ry + Math.sin(a) * D; v = .3; h.jaw = h.t < 52 ? 4 : 0; look = a; } else if (h.t > 84) { h.st = 'idle'; h.t = 0; } }

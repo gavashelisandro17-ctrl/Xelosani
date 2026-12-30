@@ -60,8 +60,8 @@ function* generate(o) {
     const big = n1.fbm(x / 34, y / 21, 3), worm = Math.abs(n2.fbm(x / 46 + 9, y / 30, 2)), worm2 = Math.abs(n3.at(x / 30, y / 44 + 5)), m = n4.at(x / 80, y / 60);
     if (big > .36 - dp * .12 || (worm < .035 + dp * .02 && m > -.22 && d > 12) || (worm2 < .028 && m < .12 && d > 24)) { tile[i] = 0; if (y > base + 40 && n5.at(x / 30, y / 24) > .2 && d > 45) wall[i] = 0; }
   }
-  /* გვირაბი: მოხვეული ხვრელი */
-  const worm = (x, y, a, len, r0, r1, bend = .32, stop) => { for (let k = 0; k < len; k++) { const r = lerp(r0, r1, k / len) * (1 + n4.at(k / 7, r0 * 9) * .5); for (let j = Math.floor(-r); j <= r; j++) for (let i = Math.floor(-r); i <= r; i++) if (i * i + j * j < r * r) { const X = Math.round(x + i), Y = Math.round(y + j); if (X > 1 && X < W - 2 && Y > 1 && Y < under - 3) S(X, Y, 0); } a += R.range(-bend, bend); a = lerp(a, stop ?? a, .06); x += Math.cos(a); y += Math.sin(a) * .8; } return [x | 0, y | 0]; };
+  /* გვირაბი: მოხვეული ხვრელი. სოფლის ქვეშ მიწა მყარი რჩება */
+  const worm = (x, y, a, len, r0, r1, bend = .32, stop) => { for (let k = 0; k < len; k++) { const r = lerp(r0, r1, k / len) * (1 + n4.at(k / 7, r0 * 9) * .5); for (let j = Math.floor(-r); j <= r; j++) for (let i = Math.floor(-r); i <= r; i++) if (i * i + j * j < r * r) { const X = Math.round(x + i), Y = Math.round(y + j); if (X > 1 && X < W - 2 && Y > 1 && Y < under - 3 && !(safe(X) && Y < surf[X] + 15 + n4.at(X / 6, 3) * 5)) S(X, Y, 0); } a += R.range(-bend, bend); a = lerp(a, stop ?? a, .06); x += Math.cos(a); y += Math.sin(a) * .8; } return [x | 0, y | 0]; };
   const mouths = []; for (let k = 0; k < Math.round(9 * Math.sqrt(area) + 3); k++) { let x = 0, tries = 0; do { x = R.int(seaEnd + 40, kA - 12); tries++; } while (tries < 60 && (Math.abs(x - sx) < 60 || mouths.some(m => Math.abs(m - x) < W / 22))); mouths.push(x); const dir = R.chance(.5) ? .5 : Math.PI - .5; worm(x, surf[x] - 1, dir, R.int(70, 130), 2.8, 2, .3, R.chance(.5) ? 1.1 : 2); }
   { const d = R.chance(.5) ? 1 : -1, x = sx + 6 + d * 50; worm(x, surf[x] - 1, d > 0 ? .55 : Math.PI - .55, 62, 2.7, 2.2, .18, d > 0 ? .75 : Math.PI - .75); }
 
@@ -107,9 +107,9 @@ function* generate(o) {
       if (t === T.stone && dep > 30 && n5.at(x / 20 + 30, y / 16) > .3) S(x, y, T.moss); const key = TILES[tile[i]].key, dens = { grass: .62, fen: .62, snow: .26, sand: .1, ash: .22, skygrass: .55, moss: .34, stone: .13, dirt: .1, marble: .13, basalt: .12, peat: .1 }[key] ?? 0;
       if (R.next() < dens) { let p = natural(key, () => R.next(), dep > 14); if (!p && (key === 'stone' || key === 'marble' || key === 'basalt') && dep > 10) p = 'stalag'; if (p === 'thorn' && Math.abs(x - sx) < 60) p = null; if (p && !(p === 'mushroom' && key === 'basalt')) S(x, y - 1, T[p], variant(p, () => R.next())); }
       else if (dep > 10 && !under2 && R.chance(.028) && SOLID[at(x, y)]) S(x, y - 1, T.jug, zone[x] === ZI.desert || dep > 120 ? R.int(2, 3) : R.int(0, 1));
-      else if (dep > 34 && R.chance(.006)) S(x, y - 1, T.crystal, R.int(0, 2)); else if (under2 && R.chance(.02)) S(x, y - 1, T.jug, 2);
+      else if (dep > 30 && R.chance(.013)) S(x, y - 1, T.crystal, R.int(0, 2)); else if (under2 && R.chance(.02)) S(x, y - 1, T.jug, 2);
     }
-    if (!at(x, y + 1) && liq[i + W] < 40 && dep > 1) { const k = d.key, p = k === 'dirt' || k === 'peat' ? (R.chance(.24) ? 'hangroot' : 0) : k === 'ice' || k === 'snow' ? (R.chance(.3) ? 'icicle' : 0) : k === 'stone' || k === 'marble' || k === 'basalt' ? (R.chance(.13) ? 'stalac' : R.chance(.008) ? 'crystal' : 0) : 0; if (p) S(x, y + 1, T[p], R.int(0, 2)); }
+    if (!at(x, y + 1) && liq[i + W] < 40 && dep > 1) { const k = d.key, p = k === 'dirt' || k === 'peat' ? (R.chance(.24) ? 'hangroot' : 0) : k === 'ice' || k === 'snow' ? (R.chance(.3) ? 'icicle' : 0) : k === 'stone' || k === 'marble' || k === 'basalt' ? (R.chance(.13) ? 'stalac' : R.chance(.016) ? 'crystal' : 0) : 0; if (p) S(x, y + 1, T[p], R.int(0, 2)); }
     if (dep > 26 && !under2 && !at(x + 1, y) && SOLID[at(x + 1, y - 1)] && R.chance(.05) && !liq[i + 1]) S(x + 1, y, T.web, R.int(0, 1));
   }
   /* განძი მღვიმეებში */

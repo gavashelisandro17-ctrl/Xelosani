@@ -27,7 +27,7 @@ class RNG {
     return ((t ^ t >>> 14) >>> 0) / 4294967296;
   }
   range(a, b) { return a + (b - a) * this.next(); }
-  int(a, b) { return a + Math.floor(this.next() * (b - a + 1)); }
+  int(a, b) { a = Math.ceil(a); b = Math.floor(b); return a + Math.floor(this.next() * (b - a + 1)); }
   chance(p) { return this.next() < p; }
   pick(a) { return a[Math.floor(this.next() * a.length)]; }
   shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = this.int(0, i); [a[i], a[j]] = [a[j], a[i]]; } return a; }

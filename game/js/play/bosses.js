@@ -97,7 +97,7 @@ BOSS.devi = {
 
 /* ==== 3. კოლხეთის ვეშაპი ==== */
 BOSS.veshapi = {
-  n: 'კოლხეთის ვეშაპი', t: 'ოქროს საწმისის დარაჯი', hp: 4400, dmg: 34, def: 14, w: 40, h: 34, wing: 2, coins: 460, music: 'vesh', ghost: 1, float: 1, blood: C.teal, leash: 1900, omen: 'წყალი აბობოქრდა. ოქროს ბრჭყვიალმა დარაჯი გამოიტყუა...', loot: [['scale', 1, 16, 22], ['heal_m', 1, 2, 4], ['fish', 1, 3, 6]], first: ['fleece', 'key_kaji'],
+  n: 'კოლხეთის ვეშაპი', t: 'ოქროს საწმისის დარაჯი', hp: 4400, dmg: 34, pow: .85, def: 14, w: 40, h: 34, wing: 2, coins: 460, music: 'vesh', ghost: 1, float: 1, blood: C.teal, leash: 1900, omen: 'წყალი აბობოქრდა. ოქროს ბრჭყვიალმა დარაჯი გამოიტყუა...', loot: [['scale', 1, 16, 22], ['heal_m', 1, 2, 4], ['fish', 1, 3, 6]], first: ['fleece', 'key_kaji'],
   where: pl => pl === 'swamp' || pl === 'sea' ? '' : 'სატყუარა კოლხეთის ჭაობში ან ზღვასთან ჩააგდეთ',
   init(b, p) { b.x = p.cx - 300; b.y = p.y + 420; b.vx = 3; b.vy = -4; b.seg = Array.from({ length: 21 }, (_, i) => ({ x: b.x - i * 4, y: b.y + i * 22, a: -1.2 })); for (let i = 0; i < 21; i++) BH.part(b, { i, w: i < 13 ? 28 : 20, h: i < 13 ? 28 : 20, mul: i === 5 ? 2.3 : .75, gold: i === 5 }); BH.set(b, 'hunt'); b.cd = 240; },
   tick(b, p, w, rage) {

@@ -25,7 +25,7 @@ class Player {
 
   /* ---- ზიანი ---- */
   hurt(d, sx, o = {}) {
-    if (this.dead || (this.inv0 > 0 && !o.force) || G.won === 1) return 0; const D = DIFF[G.w.meta.diff] || DIFF.normal; let v = d * D.dmg;
+    if (this.dead || (this.inv0 > 0 && !o.force) || G.won === 1) return 0; const D = DIFF[G.w.meta.diff] || DIFF.normal, B = G.boss; let v = d * D.dmg * (B && B.d.pow && o.by === B.d.n ? B.d.pow : 1);
     if (this.block > 0 && this.eq.shield && !o.force && sx !== undefined && Math.sign(sx - this.cx) === this.dir) {
       const it = ITEMS[this.eq.shield.k]; if (this.block <= 11) { sfx('parry', this.x, this.y); FX.burst(this.cx + this.dir * 9, this.cy, 14, { c: [C.gold[3], WHITE], e: GLOW, v: 3.4, g: 0, a: this.dir > 0 ? 0 : Math.PI, sp: 1 }); FX.ring(this.cx + this.dir * 8, this.cy, 20, colf(1, .85, .4, 1), 12); FX.text(this.cx, this.y - 10, 'მოგერიება!', '#ffd45c'); this.inv0 = 24; G.slow = 5; if (o.src && o.src.stun !== undefined && !o.src.boss) { o.src.stun = 80; o.src.vx = this.dir * 4; o.src.vy = -2; } G.stat.parry = (G.stat.parry || 0) + 1; Quest.on('parry'); return 0; }
       v *= 1 - it.block; sfx('shield', this.x, this.y); FX.burst(this.cx + this.dir * 8, this.cy, 6, { c: C.iron, v: 2 });
@@ -104,7 +104,7 @@ class Player {
   /* ---- ნივთის გამოყენება ---- */
   aimAng(I) { return Math.atan2(I.ay - (this.y + 11), I.ax - this.cx); }
   face(I) { this.dir = I.ax >= this.cx ? 1 : -1; }
-  reach(it) { return 5.4 + (it.reach && it.kind === 'tool' ? it.reach : 0); }
+  reach(it) { return 5.4 + (it.far || 0); }
   inReach(x, y, r) { return Math.abs(x + .5 - this.cx / 16) <= r && Math.abs(y + .5 - this.cy / 16) <= r - .2; }
   power(s) { return 1 + (s.lv || 0) * .06; }
   use(I) {
@@ -112,7 +112,7 @@ class Player {
   }
   swing(s, it, I, o = {}) { this.face(I); this.act = { t: 0, n: it.ut, it, s, dir: this.dir, hit: new Set(), a: this.aimAng(I), aim: 1, ...o }; this.useT = it.ut; sfx(it.big ? 'swing_big' : it.ut < 14 ? 'swing_fast' : 'swing', this.x, this.y, .7); }
   use_tool(s, it, I) { const t = this.mineTarget(it, I); this.swing(s, it, I, { tool: 1, a: t ? Math.atan2(t[1] * 16 + 8 - this.y - 11, t[0] * 16 + 8 - this.cx) : this.aimAng(I) }); if (t) { this.act.dir = this.dir = t[0] * 16 + 8 >= this.cx ? 1 : -1; this.mine(t[0], t[1], it, s); } }
-  use_melee(s, it, I) { this.swing(s, it, I, { spear: it.spear, whip: it.whip }); if (it.shot) Shots.player(it.shot, this.cx, this.y + 11, this.aimAng(I), it, s, { dmg: it.dmg * .75, vel: 7 }); }
+  use_melee(s, it, I) { this.swing(s, it, I, { spear: it.spear, whip: it.whip }); if (it.shot) Shots.player(it.shot, this.cx, this.y + 11, this.aimAng(I), it, s, { dmg: it.dmg * .5, vel: 7 }); }
   use_bow(s, it, I) {
     const am = ['arrow', 'bullet', 'pebble'].includes(it.ammo) ? this.inv.s.findIndex(q => q && ITEMS[q.k].kind === 'ammo' && ITEMS[q.k].am === it.ammo) : -1; if (am < 0) { this.useT = 20; if (I.useP) { sfx('empty', this.x, this.y); UI.msg({ arrow: 'ისრები გაგითავდათ', bullet: 'ტყვია გაგითავდათ', pebble: 'კენჭები გაგითავდათ' }[it.ammo], 'bad'); } return; }
     const A = this.inv.s[am], a = ITEMS[A.k]; this.face(I); const an = this.aimAng(I); this.act = { t: 0, n: it.ut, it, s, dir: this.dir, a: an, aim: 1, bow: 1, hit: new Set() }; this.useT = it.ut; if (!chance(this.st.ammo)) this.inv.use(am);
@@ -174,7 +174,7 @@ class Player {
     const A = this.act; A.t++; if (A.t > A.n) { this.act = null; return; } if (A.bow || A.cast || A.put || A.eat || A.thr) return; const it = A.it, k = A.t / A.n, up = this.power(A.s), sx = this.cx, sy = this.y + 11; let hit = [];
     if (A.spear || A.whip) { const L = (it.reach + 12) * (A.whip ? Math.sin(Math.min(1, k * 1.15) * Math.PI) : Math.sin(k * Math.PI)); A.len = L; for (let q = 12; q <= L; q += 9) hit.push([sx + Math.cos(A.a) * q, sy + Math.sin(A.a) * q, 9]); }
     else { const f = smooth(k * 1.15), an = lerp(-2.2, 1.05, f); A.sw = an; if (k > .82) return; const L = (it.reach || 26) + 6, aa = A.dir > 0 ? an : Math.PI - an; for (let q = 8; q <= L; q += 9) hit.push([sx + Math.cos(aa) * q, sy + Math.sin(aa) * q, it.big ? 13 : 10]); if (it.burn && G.tick & 1) { const h = hit[hit.length - 1]; FX.add({ x: h[0], y: h[1], c: pick(C.fire), e: GLOW, z: 3, life: 16, vy: -.4 }); } if (it.quake && !A.q && k > .55) { A.q = 1; if (this.ground) Shots.quake(this, it, A.s, up); } }
-    const D = it.dmg * up * (1 + this.st.dmg + this.st.melee); for (const m of G.mobs) { if (A.hit.has(m.main || m) || m.dead || m.friend) continue; if (hit.some(h => h[0] > m.x - h[2] && h[0] < m.x + m.w + h[2] && h[1] > m.y - h[2] && h[1] < m.y + m.h + h[2]) && (m.boss || m.main || m.d.ghost || Phys.sees(G.w, sx, sy, clamp(sx, m.x + 2, m.x + m.w - 2), clamp(sy, m.y + 2, m.y + m.h - 2)))) { A.hit.add(m.main || m); Combat.strike(m, D, { kx: (A.dir || 1) * (it.kb ?? 2), crit: (it.crit ?? 4) + this.st.crit, burn: it.burn, cls: 'melee', by: this }); if (A.tool) return; } }
+    const D = it.dmg * up * (1 + this.st.dmg + this.st.melee); for (const m of G.mobs) { if (A.hit.has(m.main || m) || m.dead || m.friend || m.hidden || m.pass) continue; if (hit.some(h => h[0] > m.x - h[2] && h[0] < m.x + m.w + h[2] && h[1] > m.y - h[2] && h[1] < m.y + m.h + h[2]) && (m.boss || m.main || m.d.ghost || Phys.sees(G.w, sx, sy, clamp(sx, m.x + 2, m.x + m.w - 2), clamp(sy, m.y + 2, m.y + m.h - 2)))) { A.hit.add(m.main || m); Combat.strike(m, D, { kx: (A.dir || 1) * (it.kb ?? 2), crit: (it.crit ?? 4) + this.st.crit, burn: it.burn, cls: 'melee', by: this }); if (A.tool) return; } }
     if (!A.tool) for (const s of G.shots) if (s.foe && s.brk && !A.hit.has(s) && hit.some(h => dist(h[0], h[1], s.x, s.y) < h[2] + 6)) { A.hit.add(s); s.life = 0; FX.burst(s.x, s.y, 8, { c: C.stone, v: 2 }); }
     if (!A.cut) { const h = hit[hit.length - 1]; if (h) { const x = Math.floor(h[0] / 16), y = Math.floor(h[1] / 16), d = G.w.def(x, y); if (d.plant && d.hp < 25 && !d.crop && !d.grow && this.inReach(x, y, 5)) { if (d.loot || d.hp < 9) { this.smash(x, y); } } } }
   }

@@ -80,5 +80,5 @@ const Houses = {
   free() { const used = new Set(G.npcs.map(n => n.home?.id)); return this.list.filter(h => !used.has(h.id)); },
   assign() { for (const n of G.npcs) if (!n.home) { const f = this.free(); if (f.length) n.home = f.sort((a, b) => dist(a.x, a.y, n.x / 16, n.y / 16) - dist(b.x, b.y, n.x / 16, n.y / 16))[0]; } },
   /* ახალი მოსახლე, თუ თავისუფალი სახლია და პირობა შესრულდა */
-  arrive() { this.scan(); const m = G.w.meta; for (const k in NPCD) { if (m.folk[k] || !NPCD[k].cond?.()) continue; const f = this.free(); if (!f.length) return; const h = f[0]; m.folk[k] = 1; const n = Folk.make(k, h.x * 16 + 8, (h.y + 1) * 16); n.home = h; UI.msg(`${NPCD[k].n} თქვენს სოფელში დასახლდა`, 'gold'); sfx('arrive'); Quest.on('folk', k, 1); return; } },
+  arrive() { this.scan(); const m = G.w.meta; for (const k in NPCD) { if (m.folk[k] || !NPCD[k].cond?.()) continue; const f = this.free(); if (!f.length) return; const h = f[0]; m.folk[k] = 1; /* კლდის ქალაქში დამალული თამარი აქ გადმოდის */ const q = k === 'n_enamel' ? G.npcs.findIndex(e => e.lost) : -1; if (q >= 0) G.npcs.splice(q, 1); const n = Folk.make(k, h.x * 16 + 8, (h.y + 1) * 16); n.home = h; UI.msg(`${NPCD[k].n} თქვენს სოფელში დასახლდა`, 'gold'); sfx('arrive'); Quest.on('folk', k, 1); return; } },
 };
