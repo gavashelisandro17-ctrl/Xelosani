@@ -273,6 +273,8 @@ kbd { display: inline-grid; place-items: center; min-width: 24px; height: 24px; 
 .plank.main { border-image-source: var(--p-main); } .plank.main:hover, .plank.main:focus-visible { border-image-source: var(--p-main-h); }
 .plank:active { transform: translateY(2px); }
 .logo { pointer-events: none; width: calc(var(--logo-w) * var(--px)); height: calc(var(--logo-h) * var(--px)); max-width: calc(100vw - 16px); background: var(--logo) center / contain no-repeat; filter: drop-shadow(0 6px 14px #120c2499); }
+/* claude.ai-ზე ჩნდება, სხვაგან დამალულია */
+.m-title claude-share { position: absolute; z-index: 3; top: calc(12px + var(--t)); right: calc(12px + var(--r)); }
 .m-title .logo { position: relative; z-index: 2; margin: calc(-34 * var(--px)) 0 calc(-9 * var(--px)); }
 .grow i { animation: wing .5s cubic-bezier(.2, .9, .3, 1.25) both; animation-delay: calc(.25s + var(--i) * .13s); } .grow b { animation: wing .4s both; }
 @keyframes wing { from { opacity: 0; transform: rotate(-60deg) scale(.3); } }
