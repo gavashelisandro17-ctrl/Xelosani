@@ -1,9 +1,9 @@
 'use strict';
 /* განათება: წყაროები ბადეზე და ოთხმხრივი გავრცელება. შედეგი რენდერერის ტექსტურაში იწერება */
 class Light {
-  constructor() { this.dyn = []; this.n = 0; this.min = 0; }
-  /* მოძრავი წყარო: პიქსელებში, ერთ კადრზე */
-  add(x, y, r, g, b) { this.dyn.push(x, y, r, g, b); }
+  constructor() { this.dyn = []; this.dyd = []; this.cur = this.dyn; this.n = 0; this.min = 0; }
+  /* მოძრავი წყარო პიქსელებში. dyn: ნაბიჯის დროს დამატებული, dyd: ხატვისას */
+  add(x, y, r, g, b) { this.cur.push(x, y, r, g, b); }
   alloc(n) { this.n = n; for (const k of ['r', 'g', 'b', 'a']) this[k] = new Float32Array(n); this.s = new Uint8Array(n); }
   /* sky: [r,g,b] დღის სინათლე; under: ქვესკნელის ფონი */
   run(w, R, sky, o = {}) {
@@ -20,10 +20,10 @@ class Light {
         r[k] = R0; g[k] = G0; b[k] = B0;
       }
     }
-    const D = this.dyn; for (let q = 0; q < D.length; q += 5) {
+    for (const D of [this.dyn, this.dyd]) for (let q = 0; q < D.length; q += 5) {
       const fx = D[q] / 16 - .5 - ox, fy = D[q + 1] / 16 - .5 - oy, x0 = Math.floor(fx), y0 = Math.floor(fy), u = fx - x0, v = fy - y0;
       for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) { const x = x0 + i, y = y0 + j; if (x < 0 || y < 0 || x >= lw || y >= lh) continue; const c = .86 + .14 * (i ? u : 1 - u) * (j ? v : 1 - v) * 2, p = (i ? u : 1 - u) * (j ? v : 1 - v), e = Math.min(1, .55 + p * .9) * c, k = y * lw + x; if (D[q + 2] * e > r[k]) r[k] = D[q + 2] * e; if (D[q + 3] * e > g[k]) g[k] = D[q + 3] * e; if (D[q + 4] * e > b[k]) b[k] = D[q + 4] * e; }
-    } D.length = 0;
+    } this.dyd.length = 0;
     for (let it = 0; it < 2; it++) for (const c of [r, g, b]) {
       const w1 = c === r ? -.012 : c === b ? .012 : 0;
       for (let y = 0; y < lh; y++) { let v = 0; for (let k = y * lw, e = k + lw; k < e; k++) { v *= a[k] === .84 ? .84 + w1 * 3 : a[k]; if (c[k] > v) v = c[k]; else c[k] = v; } v = 0; for (let k = y * lw + lw - 1, e = y * lw; k >= e; k--) { v *= a[k] === .84 ? .84 + w1 * 3 : a[k]; if (c[k] > v) v = c[k]; else c[k] = v; } }
