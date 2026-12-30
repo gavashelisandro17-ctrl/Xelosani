@@ -39,7 +39,7 @@ const drop = (g, why = 'B') => { if (games.get(g.code) !== g) return; games.dele
 function first(c, t) {
   if (t[0] === 'P') { c.send('P'); return; } const fail = e => { c.send('E' + e); c.close(); }; if (t[0] === 'H') {
     const [code, key] = t.slice(1).split(':'); if (!CODE.test(code) || !key || key.length > 64) return fail('bad'); let g = games.get(code); if (g && g.key !== key) return fail('taken'); if (!g) { if (games.size >= MAX.games) return fail('busy'); g = { code, key, host: null, guests: new Map(), t: 0 }; games.set(code, g); } else if (g.host) { const old = g.host; old.game = null; old.close(); }
-    clearTimeout(g.t); g.host = c; c.game = g; c.host = 1; c.send('O' + c.id); for (const k of g.guests.keys()) c.send('+' + k); for (const q of g.guests.values()) q.send('U'); return;
+    clearTimeout(g.t); g.host = c; c.game = g; c.host = 1; if (c.lan) c.send('A' + c.lan); c.send('O' + c.id); for (const k of g.guests.keys()) c.send('+' + k); for (const q of g.guests.values()) q.send('U'); return;
   }
   if (t[0] === 'J') { const g = games.get(t.slice(1)); if (!g) return fail('nogame'); if (g.guests.size >= MAX.guests + 1) return fail('full'); g.guests.set(c.id, c); c.game = g; c.send('O' + c.id); g.host?.send('+' + c.id); return; } fail('bad');
 }
@@ -54,8 +54,9 @@ function upgrade(q, s) {
   const no = n => { s.end(`HTTP/1.1 ${n} ${http.STATUS_CODES[n]}\r\nConnection: close\r\n\r\n`); s.destroySoon?.(); }, key = q.headers['sec-websocket-key'], from = q.headers.origin, ip = s.remoteAddress || ''; if (!/(^|\/)online$/.test(q.url.split('?')[0])) return no(404); if (!key || !/websocket/i.test(q.headers.upgrade || '') || q.headers['sec-websocket-version'] !== '13') return no(400);
   /* სხვა საიტის გვერდი აქ ვერ შემოვა */
   if (from) { let h; try { h = new URL(from).host; } catch { return no(403); } if (h !== q.headers.host && h !== q.headers['x-forwarded-host'] && !(process.env.ORIGINS || '').split(',').includes(from)) return no(403); } if (socks.size >= MAX.sockets || (ips.get(ip) || 0) >= MAX.perIp) return no(503);
-  s.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ' + crypto.createHash('sha1').update(key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64') + '\r\n\r\n'); s.setTimeout(0); const c = new Sock(s, ip); socks.add(c); ips.set(ip, (ips.get(ip) || 0) + 1); c.text = t => text(c, t); c.gone = () => gone(c);
+  s.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ' + crypto.createHash('sha1').update(key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64') + '\r\n\r\n'); s.setTimeout(0); const c = new Sock(s, ip); if (/^(localhost|127\.0\.0\.1|\[::1\])(:|$)/.test(q.headers.host || '')) { const a = lan()[0]; if (a) c.lan = `http://${a}:${s.localPort}/`; } socks.add(c); ips.set(ip, (ips.get(ip) || 0) + 1); c.text = t => text(c, t); c.gone = () => gone(c);
 }
+const lan = () => Object.values(os.networkInterfaces()).flat().filter(a => a && a.family === 'IPv4' && !a.internal).map(a => a.address);
 function start(port = 0, host) {
   const srv = http.createServer(serve); srv.on('upgrade', upgrade); srv.headersTimeout = 15000; const beat = setInterval(() => { const now = Date.now(); for (const c of socks) { c.n = c.b = 0; if (now - c.seen > 40000 || (!c.game && now - c.seen > 10000)) c.kill(); else if (now - c.seen > 12000) c.frame(9, Buffer.alloc(0)); } }, 1000); beat.unref(); srv.on('close', () => { clearInterval(beat); for (const c of socks) c.kill(); for (const g of games.values()) clearTimeout(g.t); games.clear(); });
   return new Promise((ok, no) => { srv.once('error', no); srv.listen(port, host, () => ok(srv)); });
@@ -63,5 +64,5 @@ function start(port = 0, host) {
 module.exports = { start, MAX, games };
 
 if (require.main === module) {
-  const port = Number(process.argv[2] || process.env.PORT || 8080); start(port, process.env.HOST).then(srv => { const p = srv.address().port, L = Object.values(os.networkInterfaces()).flat().filter(a => a && a.family === 'IPv4' && !a.internal).map(a => `  http://${a.address}:${p}`); console.log(`Three Realms is ready:\n  http://localhost:${p}${L.length ? '\nFriends on the same network open:\n' + L.join('\n') : ''}`); }, e => { console.error(e.code === 'EADDRINUSE' ? `Port ${port} is taken. Try: node server.js ${port + 1}` : e.message); process.exit(1); });
+  const port = Number(process.argv[2] || process.env.PORT || 8080); start(port, process.env.HOST).then(srv => { const p = srv.address().port, L = lan().map(a => `  http://${a}:${p}`); console.log(`Three Realms is ready:\n  http://localhost:${p}${L.length ? '\nFriends on the same network open:\n' + L.join('\n') : ''}`); }, e => { console.error(e.code === 'EADDRINUSE' ? `Port ${port} is taken. Try: node server.js ${port + 1}` : e.message); process.exit(1); });
 }

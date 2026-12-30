@@ -18,6 +18,7 @@
 <canvas id="c" aria-label="Game world"></canvas>
 <div id="float" aria-hidden="true"></div>
 
+<div id="names" aria-hidden="true"></div>
 <div id="hud">
   <div id="vit">
     <div class="ln" title="Health"><div id="hp" class="pips"></div><span id="hpn"></span></div>
@@ -46,6 +47,7 @@
   <div id="msg" role="status"></div>
   <div id="selname"></div>
   <div id="saved">Saved</div>
+  <div id="wait" role="status" hidden></div>
   <div id="sleeping" hidden>You are asleep. Press any key to wake up</div>
   <div id="death" hidden></div>
   <div id="touch">
@@ -61,6 +63,7 @@
   </div>
 </div>
 <div id="hot" role="toolbar" aria-label="Hotbar"></div>
+<div id="chat"><button type="button" id="talk" data-act="o-talk" aria-label="Write to your friends"><i class="gl g-talk"></i></button><div><ul id="log" aria-live="polite"></ul><form id="say" autocomplete="off" hidden><input name="say" maxlength="120" aria-label="Message to your friends" placeholder="Write to your friends" enterkeyhint="send"><button type="submit" class="bt">Send</button></form></div></div>
 
 <div id="panel" role="dialog" aria-label="Window" tabindex="-1" hidden></div>
 <div id="tip" role="tooltip" hidden></div>

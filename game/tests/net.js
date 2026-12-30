@@ -17,7 +17,7 @@ class Hub {
 
 /* მასპინძელი და n სტუმარი ერთ სამყაროში */
 async function party(n = 1, o = {}, net = {}) {
-  const hub = new Hub(net), P = [], fix = p => { p.ctx.HUB = hub; p.run(`Link.open = (o, cb) => HUB.open(o, cb); { const f = UI.msg; UI.msg = function (t, c) { if (Net.fx === 2 && G.net === 1) Net.ev('M', String(t), c || ''); return f.call(this, t, c); }; } globalThis.ERR = []; { const e = console.error; console.error = (...a) => { ERR.push(a.map(x => x && x.stack || String(x)).join(' ')); }; void e; }`); return p; };
+  const hub = new Hub(net), P = [], fix = p => { p.ctx.HUB = hub; p.run(`Link.open = (o, cb) => HUB.open(o, cb); { const f = UI.msg; UI.msg = function (t, c) { if (Net.fx === 2 && G.net === 1) Net.ev('M', String(t), c || ''); return f.call(this, t, c); }; } for (const k of ['changed', 'said', 'over', 'line']) Online[k] = (...a) => LOG.push(['on-' + k, ...a]); globalThis.ERR = []; { const e = console.error; console.error = (...a) => { ERR.push(a.map(x => x && x.stack || String(x)).join(' ')); }; void e; }`); return p; };
   const L = await sim(o); L.ctx.console = Object.create(console); P.push(fix(L)); await L.run('Net.host()'); L.run('G.p.name = "Host"');
   const all = k => { for (let i = 0; i < k; i++) { hub.step(); for (const p of P) p.run('step(1)'); } };
   const add = async (name = 'Guest' + P.length, me) => {

@@ -3,6 +3,7 @@
    room — claude.ai-ზე გახსნილი გვერდის ოთახი, ws — საკუთარი სერვერი (server.js).
    მასპინძელი ერთ პაკეტს ყველას უგზავნის (cast), სტუმარი მხოლოდ თავის უახლეს მდგომარეობას (state): ძველი ახლით იცვლება.
    პაკეტი შეიძლება დაიკარგოს ან ორჯერ მოვიდეს: სანდოობას js/net/net.js უზრუნველყოფს.
+   solo: ერთდროულად მხოლოდ ერთი პაკეტია გზაში, მეორე პირველს ცვლის (იხ. cast).
    cb: state(peer, o) · cast(o) · gone(peer) · up(1|0) · end(მიზეზი) */
 const CODEC = 'abcdefghjkmnpqrstuvwxyz23456789';
 const Link = {
@@ -10,7 +11,8 @@ const Link = {
   kind() { return window.claude?.use ? 'room' : /^https?:$/.test(location.protocol) ? 'ws' : 'none'; },
   code() { const a = crypto.getRandomValues(new Uint32Array(5)); return [...a].map(v => CODEC[v % CODEC.length]).join(''); },
   clean(s) { const c = String(s || '').toLowerCase().replace(/^.*play-/, '').replace(/[^a-z0-9]/g, ''); return c.length === 5 && [...c].every(q => CODEC.includes(q)) ? c : ''; },
-  url(code) { try { return location.href.split('#')[0] + '#play-' + code; } catch { return '#play-' + code; } },
+  /* lan: როცა მასპინძელმა თამაში localhost-ით გახსნა, სერვერი ქსელის მისამართს გვეუბნება */
+  lan: '', url(code) { try { return (this.lan || location.href.split('#')[0]) + '#play-' + code; } catch { return '#play-' + code; } },
   /* მასპინძელი: { host: 1, code }; სტუმარი: { code } */
   open(o, cb) { const k = this.kind(); return k === 'room' ? this.viaRoom(o, cb) : k === 'ws' ? this.viaWs(o, cb) : Promise.reject(new Error('nonet')); },
 
@@ -18,10 +20,11 @@ const Link = {
   getRoom() { return this.roomP ??= Promise.resolve(window.claude?.use?.('room')).then(r => { if (!r) this.roomP = null; return this.room = r || null; }, () => { this.roomP = null; return null; }); },
   async viaRoom(o, cb) {
     const base = await this.getRoom(); if (!base) throw new Error('noroom'); let R; try { R = await base.join('g-' + o.code); } catch (e) { throw new Error(e?.code === 'not_permitted' ? 'denied' : 'noroom'); }
-    let dead = 0, host = null, last = new Map(), seen = new Map(), down = 0, up = 1; const t0 = performance.now(), end = why => { if (dead) return; dead = 1; try { R.leave().catch(() => 0); } catch { /* უკვე დახურულია */ } if (o.host) base.presence({ g: null }).catch(() => 0); cb.end?.(why); }, bad = e => end(e?.code === 'not_granted' || e?.code === 'not_permitted' ? 'denied' : 'lost');
+    let dead = 0, host = null, heard, last = new Map(), seen = new Map(), down = 0, up = 1; const t0 = performance.now(), end = why => { if (dead) return; dead = 1; try { R.leave().catch(() => 0); } catch { /* უკვე დახურულია */ } if (o.host) base.presence({ g: null }).catch(() => 0); cb.end?.(why); }, bad = e => end(e?.code === 'not_granted' || e?.code === 'not_permitted' ? 'denied' : 'lost');
     const L = {
       kind: 'room', host: !!o.host, every: 5, rate: 30, burst: 45, max: 3800, id: '',
-      cast(d) { if (!dead) R.emit('m', d).catch(e => { if (e?.code === 'not_permitted') end('role'); else if (e?.code && !['upstream_error', 'invalid_argument'].includes(e.code)) end('lost'); }); },
+      /* ვისაც გვერდზე მხოლოდ ნახვის უფლება აქვს, შეტყობინებას ვერ აგზავნის, თავის მდგომარეობას კი აჩვენებს: ისიც მასპინძლობს, ოღონდ ნელა */
+      solo: 0, cast(d) { if (dead) return; if (L.solo) { R.presence({ h: d }).catch(() => 0); return; } R.emit('m', d).catch(e => { if (e?.code === 'not_permitted') L.solo = 1; else if (e?.code && !['upstream_error', 'invalid_argument'].includes(e.code)) end('lost'); }); },
       state(d) { if (!dead) R.presence({ n: d }).catch(() => 0); },
       info(g) { if (!dead) base.presence({ g }).catch(() => 0); },
       drop() { /* ოთახიდან ვერავის გავუშვებთ: მასპინძელი უბრალოდ აღარ უსმენს */ },
@@ -29,7 +32,7 @@ const Link = {
       /* ყოველ ნაბიჯზე: ვინ არის აქ და რა შეცვალა. დამალულ ჩანართში onPeers დუმს, ეს კი მუშაობს */
       poll() {
         if (dead) return; const now = performance.now(), on = R.connected(); if (!on) { down ||= now; if (up && now - down > 2000) { up = 0; cb.up?.(0); } } else { down = 0; if (!up) { up = 1; cb.up?.(1); } }
-        const P = R.peers(), here = new Set(); for (const q of P) { if (q.sameTab) { L.id = q.peer; continue; } here.add(q.peer); if (o.host) { if (last.get(q.peer) !== q) { last.set(q.peer, q); if (q.presence.n) cb.state(q.peer, q.presence.n); } } else if (!host && q.presence.host === 1) host = q.peer; }
+        const P = R.peers(), here = new Set(); for (const q of P) { if (q.sameTab) { L.id = q.peer; continue; } here.add(q.peer); if (o.host) { if (last.get(q.peer) !== q) { last.set(q.peer, q); if (q.presence.n) cb.state(q.peer, q.presence.n); } } else { if (!host && q.presence.host === 1) host = q.peer; const h = q.presence.h; if (q.peer === host && h && h !== heard) { heard = h; cb.cast(h); if (dead) return; } } }
         if (o.host) { for (const k of last.keys()) if (!here.has(k)) { last.delete(k); cb.gone?.(k); } } else if (host) { if (here.has(host)) seen.set(host, now); else if (on && now - (seen.get(host) || t0) > 9000) end('left'); } else if (on && now - t0 > 14000) end('nogame');
       },
     };
@@ -47,7 +50,7 @@ const Link = {
       const L = { kind: 'ws', host: !!o.host, every: 3, rate: 90, burst: 120, max: 12000, id: '', cast(d) { say('M' + JSON.stringify(d)); }, state(d) { say('S' + JSON.stringify(d)); }, info() { }, drop(peer) { say('X' + peer); }, poll() { }, close() { dead = 1; clearInterval(tick); if (ws?.readyState === 1) ws.send('Q'); ws?.close(); } };
       const on = d => {
         alive = performance.now(); const k = d[0], v = d.slice(1); switch (k) {
-          case 'O': L.id = v; tries = 0; at = 0; if (!open) { open = 1; ok(L); } else cb.up?.(1); break; case 'E': end(v === 'nogame' && open ? 'left' : v); break; case 'B': end('left'); break; case 'D': cb.up?.(0); break; case 'U': cb.up?.(1); break; case '-': cb.gone?.(v); break;
+          case 'O': L.id = v; tries = 0; at = 0; if (!open) { open = 1; ok(L); } else cb.up?.(1); break; case 'A': if (/^http:\/\/[\d.]+:\d+\/$/.test(v)) Link.lan = v; break; case 'E': end(v === 'nogame' && open ? 'left' : v); break; case 'B': end('left'); break; case 'D': cb.up?.(0); break; case 'U': cb.up?.(1); break; case '-': cb.gone?.(v); break;
           case 'S': { const i = v.indexOf(':'); let q; try { q = JSON.parse(v.slice(i + 1)); } catch { return; } cb.state?.(v.slice(0, i), q); break; } case 'M': { let q; try { q = JSON.parse(v); } catch { return; } cb.cast?.(q); break; } default: break;
         }
       };

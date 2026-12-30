@@ -34,7 +34,7 @@ const Game = {
 
   /* ---- კადრი ---- */
   draw(al) {
-    const R = G.R, w = G.w, q = R.q, p = G.p, play = G.mode === 'play'; if (!w || R.lost) return; R.resize(); const S = []; if (al < 1) for (const e of this.ents()) { if (e._ox === undefined) continue; const dx = e.x - e._ox, dy = e.y - e._oy; if (Math.abs(dx) + Math.abs(dy) > 60) continue; S.push(e, e.x, e.y); e.x = e._ox + dx * al; e.y = e._oy + dy * al; }
+    this.al = al; const R = G.R, w = G.w, q = R.q, p = G.p, play = G.mode === 'play'; if (!w || R.lost) return; R.resize(); const S = []; if (al < 1) for (const e of this.ents()) { if (e._ox === undefined) continue; const dx = e.x - e._ox, dy = e.y - e._oy; if (Math.abs(dx) + Math.abs(dy) > 60) continue; S.push(e, e.x, e.y); e.x = e._ox + dx * al; e.y = e._oy + dy * al; }
     let cx = al < 1 ? lerp(this.ox, this.cx, al) : this.cx, cy = al < 1 ? lerp(this.oy, this.cy, al) : this.cy; const sh = G.shake * (this.shakeK ?? 1); if (sh > .2) { cx += Math.sin(G.tick * 1.9) * sh * .6 + rand(-sh, sh) * .3; cy += Math.cos(G.tick * 2.3) * sh * .6 + rand(-sh, sh) * .3; }
     if (!play) this.cy = cy = (w.surf[clamp(cx / 16 | 0, 0, w.w - 1)] * 16 - R.cam.h * .2) * .02 + this.cy * .98; R.look(cx - R.cam.w / 2, cy - R.cam.h / 2); R.time = this.time; R.wind = Math.sin(this.time * .7) * .5 + Math.sin(this.time * 1.9) * .3 + Events.rain * .6;
     const pl = play ? G.place : 'forest', o = { wings: play ? wingN() : 7, ecl: G.ecl ? 1 : 0, rain: Events.rain, fin: G.won === 1 }, l = G.sky.light(G.t, o), LT = G.light; LT.min = play && p.st.night ? .12 : 0; LT.run(w, R, l, { night: play && p.st.night }); LT.cur = LT.dyd; if (every(12) && play) LT.reveal(w, R);
@@ -63,7 +63,7 @@ const Game = {
 
   /* ---- ციკლი ---- */
   loop(now) {
-    requestAnimationFrame(t => this.loop(t)); let dt = Math.min(100, now - (this.last || now)); this.last = now; if (!this.hidden) Pad.frame(dt); if (this.hidden || !G.w) return; const N = 1000 / 60, snap = Math.abs(dt - N) < 3.4; if (snap) dt = N; this.fps = lerp(this.fps, 1000 / Math.max(1, dt), .05); const run = !(G.mode === 'play' && G.paused && !G.net); if (run) this.time += dt / 1000;
+    requestAnimationFrame(t => this.loop(t)); if (this.hidden) return; let dt = Math.min(100, now - (this.last || now)); this.last = now; Pad.frame(dt); if (!G.w) return; const N = 1000 / 60, snap = Math.abs(dt - N) < 3.4; if (snap) dt = N; this.fps = lerp(this.fps, 1000 / Math.max(1, dt), .05); const run = !(G.mode === 'play' && G.paused && !G.net); if (run) this.time += dt / 1000;
     G.tickP = G.tick; let spd = 1; if (G.slow > 0 && run && !G.net) { spd = .35; } if (run) { this.acc += dt * spd; let n = 0; while (this.acc >= N - .01 && n < 6) { this.acc -= N; if (G.slow > 0) G.slow--; this.tick(); n++; } if (n === 6) this.acc = 0; }
     this.draw(snap && spd === 1 || !run ? 1 : clamp(this.acc / N, 0, 1)); UI.frame?.(dt);
   },
