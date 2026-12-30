@@ -107,7 +107,7 @@ var MAPS = (() => {
     }),
     make({
       id: 'rooftops', name: 'Rooftops', paper: '#6d8ff2', size: [54, 42], sky: 'city', wall: 6.4, base: [-22, 0, 3.2], heart: [0, 3.2, 3.4], text: 'Four roofs over narrow streets. The yellow pads throw you across.',
-      colors: { floor: '#4f63c4', wall: '#f3e9da', edge: '#87a3f7', trim: '#23306f', deck: '#ffb27a', blue: '#2b4fd0', red: '#e0483b', wood: '#b9764a', ink: '#ffffff', far: '#5a7ae0', farther: '#6485ea', mint: '#5fd0c0', roof: '#e9c9a4' }
+      colors: { floor: '#b4bff0', wall: '#f3e9da', edge: '#87a3f7', trim: '#31439a', deck: '#ffb27a', blue: '#2b4fd0', red: '#e0483b', wood: '#b9764a', ink: '#ffffff', far: '#5a7ae0', farther: '#6485ea', mint: '#5fd0c0', roof: '#e9c9a4' }
     }, ({ box, stairs, crate, sign, spawn, spot, twin, item, drop, ring, pad, prop }) => {
       ring(0, 0, 3.2); ring(0.8, -13); ring(0, 0, 3.2); ring(-0.8, 13);
       /* the middle roof with its stair hut */

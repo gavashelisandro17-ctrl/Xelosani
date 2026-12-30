@@ -295,7 +295,7 @@ var MATCH = (() => {
     /* ---------- the ground: lava, launch pads, things to pick up ---------- */
     const items = ladder ? [] : (map.items || []).map(([k, x, y, z], i) => ({ id: i, k, x, y, z, t: 0 })), drops = [], rains = [];
     const under = p => {
-      if (map.lava && world.hot(p.x, p.y, p.z)) { const t = p.tag && time - p.tag.t < 6 ? p.tag : null; p.vy = 6.4; p.ground = false; say('burn', { p }); if (time > p.safe && !over) { hurt(p, p.kind === 'giant' ? 5 : 24, t && t.by, t && t.w, { lava: true }); if (p.dead) return; } }
+      if (map.lava && world.hot(p.x, p.y, p.z)) { const t = p.tag && time - p.tag.t < 6 ? p.tag : null; p.vy = 6.4; p.ground = false; say('burn', { p }); if (time > p.safe && !over) { hurt(p, p.kind === 'giant' ? 5 : waves && p.ai && !p.kind ? 7 : 24, t && t.by, t && t.w, { lava: true }); if (p.dead) return; } }
       for (const b of map.pads || []) if (p.ground && Math.abs(p.y - b.y) < 0.4 && Math.hypot(p.x - b.x, p.z - b.z) < b.r + 0.1) {
         const top = Math.max(b.y, b.to[1]) + (b.up || 1.5), t = Math.sqrt(2 * (top - b.y) / GRAVITY) + Math.sqrt(2 * (top - b.to[1]) / GRAVITY); p.vy = Math.sqrt(2 * GRAVITY * (top - b.y)); p.vx = (b.to[0] - b.x) / t; p.vz = (b.to[2] - b.z) / t; p.ground = false; p.fly = t + 0.15; p.slideT = 0; count(p, 'pads'); say('pad', { p, b });
         if (p.ai && p.ai.path) { const k = p.ai.path.findIndex((n, i) => i >= p.ai.i && Math.hypot(n[0] - b.to[0], n[2] - b.to[2]) < 1.2 && Math.abs(n[1] - b.to[1]) < 1); if (k >= 0) p.ai.i = k; else { p.ai.path = null; p.ai.goal = 0; } }
@@ -314,7 +314,7 @@ var MATCH = (() => {
         const p = ps.find(p => !p.dead && !p.kind && Math.hypot(p.x - d.x, p.z - d.z) < 1.35 && Math.abs(p.y - d.y) < 1.4);
         if (p) { drops.splice(drops.indexOf(d), 1); if (!p.human && d.k === 'coins') d.k = 'armor'; count(p, 'supplies'); medal(p, 'supply'); say('supply', { p, d }); grant(p, d.k); } else if ((d.life -= dt) <= 0) { drops.splice(drops.indexOf(d), 1); say('faded', { d }); }
       }
-      for (const r of [...rains]) if ((r.t -= dt) <= 0) { r.t = 0.28; if (r.n-- <= 0) { rains.splice(rains.indexOf(r), 1); continue; } const l = foes(r.p), q = l.length && pick(l), w = { a: { blast: 95, size: 4.4, type: 'gear' }, item: ARSENAL.LOAN.gear }; if (q) shots.push({ id: serial++, type: 'rocket', p: r.p, g: w, x: q.x + rnd(-1.6, 1.6), y: q.y + 26, z: q.z + rnd(-1.6, 1.6), vx: 0, vy: -32, vz: 0, fall: 0, life: 2, size: 4.4, blast: 95, dmg: 0, bounce: 0, head: 1, spin: 0 }); }
+      for (const r of [...rains]) if ((r.t -= dt) <= 0) { r.t = 0.28; if (r.n-- <= 0) { rains.splice(rains.indexOf(r), 1); continue; } const l = foes(r.p), q = l.length && pick(l), w = { a: { blast: 95, size: 4.4, type: 'gear' }, item: ARSENAL.LOAN.gear }; if (!q) r.n++; else shots.push({ id: serial++, type: 'rocket', p: r.p, g: w, x: q.x + rnd(-1.6, 1.6), y: q.y + 26, z: q.z + rnd(-1.6, 1.6), vx: 0, vy: -32, vz: 0, fall: 0, life: 2, size: 4.4, blast: 95, dmg: 0, bounce: 0, head: 1, spin: 0 }); }
     };
     let dropT = 18;
     /* A giant lands: everyone on the ground nearby is thrown off their feet. Jump, and it passes under you. */

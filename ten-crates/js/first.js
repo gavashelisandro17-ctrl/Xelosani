@@ -102,6 +102,8 @@ var First = (() => {
           z += anim.kick * 0.05; rx += anim.kick * 0.075 * (1 - ads * 0.5); ry += anim.kx * 0.02;
           hands.position.set(x + X0, y + Y0, z); hands.rotation.set(rx - anim.sway[1] * 0.8 * sway, ry + anim.sway[0] * 0.9 * sway, rz + bx * 1.5);
         }
+        /* Sliding tips the weapon; climbing takes it out of the way. */
+        anim.slide = lerp(anim.slide || 0, p.slideT > 0 && !(p.ads > 0.3) ? 1 : 0, 1 - Math.exp(-dt * 12)); const cl = p.climb ? Math.sin(Math.min(1, p.climb.t / p.climb.d) * Math.PI) : 0; if (anim.slide > 0.01) { hands.position.y -= anim.slide * 0.02; hands.position.x -= anim.slide * 0.03; hands.rotateZ(anim.slide * 0.34); } if (cl) { hands.position.y -= cl * 0.2; hands.rotateX(-cl * 0.5); }
         hands.updateMatrix();
         /* A thing in the air, or spinning round a finger. */
         let away = 0; if (a.model === 'boomerang') { const f = r.X.fly === undefined ? (g.ammo > 0 ? 1 : 0) : r.X.fly; away = 1 - f; wpn.visible = f > 0.02; } else wpn.visible = true;

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Ten Crates</title>
-<meta name="claude:search" content="Ten Crates is a 3D first-person shooter with case opening that runs in the browser. Players fight bots on three maps (Loading Dock, Sandstone, Playroom) in team match, free for all or gun game, earn play-money coins, and spend them on ten crates holding 1,000 weapon skins across 100 categories, from pistols and rifles to a chainsaw, a katana and gadgets. What comes out of a crate is equipped and used in the next match. Skins can also be inspected, sold or traded up. Six character packs hold 144 clothes for the player's toy figure (hair, shirts, pants, shoes) and 12 complete sets such as ninja, samurai, gangster, pirate, knight and astronaut; the figure is dressed on the Outfit page and wears it in matches. It looks like vinyl toy figures on flat coloured paper with big stencil lettering. Also known as an FPS, arena shooter, loot box or skin case simulator.">
+<meta name="claude:search" content="Ten Crates is a 3D first-person shooter with case opening that runs in the browser. Players fight bots on six maps (Loading Dock, Sandstone, Playroom, Rooftops, Cold Snap, Hot Floor with a lava floor) in six modes (team match, free for all, gun game, Crate run, Hold the spot, and Waves with giants), slide, climb, use launch pads and race for supply drops, gain levels, finish missions, win trophies, earn play-money coins, and spend them on ten crates holding 1,000 weapon skins across 100 categories, from pistols and rifles to a chainsaw, a katana and gadgets. What comes out of a crate is equipped and used in the next match. Skins can also be inspected, sold or traded up. Six character packs hold 144 clothes for the player's toy figure (hair, shirts, pants, shoes) and 12 complete sets such as ninja, samurai, gangster, pirate, knight and astronaut; the figure is dressed on the Outfit page and wears it in matches. It looks like vinyl toy figures on flat coloured paper with big stencil lettering. Also known as an FPS, arena shooter, loot box or skin case simulator.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#f6b93f">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23f6b93f'/%3E%3Cpath d='M4 13h24v14H4z' fill='%231d6a67'/%3E%3Cpath d='M5 5l22 3-1 4H4z' fill='%23123b3a'/%3E%3C/svg%3E">
@@ -27,6 +27,7 @@
     <a href="#trade" data-tab="trade">Trade<span class="wide"> up</span></a>
   </nav>
   <div class="purse">
+    <a class="badge" id="badge" href="#career" data-tab="career"><span class="long">Level</span><b id="badge-n">1</b><i><i id="badge-bar"></i></i></a>
     <button id="free" class="quiet"></button>
     <span class="coins"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9"/><path d="M10 5v10M6.5 8.5 10 5l3.5 3.5" /></svg><b id="coins">0</b><span class="sr"> coins</span></span>
     <button id="sound" class="icon" aria-pressed="true" aria-label="Sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="on" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="m16.5 9.5 5 5m0-5-5 5"/></svg></button>
@@ -64,6 +65,7 @@
         <label><input type="radio" name="n" value="3"><span id="n3"></span></label>
       </fieldset>
       <label class="check"><input type="checkbox" id="fast"><span>Skip the reel</span></label>
+      <button id="key" class="line" hidden></button>
       <button id="open" class="main"></button>
     </div>
   </div>
@@ -88,6 +90,19 @@
 <section id="show" aria-label="Item on show">
   <div class="cards" id="cards"></div>
   <div class="acts" id="acts"></div>
+</section>
+
+<section class="page" id="career" aria-labelledby="ca-h">
+  <div class="top"><h2 id="ca-h"></h2>
+    <div class="road"><p><b id="ca-title"></b><span id="ca-xp"></span></p><i class="bar2"><i id="ca-bar"></i></i><p id="ca-next"></p></div>
+  </div>
+  <div class="steps" id="ca-steps" role="list" aria-label="What the next levels pay"></div>
+  <div class="set"><h3>Missions</h3><span id="ca-swap"></span></div>
+  <ul class="quests tasks" id="ca-quests"></ul>
+  <div class="set"><h3>Trophies</h3><span id="ca-won"></span></div>
+  <div class="grid" id="ca-trophies"></div>
+  <div class="set"><h3>Records</h3></div>
+  <dl class="records" id="ca-records"></dl>
 </section>
 
 <section class="page" id="inventory" aria-labelledby="inv-h">
@@ -128,12 +143,16 @@
   <div id="hud" hidden>
     <canvas id="radar" aria-hidden="true"></canvas>
     <div class="score"><b id="s-a">0</b><span><span id="clock">5:00</span><small id="s-name"></small></span><b id="s-b">0</b></div>
+    <div class="aims"><p id="goal" hidden></p><div id="boss" hidden><span>Giant</span><i><i id="boss-bar"></i></i></div><p id="tell" role="status"></p></div>
+    <div id="pins" aria-hidden="true"></div>
+    <div id="nums" aria-hidden="true"></div>
     <ol id="feed" aria-hidden="true"></ol>
     <div id="cross" aria-hidden="true"><i></i><i></i><i></i><i></i><u></u></div>
     <svg id="hit" viewBox="0 0 40 40" aria-hidden="true"><path d="m6 6 8 8M34 6l-8 8M6 34l8-8M34 34l-8-8"/></svg>
     <div id="pain" aria-hidden="true"></div>
-    <div class="shout" role="status"><p id="say"></p><p id="note"></p></div>
-    <div id="hp"><b id="hp-n">100</b><span>Health</span><i><i id="hp-bar"></i></i></div>
+    <div class="shout" role="status"><p id="say"></p><p id="note"></p><ul id="medals"></ul></div>
+    <ul id="perks"></ul>
+    <div id="hp"><b id="hp-n">100</b><span>Health</span><span id="armor" hidden><svg viewBox="0 0 24 24" aria-label="Armour"><path d="M12 3 5 5.5V11c0 4.5 2.8 7.9 7 10 4.2-2.1 7-5.5 7-10V5.5z"/></svg><b id="armor-n"></b><i id="armor-bar"></i></span><i><i id="hp-bar"></i></i></div>
     <div class="kit">
       <div id="gear"><i id="gear-bar"></i><span id="gear-pic"></span><b id="gear-t"></b></div>
       <div id="ammo"><span class="who"><b id="ammo-skin"></b><span id="ammo-cat"></span></span><b id="ammo-n"></b><span id="ammo-of"></span><i><i id="ammo-bar"></i></i></div>
@@ -155,19 +174,29 @@
   <div id="load">
     <p id="load-name"></p><p id="load-text"></p><div class="track"><i id="load-bar"></i></div>
     <button id="load-go" class="main" hidden>Start the match</button>
-    <dl class="keys"><div><dt>W A S D</dt><dd>Move</dd></div><div><dt>Shift</dt><dd>Run</dd></div><div><dt>Space</dt><dd>Jump</dd></div><div><dt>C</dt><dd>Crouch</dd></div><div><dt>Left button</dt><dd>Fire</dd></div><div><dt>Right button</dt><dd>Aim</dd></div><div><dt>R</dt><dd>Reload</dd></div><div><dt>1 2 3 or wheel</dt><dd>Change weapon</dd></div><div><dt>G</dt><dd>Use gear</dd></div><div><dt>F</dt><dd>Look at your skin</dd></div><div><dt>Tab</dt><dd>Scores</dd></div><div><dt>Esc</dt><dd>Pause</dd></div></dl>
-    <p class="thumbs">Left thumb moves. Right thumb looks around. Your weapon fires by itself when an enemy is in the crosshair; you can switch that off in the pause menu.</p>
+    <dl class="keys"><div><dt>W A S D</dt><dd>Move</dd></div><div><dt>Shift</dt><dd>Run</dd></div><div><dt>Space</dt><dd>Jump, climb</dd></div><div><dt>C</dt><dd>Crouch, slide while running</dd></div><div><dt>Left button</dt><dd>Fire</dd></div><div><dt>Right button</dt><dd>Aim</dd></div><div><dt>R</dt><dd>Reload</dd></div><div><dt>1 2 3 or wheel</dt><dd>Change weapon</dd></div><div><dt>G</dt><dd>Use gear</dd></div><div><dt>F</dt><dd>Look at your skin</dd></div><div><dt>Tab</dt><dd>Scores</dd></div><div><dt>Esc</dt><dd>Pause</dd></div></dl>
+    <p class="thumbs">Left thumb moves. Right thumb looks around. Your weapon fires by itself when an enemy is in the crosshair; you can switch that off in the pause menu. Press crouch while running to slide.</p>
   </div>
   <div id="pause" role="dialog" aria-labelledby="pause-h" hidden><div class="sheet">
     <h2 id="pause-h">Paused</h2>
     <button id="resume" class="main">Back to the match</button>
     <label class="try">Look speed <input type="range" id="sens" min="0.2" max="3" step="0.05"></label>
     <label class="check thumbs"><input type="checkbox" id="auto"><span>Fire by itself when aimed at an enemy</span></label>
+    <label class="check"><input type="checkbox" id="marks"><span>Show damage numbers</span></label>
     <button id="quit" class="line"></button>
   </div></div>
   <div id="end" role="dialog" aria-labelledby="end-h" hidden>
     <div class="won"><h2 id="end-h"></h2><p id="end-sub"></p></div>
-    <div class="sheet"><div id="end-table"></div><div class="pay"><dl id="end-pay"></dl><div id="end-best"></div></div></div>
+    <div class="sheet">
+      <div class="gain">
+        <div class="xp"><b id="xp-level"></b><div><p><span id="xp-title"></span><b id="xp-gain"></b></p><i class="bar2"><i id="xp-bar"></i></i><span id="xp-now"></span></div></div>
+        <ul id="end-got"></ul>
+        <h3>Missions</h3><ul id="end-quests" class="quests"></ul>
+        <ul id="end-medals"></ul>
+      </div>
+      <div class="pay"><dl id="end-pay"></dl><div id="end-best"></div></div>
+      <div id="end-table"></div>
+    </div>
     <div class="acts"><button id="to-lobby" class="line">Change map or weapons</button><button id="to-crates" class="line">Open crates</button><button id="again" class="main">Play again</button></div>
   </div>
 </section>
@@ -193,6 +222,8 @@
 <script src="js/arsenal.js"></script>
 <script src="js/moves.js"></script>
 <script src="js/rig.js"></script>
+<script src="js/ranks.js"></script>
+<script src="js/scenery.js"></script>
 <script src="js/world.js"></script>
 <script src="js/maps.js"></script>
 <script src="js/match.js"></script>

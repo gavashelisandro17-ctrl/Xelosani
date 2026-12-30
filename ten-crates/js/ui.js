@@ -10,9 +10,12 @@
   let ci = 0, busy = false, n = 1, back = null, again = null, play = null;
 
   /* ---------- small things ---------- */
-  let toastT; const toast = t => { $('toast').textContent = t; $('toast').classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => $('toast').classList.remove('on'), 2600); };
+  let toastT; const toast = t => { $('toast').textContent = t; $('toast').classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => { $('toast').classList.remove('on'); tellNext(); }, 2600); };
+  /* What opening or trading finished along the way: one after the other. */
+  const tellNext = () => { if (body.dataset.view === 'reel' || !game.news.length) return; const t = game.news.shift(); toast(t); Sound.play(t.startsWith('Level') ? 'level' : 'medal'); };
   let shownCoins = null;
   const coins = (v = game.state.coins) => { if (v === shownCoins) return; $('coins').textContent = v >= 1e6 && innerWidth < 430 ? (v / 1e6).toFixed(2) + 'M' : num(v); if (shownCoins != null && v > shownCoins) { const c = document.querySelector('.coins'); c.classList.remove('bump'); void c.offsetWidth; c.classList.add('bump'); } shownCoins = v; $('count').textContent = game.state.items.length ? num(game.state.items.length) : ''; openLabel(); };
+  const badge = () => { const a = game.rank(); $('badge-n').textContent = a.level; $('badge-bar').style.transform = `scaleX(${a.into / a.need})`; $('badge').setAttribute('aria-label', `Career, level ${a.level}`); };
   const free = () => { const ms = game.freeIn(), b = $('free'); b.disabled = ms > 0; const s = Math.ceil(ms / 1000); const t = `${s / 60 | 0}:${String(s % 60).padStart(2, '0')}`, [l, k] = ms > 0 ? [`Free coins in ${t}`, `Free ${t}`] : [`Get ${game.FREE} free coins`, `Free ${game.FREE}`]; if (b.dataset.t !== l) { b.dataset.t = l; b.setAttribute('aria-label', l); b.replaceChildren(el('span', { className: 'long' }, l), el('span', { className: 'short' }, k)); } };
   $('free').onclick = () => { const g = game.claim(); if (g) { Sound.play('coin'); coins(); toast(`${g} coins added`); } free(); };
   setInterval(free, 1000);
@@ -35,7 +38,7 @@
   };
 
   /* ---------- crates ---------- */
-  const openLabel = () => { const c = BOXES[ci], cost = c.price * n; $('open').textContent = game.canOpen(ci, n) ? `Open for ${num(cost)} coins` : `You need ${num(cost - game.state.coins)} more coins`; };
+  const openLabel = () => { const c = BOXES[ci], cost = c.price * n; $('open').textContent = game.canOpen(ci, n) ? `Open for ${num(cost)} coins` : `You need ${num(cost - game.state.coins)} more coins`; const k = game.state.keys; $('key').hidden = !k; $('key').textContent = `Open one with a key (${k} left)`; };
   const shelf = $('shelf'), isShop = v => v === 'home' || v === 'packs', group = () => BOXES[ci].pack ? 1 : 0, last = [0, CRATES.length];
   /* Crates and packs share this screen: the shelf holds the ones of the kind you are looking at. */
   let filled = -1;
@@ -67,7 +70,7 @@
   $('prev').onclick = () => pick(ci - 1); $('next').onclick = () => pick(ci + 1);
   document.querySelectorAll('input[name=n]').forEach(r => r.onchange = () => { n = +r.value; openLabel(); });
   $('fast').checked = !!game.state.fast; $('fast').onchange = e => { game.state.fast = e.target.checked; game.save(); };
-  $('open').onclick = () => open(ci, n);
+  $('open').onclick = () => open(ci, n); $('key').onclick = () => open(ci, 1, true);
   /* Swipe across the crates, and let the picked one follow the pointer a little. */
   let sx = null; const home = $('home');
   home.addEventListener('pointerdown', e => { sx = e.target === home ? e.clientX : null; });
@@ -76,11 +79,11 @@
   home.style.touchAction = 'pan-y';
 
   /* ---------- opening ---------- */
-  const open = async (i, k) => {
+  const open = async (i, k, byKey = false) => {
     if (busy) return;
-    if (!game.canOpen(i, k)) { Sound.play('no'); toast(game.freeIn() ? 'Not enough coins. Play a match or sell a skin.' : `Not enough coins. Take the ${game.FREE} free ones in the bar above.`); return; }
+    if (!byKey && !game.canOpen(i, k)) { Sound.play('no'); toast(game.freeIn() ? 'Not enough coins. Play a match or sell a skin.' : `Not enough coins. Take the ${game.FREE} free ones in the bar above.`); return; }
     busy = true; if (i !== ci) pick(i, false, true);
-    const drops = game.open(i, k); coins(game.state.coins - drops.reduce((a, d) => a + d.bonus, 0));
+    const drops = game.open(i, k, byKey); if (!drops) { busy = false; return; } coins(game.state.coins - drops.reduce((a, d) => a + d.bonus, 0));
     Stage.shop(); view('reel');
     /* The skins are already paid for and saved, so they are shown even if the animation breaks. */
     try { await Stage.open(i, drops, game.state.fast); } catch (e) { console.error(e); }
@@ -144,7 +147,7 @@
     bands(cards.map(c => c.tier)); giant.dataset.text = solo ? cards[0].name : '';
     view('show'); stageShow(cards.map(c => c.look), !!again); coins(); Sound.play('win', best);
     if (best > 2) { const c = TIERS[best].color; [0, 260, 520].slice(0, best - 2).forEach(t => setTimeout(() => Stage.burst(0, -0.6, 60, ['#ffffff', '#17150f', c, BOXES[ci].paper], 0.8 + best * 0.08), t + 120)); }
-    $('acts').lastElementChild.focus({ preventScroll: true });
+    $('acts').lastElementChild.focus({ preventScroll: true }); badge(); if (game.news.length) setTimeout(tellNext, 900);
   };
 
   /* One owned item, opened from the inventory. */
@@ -273,14 +276,30 @@
   };
   $('tr-go').onclick = () => { const got = game.trade(bench); if (!got) return; bench = []; again = null; reveal([got]); };
 
+  /* ---------- career ---------- */
+  /* What stands on each trophy's plinth. */
+  const CUPS = { kills: 47, heads: 37, won: 57, 'm:triple': 52, 'm:ten': 36, 'm:long': 34, 'm:payback': 81, 'slot:melee': 95, blast: 75, 'm:slide': 16, runs: 33, hold: 71, waves: 83, giants: 55, supplies: 31, opened: 25, skins: 86, missions: 30 };
+  const keysOf = k => k === 1 ? 'a key' : `${k} keys`;
+  const career = () => {
+    const a = game.rank(), st = game.state, next = RANKS.reward(a.level + 1); $('ca-h').textContent = `Level ${a.level}`; $('ca-title').textContent = a.title; $('ca-xp').textContent = a.top ? `${num(st.xp)} XP in all` : `${num(a.into)} of ${num(a.need)} XP`; $('ca-bar').style.transform = `scaleX(${a.into / a.need})`;
+    $('ca-next').textContent = (a.top ? 'You reached the last level.' : `Level ${a.level + 1} pays ${num(next.coins)} coins${next.keys ? ` and ${keysOf(next.keys)}` : ''}.`) + (st.keys ? ` You have ${keysOf(st.keys)}. A key opens any crate or pack.` : ' Every fifth level brings a key that opens any crate or pack.');
+    const from = Math.max(1, Math.min(RANKS.MAX - 9, a.level - 1)); $('ca-steps').replaceChildren(...Array.from({ length: 10 }, (_, i) => { const l = from + i, p = RANKS.reward(l), t = RANKS.title(l); return el('div', { role: 'listitem', className: l < a.level ? 'past' : l === a.level ? 'now' : '' }, el('b', {}, String(l)), el('span', {}, l === 1 ? 'Start' : num(p.coins)), el('span', { className: p.keys ? 'key' : '' }, p.keys ? `${p.keys} ${p.keys === 1 ? 'key' : 'keys'}` : ''), el('small', {}, l > 1 && t !== RANKS.title(l - 1) ? t : '')); }));
+    $('ca-swap').textContent = st.swaps ? 'You can swap one for another' : 'Finish a match to swap again';
+    $('ca-quests').replaceChildren(...game.quests().map(q => el('li', {}, el('span', {}, q.text), el('b', {}, `${Math.floor(q.had)} of ${q.goal}`), el('i', {}, el('i', { style: { transform: `scaleX(${q.had / q.goal})` } })), el('span', { className: 'pays' }, `${num(q.coins)} coins, ${num(q.xp)} XP`), el('button', { type: 'button', className: 'line', disabled: !st.swaps, 'aria-label': `Swap this mission: ${q.text}`, onclick: () => { if (game.swap(q.i)) { Sound.play('swap'); career(); } } }, 'Swap'))));
+    $('ca-won').textContent = `${Object.values(st.trophies).reduce((x, n) => x + n, 0)} of ${RANKS.TROPHIES.length * 3}`;
+    $('ca-trophies').replaceChildren(...RANKS.TROPHIES.map(t => { const k = st.trophies[t.key] || 0, n = Math.floor(game.total(t.key)), aim = t.n[Math.min(k, 2)]; return el('div', { className: 'tile cup' + (k ? '' : ' blank'), style: { '--t': k ? RANKS.STEPS[k - 1][1] : '' } }, thumb({ skin: CATS[CUPS[t.key]].skins[0].id, clay: true }), el('b', {}, t.name), el('span', {}, t.text), el('span', { className: 'meta' }, el('span', {}, k > 2 ? num(n) : `${num(n)} of ${num(aim)}`), el('span', {}, k ? RANKS.STEPS[k - 1][0] : '')), el('i', { className: 'bar2' }, el('i', { style: { transform: `scaleX(${Math.min(1, n / aim)})` } }))); }));
+    const b = st.best || {}, by = b.modes || {}; $('ca-records').replaceChildren(...[['Takedowns', st.stats.kills], ['Headshots', st.stats.heads], ['Most in one match', b.kills || 0], ['Longest row', b.streak || 0], ['Matches finished', st.stats.played], ['Matches won', st.stats.won], ...MATCH.MODES.filter(m => by[m.id]).map(m => [m.name, `${by[m.id][1]} of ${by[m.id][0]} won`]), ...(b.wave ? [['Most waves cleared', b.wave]] : [])].map(([k, v]) => el('div', {}, el('dt', {}, k), el('dd', {}, typeof v === 'number' ? num(v) : v))));
+  };
+
   /* ---------- views ---------- */
-  const pages = { inventory, collection, trade };
+  const pages = { career, inventory, collection, trade };
   play = createPlay({ game, el, num, thumb, toast, coins, fit, paper, go: v => go(v), view: v => view(v) });
   window.TenCrates = { game, play }; /* for the console and the browser checks */
   const view = v => {
     const was = body.dataset.view; body.dataset.view = v; giant.style.display = v === 'play' || isShop(v) || v === 'outfit' || v === 'reel' || (v === 'show' && giant.dataset.text) ? '' : 'none';
     document.querySelectorAll('[data-tab]').forEach(a => { const on = a.dataset.tab === v || (v === 'show' && a.dataset.tab === back); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
-    if (pages[v]) { Stage.off(); pages[v](); if (was !== v) scrollTo(0, kept[v] || 0); }
+    if (v !== 'reel' && v !== 'match') badge();
+    if (pages[v]) { Stage.off(); if (v === 'career') paper('#ffcb3d'); pages[v](); if (was !== v) scrollTo(0, kept[v] || 0); }
     if (isShop(v)) { giant.dataset.text = ''; if (group() !== (v === 'packs' ? 1 : 0)) pick(last[v === 'packs' ? 1 : 0], true, true); paper(BOXES[ci].paper); Stage.shop(); }
     if (v === 'outfit') outfit();
     if (v === 'play') { giant.dataset.text = ''; play.show(); }
