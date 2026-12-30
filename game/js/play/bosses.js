@@ -25,7 +25,7 @@ const BH = {
 const Bosses = {
   wait: 0, next: null, away: 0,
   call(k, slot) {
-    const p = G.p, D = BOSS[k]; if (G.boss || this.wait || G.won === 1) { UI.msg('ერთი ბრძოლა უკვე მიდის', 'bad'); return; } const why = D.where(G.place, p, G.w.meta); if (why) { UI.msg(why, 'bad'); return; }
+    const p = G.p, D = BOSS[k]; if (G.boss || this.wait || G.won === 1) { UI.msg('A boss fight is already under way', 'bad'); return; } const why = D.where(G.place, p, G.w.meta); if (why) { UI.msg(why, 'bad'); return; }
     this.item = slot ? slot.k : null; if (slot) p.inv.take(slot.k, 1); this.wait = 130; this.next = k; sfx(D.call || 'horn', p.x, p.y); UI.msg(D.omen, 'bad'); G.shake = 6; Quest.on('call', k, 1);
   },
   spawn(k) {
@@ -37,13 +37,13 @@ const Bosses = {
     const rage = clamp(1 - b.hp / b.max, 0, 1); b.fr = undefined; b.shk = 0; b.d.tick(b, p, w, rage); if (b.d.lum) G.light.add(b.cx, b.cy, ...b.d.lum); for (const m of b.parts) if (m.flash) m.flash--;
     if (p.dead || dist(b.cx, b.cy, p.cx, p.cy) > (b.d.leash || 1500)) { if (++this.away > (p.dead ? 100 : 240)) this.leave(b); } else this.away = 0;
   },
-  leave(b) { UI.msg(`${b.d.n} წავიდა`, 'dim'); FX.puff(b.cx, b.cy, 20); this.clear(b); if (this.item && ITEMS[this.item]) { if (G.p.inv.add(this.item, 1)) Drops.add(G.p.cx, G.p.cy, this.item, 1); UI.msg(`„${ITEMS[this.item].n}“ დაგიბრუნდათ`, 'gold'); } b.d.gone?.(b); },
+  leave(b) { UI.msg(`${b.d.n} has left`, 'dim'); FX.puff(b.cx, b.cy, 20); this.clear(b); if (this.item && ITEMS[this.item]) { if (G.p.inv.add(this.item, 1)) Drops.add(G.p.cx, G.p.cy, this.item, 1); UI.msg(`“${ITEMS[this.item].n}” was returned to you`, 'gold'); } b.d.gone?.(b); },
   clear(b) { b.dead = b.gone = 1; for (const m of b.parts) m.dead = m.gone = 1; G.mobs = G.mobs.filter(m => m !== b && m.main !== b); G.shots = G.shots.filter(s => !s.foe); G.boss = null; UI.boss(null); },
   fell(b) { if (b.dying) return; b.hp = 0; b.dying = b.d.dieT || 170; b.vx *= .3; b.vy = 0; for (const s of G.shots) if (s.foe) s.life = 0; for (const m of G.mobs) if (!m.boss && !m.main && !m.friend && !m.d.passive && m.minion) Combat.kill(m); sfx('roar', b.cx, b.cy); G.slow = 26; G.shake = 14; b.d.fell?.(b); },
   dyingStep(b) {
     const d = b.d, p = G.p; p.inv0 = Math.max(p.inv0, 20); b.flash = b.dying % 8 < 4 ? 7 : 0; if (b.dying % 9 === 0) { const s = b.parts.length && chance(.6) ? pick(b.parts) : b, x = s.x + rand(s.w), y = s.y + rand(s.h); FX.burst(x, y, 14, { c: d.blood || C.red, e: GLOW, v: 3.6 }); FX.puff(x, y, 4); FX.ring(x, y, 26, colf(1, .85, .5, 1), 12); sfx('boom', x, y, .5); G.shake = Math.max(G.shake, 5); } b.d.dying?.(b); if (!b.d.float) { b.vy = Math.min(b.vy + GB, 9); if (!b.d.ghost) Phys.move(G.w, b); }
     if (--b.dying > 0) return; const x = b.cx, y = b.cy; Combat.boom(x, y, 70, 0, {}); FX.burst(x, y, 70, { c: [...C.gold, ...C.sun], e: GLOW, v: 7, life: 60, g: .04, z: 3 }); FX.ring(x, y, 190, colf(1, .9, .55, 1), 34); UI.flash('#fff4cc', .8); G.shake = 18; this.loot(b, x, y); this.clear(b);
-    const m = G.w.meta, first = !m.boss[b.k]; m.boss[b.k] = (m.boss[b.k] || 0) + 1; if (first) m.bossT[b.k] = m.day; UI.msg(`${d.n} დამარცხდა`, 'gold'); sfx('victory'); G.stat.bosses = (G.stat.bosses || 0) + 1; Quest.on('boss', b.k, 1); if (d.done) d.done(b, first);
+    const m = G.w.meta, first = !m.boss[b.k]; m.boss[b.k] = (m.boss[b.k] || 0) + 1; if (first) m.bossT[b.k] = m.day; UI.msg(`${d.n} has been defeated`, 'gold'); sfx('victory'); G.stat.bosses = (G.stat.bosses || 0) + 1; Quest.on('boss', b.k, 1); if (d.done) d.done(b, first);
   },
   loot(b, x, y) { const d = b.d, m = G.w.meta, first = !m.boss[b.k], drop = (k, n = 1) => Drops.add(clamp(x + rand(-30, 30), 40, G.w.w * 16 - 40), y, k, n, { vy: -rand(2, 5), vx: rand(-2.4, 2.4) }); drop('coin', Math.round(d.coins * rand(.9, 1.1) * (1 + G.p.st.luck))); for (const [k, c, a = 1, n = a] of d.loot) if (chance(c)) drop(k, randInt(a, n)); if (first) for (const k of d.first || []) drop(k); else for (const k of d.first || []) if (chance(.35)) drop(k); const wk = 'wing' + (d.wing + 1); if (!m.wings[d.wing] && !G.p.inv.count(wk)) { const q = Drops.add(x, y, wk, 1, { vy: -4.5, vx: 0 }); void q; } for (let i = 0; i < 5; i++) drop('seed'); for (let i = 0; i < 3; i++) drop('dewdrop'); },
   draw(b, R, q) { const sh = b.shk ? rand(-1.6, 1.6) : 0; q.e = fx4(b.d.glow || .06, 0, b.flash > 3 ? .6 : 0); b.d.draw(b, R, q, sh); },
@@ -51,8 +51,8 @@ const Bosses = {
 
 /* ==== 1. ოჩოკოჩი ==== */
 BOSS.ocho = {
-  n: 'ოჩოკოჩი', t: 'ტყის პატრონი', hp: 1400, dmg: 21, def: 4, w: 42, h: 72, wing: 0, coins: 160, music: 'ocho', omen: 'ტყეში ტოტები იმტვრევა. რაღაც დიდი მოდის...', loot: [['ocho_hide', 1, 17, 22], ['heal_s', 1, 3, 5], ['leather', 1, 4, 8]], first: ['club'],
-  where: pl => pl === 'forest' || pl === 'meadow' ? '' : 'ტყის ბუკი მხოლოდ ტყეში ან მდელოზე ისმის',
+  n: 'Ochokochi', t: 'Master of the Forest', hp: 1400, dmg: 21, def: 4, w: 42, h: 72, wing: 0, coins: 160, music: 'ocho', omen: 'Branches are snapping in the forest. Something big is coming...', loot: [['ocho_hide', 1, 17, 22], ['heal_s', 1, 3, 5], ['leather', 1, 4, 8]], first: ['club'],
+  where: pl => pl === 'forest' || pl === 'meadow' ? '' : 'The Forest Horn only works in a forest or a meadow',
   init(b, p, w) { const s = p.cx < w.w * 8 ? 1 : -1, X = clamp(Math.floor((p.cx + s * 430) / 16), 8, w.w - 9); b.x = X * 16 - 13; b.y = w.surf[X] * 16 - b.h - 160; b.dir = -s; b.ty = 0; BH.leap(b, p.cx + s * 170, p.y + p.h, 50, 74); BH.set(b, 'leap', 40); },
   tick(b, p, w, rage) {
     const dx = p.cx - b.cx, ax = Math.abs(dx), dy = p.y + p.h - b.y - b.h, hot = rage > .5; b.mul = 1; if (hot && !b.hot) { b.hot = 1; BH.set(b, 'roar'); }
@@ -71,18 +71,18 @@ BOSS.ocho = {
 
 /* ==== 2. ბაყბაყდევი ==== */
 BOSS.devi = {
-  n: 'ბაყბაყდევი', t: 'სამთავიანი გოლიათი', hp: 3000, dmg: 30, def: 10, w: 56, h: 100, wing: 1, coins: 320, music: 'devi', omen: 'მიწა ირყევა. სუნმა სამივე თავი გააღვიძა...', loot: [['devi_tooth', 1, 14, 18], ['heal_s', 1, 4, 6], ['bar_gold', 1, 3, 6]], first: ['devi_club'],
-  where: pl => pl === 'mount' || pl === 'deep' ? '' : 'ტაბლა მთაში ან ღრმა მღვიმეში გაშალეთ',
+  n: 'Bakbak-Devi', t: 'The Three-Headed Giant', hp: 3000, dmg: 30, def: 10, w: 56, h: 100, wing: 1, coins: 320, music: 'devi', omen: 'The ground shakes. The smell has woken all three heads...', loot: [['devi_tooth', 1, 14, 18], ['heal_s', 1, 4, 6], ['bar_gold', 1, 3, 6]], first: ['devi_club'],
+  where: pl => pl === 'mount' || pl === 'deep' ? '' : 'Lay the platter out in the mountains or a deep cave',
   init(b, p, w) { const s = chance(.5) ? 1 : -1; b.x = clamp(p.cx + s * 380, 60, w.w * 16 - 90); b.y = p.y - 330; b.heads = 3; BH.leap(b, p.cx + s * 170, p.y + p.h, 50, 70); BH.set(b, 'stomp', 40); },
   tick(b, p, w, rage) {
     const dx = p.cx - b.cx, ax = Math.abs(dx), dy = p.y + p.h - b.y - b.h, hn = b.hp > b.max * 2 / 3 ? 3 : b.hp > b.max / 3 ? 2 : 1, v = 1 + (3 - hn) * .45; b.mul = 1; b.open = -1;
-    if (hn < b.heads) { b.heads = hn; b.air = 0; BH.set(b, 'lost'); if (Phys.hitX(w, b.x, b.y, b.w, b.h)) BH.unstick(b); const [hx, hy] = this.headAt(b, hn === 2 ? 0 : 2); FX.burst(hx, hy, 40, { c: C.red, v: 4.4, life: 50, col: 1 }); FX.burst(hx, hy, 14, { c: C.bone, v: 3.6, life: 50, col: 1 }); FX.text(b.cx, b.y - 30, hn === 2 ? 'ორი თავი დარჩა' : 'ერთი თავი დარჩა', '#ffd45c', 1); sfx('roar', b.cx, b.y); G.shake = 14; Drops.add(hx, hy, 'devi_tooth', 2); for (let i = 0; i < 2; i++) Drops.add(hx, hy, 'seed'); return; }
+    if (hn < b.heads) { b.heads = hn; b.air = 0; BH.set(b, 'lost'); if (Phys.hitX(w, b.x, b.y, b.w, b.h)) BH.unstick(b); const [hx, hy] = this.headAt(b, hn === 2 ? 0 : 2); FX.burst(hx, hy, 40, { c: C.red, v: 4.4, life: 50, col: 1 }); FX.burst(hx, hy, 14, { c: C.bone, v: 3.6, life: 50, col: 1 }); FX.text(b.cx, b.y - 30, hn === 2 ? 'Two heads left' : 'One head left', '#ffd45c', 1); sfx('roar', b.cx, b.y); G.shake = 14; Drops.add(hx, hy, 'devi_tooth', 2); for (let i = 0; i < 2; i++) Drops.add(hx, hy, 'seed'); return; }
     switch (b.st) {
       case 'walk': b.dir = Math.sign(dx) || 1; BH.walk(b, ax < 30 ? 0 : b.dir, v); if (--b.cd <= 0 && b.ground) { if (hn > 1 && (b.sinceA = (b.sinceA || 0) + 1) > 3) { b.sinceA = 0; BH.set(b, 'argue'); } else BH.set(b, ax > 340 || dy < -90 || dy > 110 ? pick(['stomp', 'throw']) : ax < 110 ? 'club' : BH.pickNew(b, ['throw', 'stomp', 'club'])); } break;
       case 'club': { const W = hn === 1 ? 24 : 34; b.dir = b.t < W - 8 ? Math.sign(dx) || 1 : b.dir; if (b.t < W) { b.fr = 5; if (ax > 80) BH.walk(b, b.dir, v * 1.6); else BH.still(b); b.fr = 5; if (b.t > W - 12) b.shk = 1; } else { b.fr = 6; BH.still(b); if (b.t === W) { BH.waves(b, 4.4, 24, b.dir); BH.rocks(b, 2 + (3 - hn), 24, 150); } if (b.t < W + 7) BH.touch(b, { x: b.cx + (b.dir > 0 ? 6 : -84), y: b.y + 10, w: 78, h: b.h - 8 }, 42); if (b.t > W + 26) { if (hn < 3 && b.n++ < 1 && chance(.6)) { b.t = 8; } else { BH.set(b, 'walk'); b.cd = randInt(44, 76); } } } break; }
       case 'throw': { const n = 4 - hn; b.dir = Math.sign(dx) || 1; b.fr = 7; BH.still(b); if (b.t >= 34 && (b.t - 34) % 24 === 0 && b.n < n) { b.n++; Shots.aim('bigrock', b.cx + b.dir * 16, b.y - 12, 7.6, 34, b.d.n, { lead: .7 }); sfx('throw', b.cx, b.y); } if (b.t > 24 && b.t < 34) b.shk = 1; if (b.t > 46 + n * 24) { BH.set(b, 'walk'); b.cd = randInt(44, 80); } break; }
       case 'stomp': if (b.t < 34) { BH.still(b); b.dir = Math.sign(dx) || 1; b.fr = 7; if (b.t > 16) b.shk = 1; } else if (b.t === 34) BH.leap(b, p.cx + p.vx * 10, p.y + p.h, 44, 70); else { b.fr = 5; if (BH.fly(b)) { BH.waves(b, 4, 24); BH.rocks(b, 5 - hn + 1, 24, 210); BH.set(b, 'rest'); b.cd = 34; } if (b.t > 280) { BH.unstick(b); BH.set(b, 'walk'); } } break;
-      case 'argue': b.fr = 0; b.mul = 1.35; BH.still(b); if (b.t % 34 === 6) { const L = ['ჯერ შევჭამოთ!', 'არა, ჯერ მოვხარშოთ!', 'მე მარილი მიყვარს!', 'შენ წინაზეც შეჭამე!', 'ჩუმად! მეძინება!', 'თავი დამანებე!']; b.open = b.n++ % hn; const h = this.headAt(b, [1, 0, 2][b.open]); FX.text(h[0], h[1] - 26, pick(L), '#ffe2a0', 1); sfx('grumble', b.cx, b.y); } b.talk = 1; if (b.t > 130) { BH.set(b, 'walk'); b.cd = 24; b.talk = 0; } break;
+      case 'argue': b.fr = 0; b.mul = 1.35; BH.still(b); if (b.t % 34 === 6) { const L = ['Let’s eat it first!', 'No, let’s boil it first!', 'I like salt!', 'You ate last time!', 'Quiet! I’m sleepy!', 'Leave me alone!']; b.open = b.n++ % hn; const h = this.headAt(b, [1, 0, 2][b.open]); FX.text(h[0], h[1] - 26, pick(L), '#ffe2a0', 1); sfx('grumble', b.cx, b.y); } b.talk = 1; if (b.t > 130) { BH.set(b, 'walk'); b.cd = 24; b.talk = 0; } break;
       case 'lost': b.fr = 7; b.mul = 1.2; b.shk = 1; BH.still(b); if (b.t > 74) { BH.set(b, 'stomp'); } break;
       default: b.fr = 6; BH.still(b); if (b.t > b.cd) { BH.set(b, 'walk'); b.cd = randInt(40, 70); }
     } BH.touch(b, b, b.d.dmg);
@@ -97,11 +97,11 @@ BOSS.devi = {
 
 /* ==== 3. კოლხეთის ვეშაპი ==== */
 BOSS.veshapi = {
-  n: 'კოლხეთის ვეშაპი', t: 'ოქროს საწმისის დარაჯი', hp: 4400, dmg: 34, pow: .85, lum: [.6, .85, .62], def: 14, w: 40, h: 34, wing: 2, coins: 460, music: 'vesh', ghost: 1, float: 1, blood: C.teal, leash: 1900, omen: 'წყალი აბობოქრდა. ოქროს ბრჭყვიალმა დარაჯი გამოიტყუა...', loot: [['scale', 1, 16, 22], ['heal_m', 1, 2, 4], ['fish', 1, 3, 6]], first: ['fleece', 'key_kaji'],
-  where: pl => pl === 'swamp' || pl === 'sea' ? '' : 'სატყუარა კოლხეთის ჭაობში ან ზღვასთან ჩააგდეთ',
+  n: 'Dragon of Colchis', t: 'Guardian of the Golden Fleece', hp: 4400, dmg: 34, pow: .85, lum: [.6, .85, .62], def: 14, w: 40, h: 34, wing: 2, coins: 460, music: 'vesh', ghost: 1, float: 1, blood: C.teal, leash: 1900, omen: 'The water is churning. The glint of gold has lured the guardian out...', loot: [['scale', 1, 16, 22], ['heal_m', 1, 2, 4], ['fish', 1, 3, 6]], first: ['fleece', 'key_kaji'],
+  where: pl => pl === 'swamp' || pl === 'sea' ? '' : 'Throw the lure into the swamp of Colchis or by the sea',
   init(b, p) { b.x = p.cx - 300; b.y = p.y + 420; b.vx = 3; b.vy = -4; b.seg = Array.from({ length: 21 }, (_, i) => ({ x: b.x - i * 4, y: b.y + i * 22, a: -1.2 })); for (let i = 0; i < 21; i++) BH.part(b, { i, w: i < 13 ? 28 : 20, h: i < 13 ? 28 : 20, mul: i === 5 ? 2.3 : .75, gold: i === 5 }); BH.set(b, 'hunt'); b.cd = 240; },
   tick(b, p, w, rage) {
-    const hot = rage > .5, X = Math.floor(b.cx / 16), Y = Math.floor(b.cy / 16), inG = w.solid(X, Y) || (w.liq[Y * w.w + X] || 0) > 100 || Y > w.surf[clamp(X, 0, w.w - 1)] + 2, V = (hot ? 6 : 5) * (inG ? 1.1 : 1), sp = Math.hypot(b.vx, b.vy) || 1; if (hot && !b.hot) { b.hot = 1; Events.rainTo = 1; UI.msg('ვეშაპი გაცეცხლდა', 'bad'); sfx('roar', b.cx, b.cy); for (let i = 0; i < 3; i++) Mobs.make('mosquito', p.cx + rand(-200, 200), p.y - 160).minion = 1; }
+    const hot = rage > .5, X = Math.floor(b.cx / 16), Y = Math.floor(b.cy / 16), inG = w.solid(X, Y) || (w.liq[Y * w.w + X] || 0) > 100 || Y > w.surf[clamp(X, 0, w.w - 1)] + 2, V = (hot ? 6 : 5) * (inG ? 1.1 : 1), sp = Math.hypot(b.vx, b.vy) || 1; if (hot && !b.hot) { b.hot = 1; Events.rainTo = 1; UI.msg('The dragon is furious', 'bad'); sfx('roar', b.cx, b.cy); for (let i = 0; i < 3; i++) Mobs.make('mosquito', p.cx + rand(-200, 200), p.y - 160).minion = 1; }
     const go = (tx, ty, tr, v) => { const a = turn(Math.atan2(b.vy, b.vx), Math.atan2(ty - b.cy, tx - b.cx), tr), s = approach(sp, v, .16); b.vx = Math.cos(a) * s; b.vy = Math.sin(a) * s; }; b.open = 0;
     switch (b.st) {
       case 'hunt': if (inG) go(p.cx, p.cy, .046, V); else { go(p.cx, p.cy, .017, V); b.vy += .07; } if (!inG && b.t % 58 === 0 && dist(b.cx, b.cy, p.cx, p.cy) < 420) { BH.fan(b, 'spit', hot ? 5 : 3, 5.4, 26, .2); sfx('spit', b.cx, b.cy); b.jaw = 24; } if (b.t > b.cd) BH.set(b, pick(hot ? ['breach', 'coil', 'breach'] : ['breach', 'coil'])); break;

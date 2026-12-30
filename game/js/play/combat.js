@@ -66,7 +66,7 @@ SHOT.geyser = {
 const Combat = {
   floor(x, y, n = 40) { const w = G.w, tx = Math.floor(x / 16); let ty = Math.floor(y / 16); for (let i = 0; i < n; i++, ty++) if (w.solid(tx, ty)) return ty * 16; return ty * 16; },
   strike(m, d, o = {}) {
-    if (m.dead || m.hidden || m.pass) return 0; const M = m.main || m; if (M.dead || M.dying || m.safe || M.shield > 0) { if (G.tick % 8 === 0 || !o.shot) { sfx('clink', m.x, m.y); FX.burst(m.x + m.w / 2, m.y + m.h / 2, 5, { c: C.gold, e: GLOW, v: 2 }); FX.text(m.x + m.w / 2, m.y, 'ვერ აღწევს', '#c8c0d8'); } return 0; }
+    if (m.dead || m.hidden || m.pass) return 0; const M = m.main || m; if (M.dead || M.dying || m.safe || M.shield > 0) { if (G.tick % 8 === 0 || !o.shot) { sfx('clink', m.x, m.y); FX.burst(m.x + m.w / 2, m.y + m.h / 2, 5, { c: C.gold, e: GLOW, v: 2 }); FX.text(m.x + m.w / 2, m.y, 'No effect', '#c8c0d8'); } return 0; }
     if (m.d.guard && o.kx && Math.sign(-o.kx) === m.dir && m.guardUp && o.cls !== 'magic') { sfx('shield', m.x, m.y); FX.burst(m.x + m.w / 2 + m.dir * 9, m.y + 12, 6, { c: C.iron, v: 2 }); m.guardHit = (m.guardHit || 0) + 1; d *= .2; }
     const cr = chance((o.crit || 0) / 100); let v = Math.max(1, (d * (m.mul ?? 1) * rand(.9, 1.1)) - (M.d.def || 0) * .5); if (cr) v *= 2; v = Math.max(1, Math.round(v)); M.hp -= v; M.flash = m.flash = 7; m.hurtT = G.tick; M.aggro = 900; if (m !== M && m.hp !== undefined) m.hp -= v;
     FX.text(m.x + m.w / 2, m.y - 2, v, cr ? '#ffb43c' : o.cls === 'magic' ? '#b8dcff' : '#ffffff', cr); sfx(M.d.snd || 'hit', m.x, m.y, cr ? 1 : .8); const X = o.shot ? o.shot.x : m.x + m.w / 2, Y = o.shot ? o.shot.y : clamp(G.p.cy, m.y + 3, m.y + m.h - 3); FX.burst(X, Y, cr ? 12 : 6, { c: M.d.blood || C.red, v: 2.2, life: 22, col: 1 });
@@ -79,7 +79,7 @@ const Combat = {
   },
   boom(x, y, r, dmg, o = {}) {
     const w = G.w, p = G.p; sfx('boom', x, y); G.shake = Math.max(G.shake, 10); FX.ring(x, y, r * 1.2, colf(1, .75, .35, 1), 14); FX.burst(x, y, 30, { c: C.fire, e: GLOW, v: 5, life: 26, g: .02, z: 4 }); FX.puff(x, y, 10, 0xd05a5060); FX.add({ x, y, s: 'glow', c: colf(1, .8, .5, 1), e: ADD, z: r / 14, life: 9 }); G.light.add(x, y, 1.8, 1.3, .8);
-    if (o.mine) for (const m of G.mobs) { if (m.dead || m.friend) continue; const q = Math.max(0, dist(x, y, clamp(x, m.x, m.x + m.w), clamp(y, m.y, m.y + m.h))); if (q < r) this.strike(m, dmg * (1 - q / r * .5), { kx: Math.sign(m.x + m.w / 2 - x) * 7, crit: 4 }); } const D = dist(x, y, p.cx, p.cy); if (D < r) p.hurt(o.mine ? 34 * (1 - D / r * .5) : dmg * (1 - D / r * .4), x, { by: o.by || 'აფეთქება' });
+    if (o.mine) for (const m of G.mobs) { if (m.dead || m.friend) continue; const q = Math.max(0, dist(x, y, clamp(x, m.x, m.x + m.w), clamp(y, m.y, m.y + m.h))); if (q < r) this.strike(m, dmg * (1 - q / r * .5), { kx: Math.sign(m.x + m.w / 2 - x) * 7, crit: 4 }); } const D = dist(x, y, p.cx, p.cy); if (D < r) p.hurt(o.mine ? 34 * (1 - D / r * .5) : dmg * (1 - D / r * .4), x, { by: o.by || 'Explosion' });
     if (o.dig) { const R = Math.ceil(r / 16), X = Math.floor(x / 16), Y = Math.floor(y / 16); for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) { if (Math.hypot(i, j) > r / 16 - .2) continue; const a = X + i, b = Y + j, d = w.def(a, b); if (!d.id || d.obj || d.tree || a < 2 || b < 2 || a > w.w - 3 || b > w.h - 3) continue; if (d.block && (d.tier > 2 || w.guarded(a, b))) continue; const L = w.kill(a, b); if (d.loot) { for (const q of L) if (q[0] === '*jug') p.jug(q); } else Drops.list(L.filter(q => q[0] !== '*jug' && chance(.75))); } Houses.dirty = 60; }
   },
 };

@@ -149,7 +149,7 @@ kbd { display: inline-grid; place-items: center; min-width: 24px; height: 24px; 
 #sleeping { position: absolute; left: 0; right: 0; top: 40%; text-align: center; font: 700 22px/1.4 var(--serif); }
 #death { position: absolute; left: 0; right: 0; top: 30%; text-align: center; animation: pop .5s; }
 #death h2 { font-size: clamp(36px, 6vw, 60px); color: #ff8a80; text-shadow: 0 3px 0 var(--ink); }
-#death p { font-size: 17px; margin-top: 6px; } #death .coin { display: inline-flex; vertical-align: baseline; }
+.fallen #quest, .fallen #prompt { visibility: hidden; } #death p { font-size: 17px; margin-top: 6px; } #death .coin { display: inline-flex; vertical-align: baseline; }
 #boss { position: absolute; left: 50%; top: calc(14px + var(--t)); transform: translateX(-50%); width: min(480px, 44vw); text-align: center; }
 #boss b { font: 800 21px/1.2 var(--serif); color: var(--parch); }
 #boss small { display: block; color: #ead9c4; margin-bottom: 4px; }
@@ -201,7 +201,7 @@ kbd { display: inline-grid; place-items: center; min-width: 24px; height: 24px; 
 .accs { grid-template-columns: repeat(4, var(--sl)); }
 .stats { margin-top: 10px; font-size: 13.5px; display: grid; gap: 2px; }
 .stats li { display: flex; justify-content: space-between; gap: 10px; border-bottom: 1px solid #ffffff14; padding-bottom: 2px; }
-.stats b { color: var(--sun); font-variant-numeric: tabular-nums; text-align: right; } .stats .set { color: var(--good); display: block; }
+.stats li > span::first-letter { text-transform: uppercase; } .stats b { color: var(--sun); font-variant-numeric: tabular-nums; text-align: right; } .stats .set { color: var(--good); display: block; }
 .craft { width: calc(var(--sl) * 7 + 14px); }
 .cats { display: flex; margin-bottom: 8px; }
 .cat { flex: 1; height: 38px; display: grid; place-items: center; border-bottom: 3px solid #ffffff1c; opacity: .6; }

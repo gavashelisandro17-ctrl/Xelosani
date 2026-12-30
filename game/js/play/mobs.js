@@ -4,40 +4,40 @@ const MOBS = {};
 const defM = (key, n, hp, dmg, o) => { MOBS[key] = { key, n, hp, dmg, def: 0, w: 20, h: 20, ai: 'walk', kbr: 0, coins: [2, 5], drops: [], spd: 1, jumpH: 3, see: 230, ...o }; };
 const GREENB = C.green, STONEB = C.stone, BONEB = C.bone, DARKB = C.purple;
 /* ---- ზედაპირი ---- */
-defM('burr', 'ბირკავა', 15, 9, { w: 16, h: 15, ai: 'hop', spd: 1.5, hop: [45, 90], roll: 1, blood: GREENB, snd: 'hit_leaf', voice: 'small', coins: [0, 2], drops: [['fiber', .8, 1, 3], ['wheatseed', .12, 1, 2], ['acorn', .14]] });
-defM('boar', 'ტახი', 44, 15, { w: 26, h: 19, ai: 'charge', spd: .7, rush: 3.3, kbr: .5, coins: [2, 6], drops: [['meat', .8, 1, 2], ['leather', .6, 1, 2], ['fang', .55]] });
-defM('chinka', 'ჭინკა', 26, 11, { hum: 1, w: 12, h: 21, ai: 'thief', spd: 1.75, voice: 'imp', coins: [3, 9], drops: [['fiber', .5, 1, 3], ['torch', .2, 1, 3], ['mushroom', .2]] });
-defM('wolf', 'მგელი', 42, 15, { w: 28, h: 18, ai: 'leap', spd: 2, see: 300, coins: [3, 7], drops: [['leather', .7, 1, 2], ['fang', .5]] });
-defM('nightmare', 'მაჯლაჯუნა', 40, 14, { w: 22, h: 26, ai: 'shy', fly: 1, ghost: 1, spd: 1.5, see: 420, blood: DARKB, voice: 'ghost', coins: [5, 12], drops: [['moonflower', .5, 1, 2], ['silk', .3, 1, 2]], glow: .5 });
-defM('kudiani', 'კუდიანი', 95, 24, { hum: 1, w: 14, h: 28, ai: 'cast', spd: 1.1, shot: 'efire', cd: 120, sv: 2.2, voice: 'witch', coins: [14, 30], drops: [['chamomile', .4, 1, 3], ['fireflower', .15], ['smoke', .3], ['heal_s', .3], ['moonflower', .4, 1, 2]] });
-defM('frog', 'გომბეშო', 28, 12, { w: 22, h: 16, ai: 'hop', spd: 2.3, hop: [35, 80], spit: 1, blood: GREENB, voice: 'frog', coins: [1, 4], drops: [['venom', .55], ['meat', .2]] });
-defM('mosquito', 'კოღო', 13, 9, { w: 14, h: 12, ai: 'fly', fly: 1, spd: 1.9, jit: 1.2, voice: 'small', coins: [0, 2], drops: [['venom', .16]] });
-defM('wisp', 'ჭაობის ნათელა', 30, 16, { w: 12, h: 16, ai: 'wisp', fly: 1, ghost: 1, spd: 1.2, see: 260, blood: C.sky, voice: 'ghost', coins: [3, 8], drops: [['crystal', .45, 1, 2], ['moonflower', .4]], glow: 1, light: [.3, .7, .6] });
-defM('snake', 'გველი', 34, 13, { w: 26, h: 12, ai: 'snake', spd: 1.1, poison: 240, blood: GREENB, voice: 'hiss', coins: [2, 5], drops: [['venom', .6, 1, 2], ['fang', .2], ['leather', .25]] });
-defM('ali', 'ალი', 130, 24, { hum: 1, w: 14, h: 30, ai: 'ali', fly: 1, spd: 1.4, see: 330, voice: 'witch', blood: C.gold, coins: [25, 60], drops: [['alihair', 1, 1, 2], ['alicomb', .07], ['mana_s', .4]], glow: .4, light: [.35, .3, .12] });
-defM('snowchinka', 'თოვლის ჭინკა', 46, 16, { hum: 1, w: 12, h: 21, ai: 'cast', spd: 1.4, shot: 'icebolt', cd: 95, sv: 5, near: 90, voice: 'imp', blood: C.white, coins: [4, 10], drops: [['wool', .5, 1, 2], ['snowdrop', .4], ['ice', .4, 1, 3]] });
-defM('ibex', 'ჯიხვი', 78, 24, { w: 26, h: 28, ai: 'charge', mild: 1, spd: 1, rush: 4, kbr: .5, jumpH: 5, coins: [3, 8], drops: [['horn', .7, 1, 2], ['meat', .8, 1, 2], ['leather', .7, 1, 2]] });
-defM('scorpion', 'მორიელი', 58, 20, { w: 28, h: 15, ai: 'scorp', spd: 1.3, poison: 200, def: 6, kbr: .3, blood: C.gold, voice: 'bug', coins: [4, 9], drops: [['venom', .7, 1, 2], ['amber', .1]] });
+defM('burr', 'Burr', 15, 9, { w: 16, h: 15, ai: 'hop', spd: 1.5, hop: [45, 90], roll: 1, blood: GREENB, snd: 'hit_leaf', voice: 'small', coins: [0, 2], drops: [['fiber', .8, 1, 3], ['wheatseed', .12, 1, 2], ['acorn', .14]] });
+defM('boar', 'Boar', 44, 15, { w: 26, h: 19, ai: 'charge', spd: .7, rush: 3.3, kbr: .5, coins: [2, 6], drops: [['meat', .8, 1, 2], ['leather', .6, 1, 2], ['fang', .55]] });
+defM('chinka', 'Chinka', 26, 11, { hum: 1, w: 12, h: 21, ai: 'thief', spd: 1.75, voice: 'imp', coins: [3, 9], drops: [['fiber', .5, 1, 3], ['torch', .2, 1, 3], ['mushroom', .2]] });
+defM('wolf', 'Wolf', 42, 15, { w: 28, h: 18, ai: 'leap', spd: 2, see: 300, coins: [3, 7], drops: [['leather', .7, 1, 2], ['fang', .5]] });
+defM('nightmare', 'Majlajuna', 40, 14, { w: 22, h: 26, ai: 'shy', fly: 1, ghost: 1, spd: 1.5, see: 420, blood: DARKB, voice: 'ghost', coins: [5, 12], drops: [['moonflower', .5, 1, 2], ['silk', .3, 1, 2]], glow: .5 });
+defM('kudiani', 'Kudiani', 95, 24, { hum: 1, w: 14, h: 28, ai: 'cast', spd: 1.1, shot: 'efire', cd: 120, sv: 2.2, voice: 'witch', coins: [14, 30], drops: [['chamomile', .4, 1, 3], ['fireflower', .15], ['smoke', .3], ['heal_s', .3], ['moonflower', .4, 1, 2]] });
+defM('frog', 'Toad', 28, 12, { w: 22, h: 16, ai: 'hop', spd: 2.3, hop: [35, 80], spit: 1, blood: GREENB, voice: 'frog', coins: [1, 4], drops: [['venom', .55], ['meat', .2]] });
+defM('mosquito', 'Mosquito', 13, 9, { w: 14, h: 12, ai: 'fly', fly: 1, spd: 1.9, jit: 1.2, voice: 'small', coins: [0, 2], drops: [['venom', .16]] });
+defM('wisp', 'Marsh Wisp', 30, 16, { w: 12, h: 16, ai: 'wisp', fly: 1, ghost: 1, spd: 1.2, see: 260, blood: C.sky, voice: 'ghost', coins: [3, 8], drops: [['crystal', .45, 1, 2], ['moonflower', .4]], glow: 1, light: [.3, .7, .6] });
+defM('snake', 'Snake', 34, 13, { w: 26, h: 12, ai: 'snake', spd: 1.1, poison: 240, blood: GREENB, voice: 'hiss', coins: [2, 5], drops: [['venom', .6, 1, 2], ['fang', .2], ['leather', .25]] });
+defM('ali', 'Ali', 130, 24, { hum: 1, w: 14, h: 30, ai: 'ali', fly: 1, spd: 1.4, see: 330, voice: 'witch', blood: C.gold, coins: [25, 60], drops: [['alihair', 1, 1, 2], ['alicomb', .07], ['mana_s', .4]], glow: .4, light: [.35, .3, .12] });
+defM('snowchinka', 'Snow Chinka', 46, 16, { hum: 1, w: 12, h: 21, ai: 'cast', spd: 1.4, shot: 'icebolt', cd: 95, sv: 5, near: 90, voice: 'imp', blood: C.white, coins: [4, 10], drops: [['wool', .5, 1, 2], ['snowdrop', .4], ['ice', .4, 1, 3]] });
+defM('ibex', 'Tur', 78, 24, { w: 26, h: 28, ai: 'charge', mild: 1, spd: 1, rush: 4, kbr: .5, jumpH: 5, coins: [3, 8], drops: [['horn', .7, 1, 2], ['meat', .8, 1, 2], ['leather', .7, 1, 2]] });
+defM('scorpion', 'Scorpion', 58, 20, { w: 28, h: 15, ai: 'scorp', spd: 1.3, poison: 200, def: 6, kbr: .3, blood: C.gold, voice: 'bug', coins: [4, 9], drops: [['venom', .7, 1, 2], ['amber', .1]] });
 /* ---- მღვიმეები ---- */
-defM('bat', 'ღამურა', 18, 11, { w: 18, h: 13, ai: 'fly', fly: 1, spd: 2.1, jit: .8, voice: 'small', coins: [1, 3], drops: [['leather', .25], ['silk', .1]] });
-defM('spider', 'ობობა', 46, 17, { w: 26, h: 17, ai: 'spider', spd: 1.7, voice: 'bug', blood: GREENB, coins: [3, 8], drops: [['silk', .8, 1, 3], ['venom', .3]] });
-defM('bonewar', 'ძვლის მეომარი', 66, 20, { hum: 1, w: 13, h: 28, ai: 'fight', spd: 1.35, atk: 34, arch: .35, it: 'sword_bronze', blood: BONEB, snd: 'hit_bone', voice: 'bone', coins: [6, 14], drops: [['bone', .9, 1, 3], ['arrow', .3, 4, 10], ['bar_bronze', .1, 1, 2]] });
-defM('golem', 'ქვაკაცა', 190, 32, { w: 30, h: 38, ai: 'golem', spd: .65, kbr: .9, def: 14, see: 280, blood: STONEB, snd: 'hit_stone', voice: 'stone', coins: [14, 30], drops: [['stone', 1, 5, 12], ['crystal', .6, 1, 3], ['iron', .5, 2, 5], ['amber', .2, 1, 2]] });
+defM('bat', 'Bat', 18, 11, { w: 18, h: 13, ai: 'fly', fly: 1, spd: 2.1, jit: .8, voice: 'small', coins: [1, 3], drops: [['leather', .25], ['silk', .1]] });
+defM('spider', 'Spider', 46, 17, { w: 26, h: 17, ai: 'spider', spd: 1.7, voice: 'bug', blood: GREENB, coins: [3, 8], drops: [['silk', .8, 1, 3], ['venom', .3]] });
+defM('bonewar', 'Bone Warrior', 66, 20, { hum: 1, w: 13, h: 28, ai: 'fight', spd: 1.35, atk: 34, arch: .35, it: 'sword_bronze', blood: BONEB, snd: 'hit_bone', voice: 'bone', coins: [6, 14], drops: [['bone', .9, 1, 3], ['arrow', .3, 4, 10], ['bar_bronze', .1, 1, 2]] });
+defM('golem', 'Stone Man', 190, 32, { w: 30, h: 38, ai: 'golem', spd: .65, kbr: .9, def: 14, see: 280, blood: STONEB, snd: 'hit_stone', voice: 'stone', coins: [14, 30], drops: [['stone', 1, 5, 12], ['crystal', .6, 1, 3], ['iron', .5, 2, 5], ['amber', .2, 1, 2]] });
 /* ---- ქაჯეთი ---- */
-defM('kaji', 'ქაჯი', 135, 32, { hum: 1, w: 14, h: 31, ai: 'cast', blink: 1, spd: 1.5, shot: 'eorb', cd: 95, sv: 3, fan: 3, voice: 'witch', blood: DARKB, coins: [14, 32], drops: [['smoke', .8, 1, 2], ['jet', .3, 1, 3], ['mana_s', .15]], glow: .3 });
-defM('kajiguard', 'ქაჯთა მცველი', 230, 40, { hum: 1, w: 16, h: 33, ai: 'fight', guard: 1, spd: 1.5, atk: 40, it: 'sword_bulat', kbr: .6, def: 18, voice: 'brute', blood: DARKB, coins: [20, 44], drops: [['smoke', .6, 1, 2], ['bar_bulat', .22, 1, 2], ['heal_m', .08]] });
+defM('kaji', 'Kaji', 135, 32, { hum: 1, w: 14, h: 31, ai: 'cast', blink: 1, spd: 1.5, shot: 'eorb', cd: 95, sv: 3, fan: 3, voice: 'witch', blood: DARKB, coins: [14, 32], drops: [['smoke', .8, 1, 2], ['jet', .3, 1, 3], ['mana_s', .15]], glow: .3 });
+defM('kajiguard', 'Kaji Guard', 230, 40, { hum: 1, w: 16, h: 33, ai: 'fight', guard: 1, spd: 1.5, atk: 40, it: 'sword_bulat', kbr: .6, def: 18, voice: 'brute', blood: DARKB, coins: [20, 44], drops: [['smoke', .6, 1, 2], ['bar_bulat', .22, 1, 2], ['heal_m', .08]] });
 /* ---- ზესკნელი ---- */
-defM('cloudling', 'ღრუბელა', 160, 44, { w: 24, h: 18, ai: 'storm', fly: 1, ghost: 1, spd: 2, see: 420, blood: C.sky, voice: 'ghost', coins: [18, 36], drops: [['dew', .75, 1, 2], ['cloud', .5, 2, 6]], glow: .3 });
-defM('orbi', 'ორბი', 230, 52, { w: 32, h: 24, ai: 'dive', fly: 1, spd: 2.7, see: 460, kbr: .4, voice: 'bird', coins: [20, 44], drops: [['feather', 1, 1, 3], ['dew', .35], ['meat', .3]] });
+defM('cloudling', 'Cloudling', 160, 44, { w: 24, h: 18, ai: 'storm', fly: 1, ghost: 1, spd: 2, see: 420, blood: C.sky, voice: 'ghost', coins: [18, 36], drops: [['dew', .75, 1, 2], ['cloud', .5, 2, 6]], glow: .3 });
+defM('orbi', 'Vulture', 230, 52, { w: 32, h: 24, ai: 'dive', fly: 1, spd: 2.7, see: 460, kbr: .4, voice: 'bird', coins: [20, 44], drops: [['feather', 1, 1, 3], ['dew', .35], ['meat', .3]] });
 /* ---- ქვესკნელი ---- */
-defM('imp', 'ეშმა', 210, 56, { hum: 1, w: 12, h: 21, ai: 'cast', hopper: 1, spd: 1.9, shot: 'ember', cd: 100, sv: 5.4, fan: 3, near: 110, fire: 1, voice: 'imp', coins: [20, 44], drops: [['spark', .5], ['fireflower', .2], ['coal', .5, 2, 5]], glow: .4 });
-defM('raven', 'ყორანი', 170, 50, { w: 26, h: 18, ai: 'dive', fly: 1, spd: 3, see: 420, voice: 'bird', blood: C.dark, coins: [14, 32], drops: [['feather', .8, 1, 2], ['spark', .2]] });
-defM('devshade', 'დევის აჩრდილი', 430, 74, { hum: 1, w: 20, h: 38, ai: 'brute', spd: 1.25, kbr: .8, def: 24, see: 320, fire: 1, voice: 'brute', blood: DARKB, coins: [36, 80], drops: [['spark', 1, 1, 3], ['bone', .5, 2, 4], ['heal_m', .1]] });
-defM('fsnake', 'ცეცხლის გველი', 380, 62, { w: 20, h: 20, ai: 'worm', fly: 1, ghost: 1, spd: 3.1, see: 520, kbr: 1, def: 12, fire: 1, voice: 'hiss', blood: C.fire, coins: [34, 70], drops: [['spark', 1, 1, 3], ['obsidian', .6, 2, 5]], glow: .8, light: [.9, .4, .1] });
+defM('imp', 'Eshma', 210, 56, { hum: 1, w: 12, h: 21, ai: 'cast', hopper: 1, spd: 1.9, shot: 'ember', cd: 100, sv: 5.4, fan: 3, near: 110, fire: 1, voice: 'imp', coins: [20, 44], drops: [['spark', .5], ['fireflower', .2], ['coal', .5, 2, 5]], glow: .4 });
+defM('raven', 'Raven', 170, 50, { w: 26, h: 18, ai: 'dive', fly: 1, spd: 3, see: 420, voice: 'bird', blood: C.dark, coins: [14, 32], drops: [['feather', .8, 1, 2], ['spark', .2]] });
+defM('devshade', 'Devi Shade', 430, 74, { hum: 1, w: 20, h: 38, ai: 'brute', spd: 1.25, kbr: .8, def: 24, see: 320, fire: 1, voice: 'brute', blood: DARKB, coins: [36, 80], drops: [['spark', 1, 1, 3], ['bone', .5, 2, 4], ['heal_m', .1]] });
+defM('fsnake', 'Fire Snake', 380, 62, { w: 20, h: 20, ai: 'worm', fly: 1, ghost: 1, spd: 3.1, see: 520, kbr: 1, def: 12, fire: 1, voice: 'hiss', blood: C.fire, coins: [34, 70], drops: [['spark', 1, 1, 3], ['obsidian', .6, 2, 5]], glow: .8, light: [.9, .4, .1] });
 /* ---- მშვიდობიანი ---- */
 const calm = (key, n, hp, o) => defM(key, n, hp, 0, { passive: 1, coins: 0, ...o });
-calm('rabbit', 'კურდღელი', 8, { w: 14, h: 12, ai: 'timid', spd: 2.4, hop1: 1, drops: [['meat', .9], ['leather', .2]] }); calm('pheasant', 'ხოხობი', 9, { w: 18, h: 14, ai: 'timid', spd: 1.7, flap: 1, drops: [['feather', .9, 1, 2], ['meat', .7]], voice: 'bird' });
-calm('sheep', 'ცხვარი', 26, { w: 24, h: 19, ai: 'timid', spd: .6, tame: 1, use: 'შეკრეჭა', drops: [['meat', 1, 1, 2], ['wool', .8, 1, 2]], voice: 'sheep' }); calm('butterfly', 'პეპელა', 1, { w: 8, h: 8, ai: 'flutter', fly: 1, drops: [] }); calm('fishy', 'თევზი', 6, { w: 14, h: 8, ai: 'swim', fly: 1, drops: [['fish', 1]] });
+calm('rabbit', 'Hare', 8, { w: 14, h: 12, ai: 'timid', spd: 2.4, hop1: 1, drops: [['meat', .9], ['leather', .2]] }); calm('pheasant', 'Pheasant', 9, { w: 18, h: 14, ai: 'timid', spd: 1.7, flap: 1, drops: [['feather', .9, 1, 2], ['meat', .7]], voice: 'bird' });
+calm('sheep', 'Sheep', 26, { w: 24, h: 19, ai: 'timid', spd: .6, tame: 1, use: 'Shear', drops: [['meat', 1, 1, 2], ['wool', .8, 1, 2]], voice: 'sheep' }); calm('butterfly', 'Butterfly', 1, { w: 8, h: 8, ai: 'flutter', fly: 1, drops: [] }); calm('fishy', 'Fish', 6, { w: 14, h: 8, ai: 'swim', fly: 1, drops: [['fish', 1]] });
 
 const SPAWN = {
   forest: [['burr', 6, 'd'], ['boar', 2.6, 'd'], ['chinka', 5, 'n'], ['wolf', 3, 'n'], ['nightmare', 2, 'n'], ['kudiani', 1, 'n', 1]], meadow: [['burr', 5, 'd'], ['boar', 3, 'd'], ['wolf', 5, 'n'], ['chinka', 4, 'n'], ['nightmare', 2, 'n'], ['kudiani', 1, 'n', 1]],
@@ -62,9 +62,9 @@ const Mobs = {
       const far = Math.abs(dx) > 1150 || Math.abs(dy) > 800; if ((far && !m.keep) || (D > 620 && G.tick - m.born > 1500 && chance(.004) && !m.keep) || (d.ai === 'shy' || m.k === 'ali' || m.k === 'wisp' || m.k === 'chinka') && G.day && w.place(cx / 16, cy / 16) in SPAWNDAY && chance(.01)) { if (!far) FX.puff(cx, cy, 5); G.mobs.splice(i, 1); }
     }
   },
-  touch(m, p) { const inv = p.inv0, v = p.hurt(this.dmg(m), m.x + m.w / 2, { by: m.d.n, src: m }); if (v && !inv) { if (m.d.poison && chance(.5)) p.poison = Math.max(p.poison || 0, m.d.poison); if (m.d.ai === 'thief' && !m.stolen && p.coins > 0) { const n = Math.min(p.coins, Math.round(3 + p.coins * .06)); p.coins -= n; m.stolen = n; m.flee = 700; FX.text(p.cx, p.y - 16, `−${n} თეთრი`, '#ffd45c'); UI.msg('ჭინკამ თეთრი მოგპარათ. დაეწიეთ!', 'bad'); sfx('giggle', m.x, m.y); } } },
+  touch(m, p) { const inv = p.inv0, v = p.hurt(this.dmg(m), m.x + m.w / 2, { by: m.d.n, src: m }); if (v && !inv) { if (m.d.poison && chance(.5)) p.poison = Math.max(p.poison || 0, m.d.poison); if (m.d.ai === 'thief' && !m.stolen && p.coins > 0) { const n = Math.min(p.coins, Math.round(3 + p.coins * .06)); p.coins -= n; m.stolen = n; m.flee = 700; FX.text(p.cx, p.y - 16, `−${n} tetri`, '#ffd45c'); UI.msg('A chinka stole your tetri. Catch it!', 'bad'); sfx('giggle', m.x, m.y); } } },
   dmg(m) { return m.dmg * (1 + wingN() * .035); },
-  useMob(m) { if (m.k === 'sheep') { const day = G.w.meta.day | 0; if (m.shear === day) { UI.msg('ეს ცხვარი დღეს უკვე გაიკრიჭა', 'dim'); return; } m.shear = day; m.keep = 1; Drops.add(m.x + 12, m.y, 'wool', randInt(2, 4)); if (chance(.5)) Drops.add(m.x + 12, m.y, 'cheese', 1); sfx('sheep', m.x, m.y); FX.burst(m.x + 12, m.y + 6, 12, { c: C.white, v: 1.4, g: .03 }); Quest.on('shear', 'sheep', 1); } },
+  useMob(m) { if (m.k === 'sheep') { const day = G.w.meta.day | 0; if (m.shear === day) { UI.msg('This sheep has already been shorn today', 'dim'); return; } m.shear = day; m.keep = 1; Drops.add(m.x + 12, m.y, 'wool', randInt(2, 4)); if (chance(.5)) Drops.add(m.x + 12, m.y, 'cheese', 1); sfx('sheep', m.x, m.y); FX.burst(m.x + 12, m.y + 6, 12, { c: C.white, v: 1.4, g: .03 }); Quest.on('shear', 'sheep', 1); } },
 
   /* ---- გაჩენა ---- */
   spawnTick() {

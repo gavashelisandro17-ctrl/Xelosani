@@ -11,7 +11,7 @@ const Art = {
     for (const s of [...this.list].sort((a, b) => b.pix.h - a.pix.h || b.pix.w - a.pix.w)) {
       const { w, h } = s.pix;
       if (x + w + 1 > S) { x = 1; y += row + 1; row = 0; }
-      if (y + h + 1 > S) throw new Error('ატლასი გაივსო: ' + s.name);
+      if (y + h + 1 > S) throw new Error('The atlas is full: ' + s.name);
       this.put(s.pix, x, y); const r = { x, y, w, h };
       if (s.i === undefined) SPR[s.name] = r; else (SPR[s.name] ??= [])[s.i] = r;
       x += w + 1; row = Math.max(row, h);

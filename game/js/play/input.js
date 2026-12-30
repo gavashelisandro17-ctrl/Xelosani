@@ -4,7 +4,7 @@ const KEYS = {
   left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'], up: ['KeyW', 'ArrowUp'], down: ['KeyS', 'ArrowDown'], jump: ['Space'], shield: ['ShiftLeft', 'ShiftRight'], hook: ['KeyQ'], act: ['KeyE'],
   heal: ['KeyR'], mana: ['KeyC'], food: ['KeyF'], torch: ['KeyX'], bag: ['Tab', 'KeyI'], map: ['KeyM'], quest: ['KeyJ'], pause: ['Escape', 'KeyP'], use: ['KeyK'],
 };
-const KEYN = { KeyA: 'A', KeyD: 'D', KeyW: 'W', KeyS: 'S', Space: 'ჰარი', ShiftLeft: 'Shift', KeyQ: 'Q', KeyE: 'E', KeyR: 'R', KeyC: 'C', KeyF: 'F', KeyX: 'X', Tab: 'Tab', KeyI: 'I', KeyM: 'M', KeyJ: 'J', Escape: 'Esc', KeyP: 'P', KeyK: 'K' };
+const KEYN = { KeyA: 'A', KeyD: 'D', KeyW: 'W', KeyS: 'S', Space: 'Space', ShiftLeft: 'Shift', KeyQ: 'Q', KeyE: 'E', KeyR: 'R', KeyC: 'C', KeyF: 'F', KeyX: 'X', Tab: 'Tab', KeyI: 'I', KeyM: 'M', KeyJ: 'J', Escape: 'Esc', KeyP: 'P', KeyK: 'K' };
 const Input = {
   held: new Set(), hit: new Set(), mx: 0, my: 0, lmb: 0, rmb: 0, lmbP: 0, rmbP: 0, mouse: 0, touch: 0, padOn: 0, wheel: 0, stick: null, taps: new Map(), btn: {}, btnP: {}, look: 0, code: {},
   I: { x: 0, y: 0, ax: 0, ay: 0 },
@@ -50,5 +50,5 @@ const Input = {
     this.gamepad(I); this.lmbP = this.rmbP = 0; hit.clear(); this.btnP = {}; if (UI.modal || G.sleep) for (const k in I) if (k !== 'ax' && k !== 'ay' && k !== 'exact' && k !== 'touch') I[k] = 0; if (G.sleep && (h.size || this.lmb || this.taps.size)) { G.sleep = 0; UI.sleep(0); } return I;
   },
   /* X: ჩირაღდანი ერთი დაჭერით */
-  torch() { const p = G.p, i = p.inv.s.findIndex(s => s && (s.k === 'torch' || s.k === 'bluetorch')); if (i < 0) { UI.msg('ჩირაღდანი არ გაქვთ', 'dim'); return; } if (i < 10) { this.back = p.sel; this.slot(i); return; } const s = p.inv.s, k = s.findIndex((v, q) => q < 10 && !v), j = k < 0 ? 9 : k;[s[i], s[j]] = [s[j], s[i]]; p.inv.v++; this.slot(j); },
+  torch() { const p = G.p, i = p.inv.s.findIndex(s => s && (s.k === 'torch' || s.k === 'bluetorch')); if (i < 0) { UI.msg('You have no torches', 'dim'); return; } if (i < 10) { this.back = p.sel; this.slot(i); return; } const s = p.inv.s, k = s.findIndex((v, q) => q < 10 && !v), j = k < 0 ? 9 : k;[s[i], s[j]] = [s[j], s[i]]; p.inv.v++; this.slot(j); },
 };

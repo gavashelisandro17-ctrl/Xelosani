@@ -57,5 +57,5 @@ const Skin = {
   /* სამყაროში: დედაბოძის თავზე მბრუნავი ბორჯღალი */
   sprites() { for (let i = 0; i < 7; i++) { Art.add('bw', this.wing(i, { lit: 1, s: 52 }), i); Art.add('bv', this.wing(i, { s: 52 }), i); } Art.add('bcore', newPix(20, 20, p => { p.ball(10, 10, 8.6, 8.6, INK); p.ball(10, 10, 7.4, 7.4, C.sun, { amb: .6 }); })); },
   /* სახელი სათაურისთვის; ფონტი უკვე უნდა იყოს ჩატვირთული */
-  logo() { this.put('logo', this.text('სამსკნელი', 46, { deep: 4 })); const l = this.text('სამსკნელი', 46, { deep: 4 }); document.documentElement.style.setProperty('--logo-w', l.w); document.documentElement.style.setProperty('--logo-h', l.h); },
+  logo() { this.put('logo', this.text('Three Realms', 46, { deep: 4 })); const l = this.text('Three Realms', 46, { deep: 4 }); document.documentElement.style.setProperty('--logo-w', l.w); document.documentElement.style.setProperty('--logo-h', l.h); },
 };
