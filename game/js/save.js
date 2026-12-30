@@ -47,7 +47,7 @@ const Save = {
 
 /* ---- პარამეტრები ---- */
 const Opt = {
-  D: { master: .8, sfx: .8, music: .6, zoom: 0, quality: 'auto', fx: 1, shake: 1, flash: 1, look: 1, map: 1, tips: 1 }, v: {}, KEY: 'samskneli.set', slow: 0,
+  D: { master: .8, sfx: .8, music: .6, zoom: 0, quality: 'auto', fx: 1, shake: 1, flash: 1, look: 1, map: 1, tips: 1, full: 1 }, v: {}, KEY: 'samskneli.set', slow: 0,
   load() { let s = {}; try { s = JSON.parse(localStorage.getItem(this.KEY)) || {}; } catch { /* საცავი დახურულია */ } this.v = { ...this.D, ...s }; if (!('shake' in s) && matchMedia('(prefers-reduced-motion: reduce)').matches) { this.v.shake = 0; this.v.flash = .3; } },
   set(k, x) { this.v[k] = x; try { localStorage.setItem(this.KEY, JSON.stringify(this.v)); } catch { /* საცავი დახურულია */ } this.apply(); },
   apply() { const v = this.v; Object.assign(Snd.vol, { master: v.master, sfx: v.sfx, music: v.music }); Snd.setVol(); FX.amount = v.fx; Game.shakeK = v.shake; Game.flashK = v.flash; Game.look = !!v.look; if (G.R) { G.R.zoomAdd = v.zoom; G.R.qmode = v.quality === 'high' ? 0 : v.quality === 'mid' ? 1 : v.quality === 'low' ? 2 : this.auto || 0; } document.body.classList.toggle('nomap', !v.map); document.body.classList.toggle('notips', !v.tips); },

@@ -44,7 +44,7 @@ canvas, .ic, .gl, .bj i, .bj b, .logo { image-rendering: pixelated; }
 .coin { display: inline-flex; align-items: center; gap: 5px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--sun); white-space: nowrap; }
 .coin::before { content: ""; width: calc(12 * var(--px) * .75); height: calc(12 * var(--px) * .75); background: var(--i-coin) center / contain no-repeat; image-rendering: pixelated; flex: none; }
 .gl { display: block; width: calc(18 * var(--px)); height: calc(18 * var(--px)); background: center / contain no-repeat; margin: auto; }
-.g-jump { background-image: var(--g-jump); } .g-use { background-image: var(--g-use); } .g-hook { background-image: var(--g-hook); } .g-shield { background-image: var(--g-shield); } .g-heal { background-image: var(--g-heal); } .g-act { background-image: var(--g-act); } .g-bag { background-image: var(--g-bag); } .g-menu { background-image: var(--g-menu); } .g-map { background-image: var(--g-map); } .g-quest { background-image: var(--g-quest); }
+.g-jump { background-image: var(--g-jump); } .g-use { background-image: var(--g-use); } .g-hook { background-image: var(--g-hook); } .g-shield { background-image: var(--g-shield); } .g-heal { background-image: var(--g-heal); } .g-act { background-image: var(--g-act); } .g-bag { background-image: var(--g-bag); } .g-menu { background-image: var(--g-menu); } .g-map { background-image: var(--g-map); } .g-quest { background-image: var(--g-quest); } .g-full { background-image: var(--g-full); } .g-small { background-image: var(--g-small); }
 
 /* ღილაკები */
 .bt { border: calc(4 * var(--px)) solid transparent; border-image: var(--b-wood) 4 fill / calc(4 * var(--px)) stretch; image-rendering: pixelated; min-height: 40px; padding: 2px 8px; font-weight: 600; font-size: 14.5px; line-height: 1.2; color: var(--parch); text-shadow: 0 1px 0 var(--ink); display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
@@ -120,7 +120,7 @@ canvas, .ic, .gl, .bj i, .bj b, .logo { image-rendering: pixelated; }
 #hot .sl { cursor: var(--cur, pointer); }
 #hot .sl.on { z-index: 1; }
 .menu-on #hot, .panel-on:not(.slots-on) #hot { opacity: 0; visibility: hidden; }
-#side, #touch, #place { transition: opacity .2s; } .panel-on #side, .panel-on #place, .menu-on #side, .menu-on #place { opacity: 0; } .panel-on #touch, .menu-on #touch { opacity: 0; visibility: hidden; }
+#side, #touch, #place { transition: opacity .2s; } .panel-on #side, .panel-on #place, .menu-on #side, .menu-on #place { opacity: 0; } .panel-on #touch, .menu-on #touch { opacity: 0; visibility: hidden; } .panel-on #place, .menu-on #place { visibility: hidden; }
 #selname, #msg { position: absolute; left: 50%; bottom: calc(20px + 24 * var(--hx) + var(--b)); transform: translateX(-50%); font-weight: 700; opacity: 0; transition: opacity .3s; white-space: nowrap; }
 #selname.on { opacity: 1; }
 #msg { bottom: calc(46px + 24 * var(--hx) + var(--b)); font-size: 16px; white-space: normal; text-align: center; width: max-content; max-width: min(560px, 86vw); padding: 5px 14px; }
@@ -273,6 +273,9 @@ kbd { display: inline-grid; place-items: center; min-width: 24px; height: 24px; 
 .plank.main { border-image-source: var(--p-main); } .plank.main:hover, .plank.main:focus-visible { border-image-source: var(--p-main-h); }
 .plank:active { transform: translateY(2px); }
 .logo { pointer-events: none; width: calc(var(--logo-w) * var(--px)); height: calc(var(--logo-h) * var(--px)); max-width: calc(100vw - 16px); background: var(--logo) center / contain no-repeat; filter: drop-shadow(0 6px 14px #120c2499); }
+/* სრული ეკრანი: სათაურსა და პაუზაში, კუთხეში */
+#fs { display: none; position: fixed; z-index: 55; width: 48px; height: 48px; top: calc(10px + var(--t)); left: calc(10px + var(--l)); border-radius: 4px; opacity: .9; } #fs:hover { background: #1a0f1880; opacity: 1; } #fs .gl { width: 36px; height: 36px; }
+#menu.m-title ~ #fs, #menu.m-pause ~ #fs { display: block; } #menu.m-pause ~ #fs { left: auto; right: calc(10px + var(--r)); }
 /* claude.ai-ზე ჩნდება, სხვაგან დამალულია */
 .m-title claude-share { position: absolute; z-index: 3; top: calc(12px + var(--t)); right: calc(12px + var(--r)); }
 .m-title .logo { position: relative; z-index: 2; margin: calc(-34 * var(--px)) 0 calc(-9 * var(--px)); }
