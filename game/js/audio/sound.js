@@ -15,7 +15,7 @@ const Snd = {
     this.rev = c.createConvolver(); this.rev.buffer = this.impulse(c); this.revOut = g(.9); this.rev.connect(this.revOut); this.revOut.connect(this.out); this.revS = g(.08); this.sfxBus.connect(this.revS); this.revS.connect(this.rev); this.revM = g(.3); this.musBus.connect(this.revM); this.revM.connect(this.rev);
   },
   impulse(c) { const S = c.sampleRate, n = Math.floor(S * 2.1), b = c.createBuffer(2, n, S), r = new RNG(77); for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch); let l = 0; for (let i = 0; i < n; i++) { const t = i / n, k = .55 - t * .42; l += ((r.next() * 2 - 1) - l) * k; d[i] = l * Math.pow(1 - t, 3.2) * (i < 300 ? i / 300 : 1) * .42; } } return b; },
-  setVol() { if (!this.ctx) return; const v = this.vol, q = x => x * x; this.out.gain.value = q(v.master) * 1.2; this.sfxBus.gain.value = q(v.sfx) * 1.1; this.ambBus.gain.value = q(v.sfx) * .8; this.musBus.gain.value = q(v.music); },
+  setVol() { if (!this.ctx) return; const v = this.vol, q = x => x * x; this.out.gain.value = q(v.master) * 1.2; this.sfxBus.gain.value = q(v.sfx) * 1.1; this.ambBus.gain.value = q(v.sfx) * .8; this.musBus.gain.value = q(v.music) * 1.7; },
   suspend(s) { if (!this.ctx) return; if (s) this.ctx.suspend(); else this.ctx.resume(); },
   /* Float32 → AudioBuffer */
   mk(d, d2) { const b = this.ctx.createBuffer(d2 ? 2 : 1, d.length, SRATE); b.getChannelData(0).set(d); if (d2) b.getChannelData(1).set(d2); return b; },

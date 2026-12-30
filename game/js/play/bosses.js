@@ -34,7 +34,7 @@ const Bosses = {
   step() {
     const p = G.p, w = G.w; if (this.wait > 0) { if (p.dead) { this.wait = 0; return; } if (--this.wait % 26 === 0) { G.shake = Math.max(G.shake, 4); sfx('stomp', p.x, p.y, .8); } if (!this.wait) this.spawn(this.next); return; } const b = G.boss; if (!b) return; b.t++; b.tt++;
     if (b.dying) { this.dyingStep(b); return; } if (b.burn > 0) { b.burn--; if (b.burn % 20 === 0 && !b.safe) { const v = Math.round(6 + b.max * .0012); b.hp -= v; FX.text(b.cx, b.y, v, '#ff9a4a'); if (b.hp <= 0) { Combat.kill(b); return; } } if (G.tick % 4 === 0) FX.add({ x: b.cx + rand(-b.w / 2, b.w / 2), y: b.y + rand(b.h), vy: -.8, c: pick(C.fire), e: GLOW, z: 2.6, life: 18 }); }
-    const rage = clamp(1 - b.hp / b.max, 0, 1); b.fr = undefined; b.shk = 0; b.d.tick(b, p, w, rage); for (const m of b.parts) if (m.flash) m.flash--;
+    const rage = clamp(1 - b.hp / b.max, 0, 1); b.fr = undefined; b.shk = 0; b.d.tick(b, p, w, rage); if (b.d.lum) G.light.add(b.cx, b.cy, ...b.d.lum); for (const m of b.parts) if (m.flash) m.flash--;
     if (p.dead || dist(b.cx, b.cy, p.cx, p.cy) > (b.d.leash || 1500)) { if (++this.away > (p.dead ? 100 : 240)) this.leave(b); } else this.away = 0;
   },
   leave(b) { UI.msg(`${b.d.n} წავიდა`, 'dim'); FX.puff(b.cx, b.cy, 20); this.clear(b); if (this.item && ITEMS[this.item]) { if (G.p.inv.add(this.item, 1)) Drops.add(G.p.cx, G.p.cy, this.item, 1); UI.msg(`„${ITEMS[this.item].n}“ დაგიბრუნდათ`, 'gold'); } b.d.gone?.(b); },
@@ -97,7 +97,7 @@ BOSS.devi = {
 
 /* ==== 3. კოლხეთის ვეშაპი ==== */
 BOSS.veshapi = {
-  n: 'კოლხეთის ვეშაპი', t: 'ოქროს საწმისის დარაჯი', hp: 4400, dmg: 34, pow: .85, def: 14, w: 40, h: 34, wing: 2, coins: 460, music: 'vesh', ghost: 1, float: 1, blood: C.teal, leash: 1900, omen: 'წყალი აბობოქრდა. ოქროს ბრჭყვიალმა დარაჯი გამოიტყუა...', loot: [['scale', 1, 16, 22], ['heal_m', 1, 2, 4], ['fish', 1, 3, 6]], first: ['fleece', 'key_kaji'],
+  n: 'კოლხეთის ვეშაპი', t: 'ოქროს საწმისის დარაჯი', hp: 4400, dmg: 34, pow: .85, lum: [.6, .85, .62], def: 14, w: 40, h: 34, wing: 2, coins: 460, music: 'vesh', ghost: 1, float: 1, blood: C.teal, leash: 1900, omen: 'წყალი აბობოქრდა. ოქროს ბრჭყვიალმა დარაჯი გამოიტყუა...', loot: [['scale', 1, 16, 22], ['heal_m', 1, 2, 4], ['fish', 1, 3, 6]], first: ['fleece', 'key_kaji'],
   where: pl => pl === 'swamp' || pl === 'sea' ? '' : 'სატყუარა კოლხეთის ჭაობში ან ზღვასთან ჩააგდეთ',
   init(b, p) { b.x = p.cx - 300; b.y = p.y + 420; b.vx = 3; b.vy = -4; b.seg = Array.from({ length: 21 }, (_, i) => ({ x: b.x - i * 4, y: b.y + i * 22, a: -1.2 })); for (let i = 0; i < 21; i++) BH.part(b, { i, w: i < 13 ? 28 : 20, h: i < 13 ? 28 : 20, mul: i === 5 ? 2.3 : .75, gold: i === 5 }); BH.set(b, 'hunt'); b.cd = 240; },
   tick(b, p, w, rage) {

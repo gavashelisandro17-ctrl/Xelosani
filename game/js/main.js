@@ -60,7 +60,7 @@ const Game = {
 
   /* ---- ციკლი ---- */
   loop(now) {
-    requestAnimationFrame(t => this.loop(t)); let dt = Math.min(100, now - (this.last || now)); this.last = now; if (this.hidden || !G.w) return; const N = 1000 / 60, snap = Math.abs(dt - N) < 3.4; if (snap) dt = N; this.fps = lerp(this.fps, 1000 / Math.max(1, dt), .05); const run = !(G.mode === 'play' && G.paused); if (run) this.time += dt / 1000;
+    requestAnimationFrame(t => this.loop(t)); let dt = Math.min(100, now - (this.last || now)); this.last = now; if (!this.hidden) Pad.frame(dt); if (this.hidden || !G.w) return; const N = 1000 / 60, snap = Math.abs(dt - N) < 3.4; if (snap) dt = N; this.fps = lerp(this.fps, 1000 / Math.max(1, dt), .05); const run = !(G.mode === 'play' && G.paused); if (run) this.time += dt / 1000;
     G.tickP = G.tick; let spd = 1; if (G.slow > 0 && run) { spd = .35; } if (run) { this.acc += dt * spd; let n = 0; while (this.acc >= N - .01 && n < 6) { this.acc -= N; if (G.slow > 0) G.slow--; this.tick(); n++; } if (n === 6) this.acc = 0; }
     this.draw(snap && spd === 1 || !run ? 1 : clamp(this.acc / N, 0, 1)); UI.frame?.(dt);
   },
