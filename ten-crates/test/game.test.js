@@ -2,7 +2,7 @@
 const test = require('node:test'), assert = require('node:assert/strict'), vm = require('node:vm'), fs = require('node:fs'), path = require('node:path');
 const js = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 globalThis.window ??= globalThis; globalThis.self ??= globalThis;
-for (const f of ['vendor/three.min.js', 'js/kit.js', 'js/trim.js', 'js/models-guns.js', 'js/models-trim.js', 'js/models-gear.js', 'js/finishes.js', 'js/catalog.js', 'js/wardrobe.js', 'js/hands.js', 'js/figure.js', 'js/arsenal.js', 'js/moves.js', 'js/rig.js', 'js/ranks.js', 'js/game.js']) vm.runInThisContext(js(f), { filename: f });
+for (const f of ['vendor/three.min.js', 'js/kit.js', 'js/trim.js', 'js/models-guns.js', 'js/models-trim.js', 'js/models-gear.js', 'js/finishes.js', 'js/catalog.js', 'js/wardrobe.js', 'js/hands.js', 'js/figure.js', 'js/arsenal.js', 'js/blades.js', 'js/moves.js', 'js/rig.js', 'js/ranks.js', 'js/game.js']) vm.runInThisContext(js(f), { filename: f });
 const { CATALOG: C, FINISHES, MODELS, Kit, createGame } = globalThis;
 const mem = () => { const m = {}; return { getItem: k => m[k] ?? null, setItem: (k, v) => { m[k] = v; } }; };
 /* Missions and trophies pay too: out of the way where a test counts coins. */

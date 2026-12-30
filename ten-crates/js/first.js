@@ -8,19 +8,8 @@ var First = (() => {
   /* Looking a weapon over: keys of [time, x, y, z, turns]. */
   const LOOK = {
     gun: [[0, 0, 0, 0, 0, 0, 0], [0.45, -0.9, 0.75, -0.5, 0.1, 0.95, 0.12], [1.25, -0.8, 0.8, -0.5, 0.05, 1.1, 0.3], [1.75, -0.9, 0.75, -0.3, 0.25, -0.5, -0.5], [2.5, -0.9, 0.8, -0.3, 0.2, -0.65, -0.6], [3, 0, 0, 0, 0, 0, 0]],
-    blade: [[0, 0, 0, 0, 0, 0, 0], [0.4, -0.9, 0.2, -0.3, -0.35, 0.5, 0.5], [1.15, -0.8, 0.25, -0.3, -0.3, 0.7, 1.1], [1.7, -0.9, 0.2, -0.2, -0.35, 0.0, -0.7], [2.4, -0.9, 0.2, -0.2, -0.35, 0.1, -0.9], [3, 0, 0, 0, 0, 0, 0]],
-    knife: [[0, 0, 0, 0, 0, 0, 0], [0.35, -0.8, 0.3, -0.2, -0.1, 0.45, 0.3], [1.0, -0.8, 0.35, -0.2, -0.05, 0.6, 0.9], [1.35, -0.8, 0.1, -0.2, 0.1, 0.2, 0], [1.9, -0.8, 0.25, -0.2, 0.05, 0.2, -0.2], [2.45, -0.8, 0.3, -0.2, 0, 0.1, -0.9], [3, 0, 0, 0, 0, 0, 0]]
+    blade: [[0, 0, 0, 0, 0, 0, 0], [0.4, -0.9, 0.2, -0.3, -0.35, 0.5, 0.5], [1.15, -0.8, 0.25, -0.3, -0.3, 0.7, 1.1], [1.7, -0.9, 0.2, -0.2, -0.35, 0.0, -0.7], [2.4, -0.9, 0.2, -0.2, -0.35, 0.1, -0.9], [3, 0, 0, 0, 0, 0, 0]]
   };
-  /* What a knife does in the fingers: turns = about the grip, toss = how high it flies, X = its moving parts. */
-  const TRICK = {
-    toss: { turn: [[0, 0], [1.4, 0], [1.88, -Math.PI * 2], [3, -Math.PI * 2]], toss: [[0, 0], [1.4, 0], [1.64, 0.13], [1.88, 0], [3, 0]], open: [[0, 0], [1.36, 0], [1.44, 1], [1.8, 1], [1.9, 0], [3, 0]] },
-    ring: { turn: [[0, 0], [0.5, 0], [1.05, Math.PI * 4], [1.5, Math.PI * 4], [2.1, Math.PI * 8], [3, Math.PI * 8]], open: [[0, 0], [0.5, 0], [0.6, 0.8], [0.98, 0.8], [1.08, 0], [1.5, 0], [1.6, 0.8], [2.02, 0.8], [2.12, 0], [3, 0]] },
-    fold: { X: { fold: [[0, 0], [1.3, 0], [1.42, 1], [1.62, 1], [1.7, 0], [3, 0]] } },
-    twirl: { turn: [[0, 0], [1.3, 0], [2.0, -Math.PI * 2], [3, -Math.PI * 2]], X: { hA: [[0, 0], [1.25, 0], [1.4, 2.6], [1.55, 0.3], [1.72, 2.8], [1.9, 0], [3, 0]], hB: [[0, 0], [1.25, 0], [1.4, -0.4], [1.55, -2.7], [1.72, -0.3], [1.9, 0], [3, 0]] }, open: [[0, 0], [1.3, 0], [1.4, 0.7], [1.85, 0.7], [1.95, 0], [3, 0]] }
-  };
-  /* The same, quicker, as the knife comes out. */
-  const DRAW = { fold: { X: { fold: [[0, 1], [0.16, 1], [0.27, 0], [0.4, 0]] } }, twirl: { X: { hA: [[0, 2.8], [0.12, 2.6], [0.3, 0], [0.4, 0]], hB: [[0, 0], [0.12, -2.6], [0.24, -0.4], [0.36, 0], [0.4, 0]] }, open: [[0, 0.7], [0.28, 0.6], [0.36, 0], [0.4, 0]] }, ring: { turn: [[0, -Math.PI * 2], [0.38, 0], [0.4, 0]], open: [[0, 0.7], [0.3, 0.6], [0.38, 0], [0.4, 0]] } };
-  const trickOf = o => o.a.model === 'karambit' ? 'ring' : o.a.model === 'flipknife' ? 'fold' : o.a.model === 'butterfly' ? 'twirl' : 'toss';
   /* Things used with the left hand: [time, x, y, z, turns] of the thing. The event comes when it is used, so it is up at once. */
   const USE = {
     throw: { T: 0.42, k: [[0, -0.2, -0.16, -0.3, 0.5, 0.3, 0.2], [0.1, -0.12, -0.02, -0.52, -0.5, 0.2, 0.1], [0.2, -0.06, -0.1, -0.6, -1.0, 0.1, 0], [0.42, -0.14, -0.42, -0.36, -0.9, 0.2, 0]], gone: 0.09 },
@@ -47,12 +36,12 @@ var First = (() => {
     /* Empty cases. */
     const CN = 14, cases = new T.InstancedMesh(new T.CylinderGeometry(0.0062, 0.0062, 0.026, 8), new T.MeshStandardMaterial({ roughness: 0.35, metalness: 0.75 }), CN), brass = Array.from({ length: CN }, () => ({ t: 9, p: V(), v: V(), r: 0, w: 0, s: 1 })); let ck = 0; cases.frustumCulled = false; cases.instanceMatrix.setUsage(T.DynamicDrawUsage); for (let i = 0; i < CN; i++) { cases.setColorAt(i, new T.Color('#e2ab4a')); cases.setMatrixAt(i, new T.Matrix4().makeScale(0, 0, 0)); } root.add(cases);
 
-    const anim = { swap: 0, inspect: 9, swing: 9, n: 0, freeze: 0, since: 9, kick: 0, kx: 0, land: 0, bob: 0, sway: [0, 0], flash: 0, run: 0, gear: 9, use: null, item: null, spill: -1, spin: 0, fired: 9 }, now = [];
-    const m1 = new T.Matrix4(), m2 = new T.Matrix4(), q1 = new T.Quaternion(), q2 = new T.Quaternion(), v1 = V(), v2 = V(), e1 = new T.Euler(), pos = V(), Zp = V(0, 0, 1), L = Rig.spot(), lk = [], tr = { turn: 0, toss: 0, open: 0 }, WIDE = new Map();
+    const anim = { swap: 0, inspect: 9, freeze: 0, still: 0, since: 9, kick: 0, kx: 0, land: 0, bob: 0, sway: [0, 0], flash: 0, run: 0, gear: 9, use: null, item: null, spill: -1, spin: 0, fired: 9 }, act = MOVES.actor();
+    const m1 = new T.Matrix4(), m2 = new T.Matrix4(), q1 = new T.Quaternion(), q2 = new T.Quaternion(), v1 = V(), v2 = V(), e1 = new T.Euler(), pos = V(), Zp = V(0, 0, 1), L = Rig.spot(), lk = [], sp9 = [], WIDE = new Map();
     const hold = item => {
       if (held.item === item) return; if (held.mats) K.drop(held.mats); held.item = item; const s = SKINS[item.s], w = held.o = MOVES.weapon(s.cat); held.mats = o.own ? o.own(item) : K.materials(FIN[s.finish]); const mats = held.mats.map((m, i) => i === 5 ? lens : m);
       body.geometry = w.body; body.material = mats; for (const k in parts) { wpn.remove(parts[k]); delete parts[k]; } for (const k in w.parts) { const m = new T.Mesh(w.parts[k], mats); m.matrixAutoUpdate = false; wpn.add(m); parts[k] = m; }
-      Object.assign(anim, { swap: 0, inspect: 9, swing: 9, n: 0, since: 9, fired: 9 }); anim.keys = null; now.length = 0;
+      Object.assign(anim, { swap: 0, inspect: 9, since: 9, fired: 9 }); anim.still = 0; if (w.a.act === 'melee' && !w.a.level) act.take(w);
     };
     /* An arm from the wrist down to the elbow, which stays out of the picture. */
     const arm = (A, p, q, j, to) => { const { hand, fore, elbow } = A; hand.set(p, q, j); if (to) v1.set(...to); else v1.copy(elbow); m1.copy(hands.matrix).invert(); v1.applyMatrix4(m1).sub(hand.wrist).normalize(); v2.set(0, 0, 1).applyQuaternion(q); v1.multiplyScalar(0.8).addScaledVector(v2, 0.35).normalize(); fore.position.copy(hand.wrist); fore.quaternion.setFromUnitVectors(Zp, v1); };
@@ -61,19 +50,19 @@ var First = (() => {
     const spill = w => { if (!w.eject || o.calm) return; const n = w.a.type === 'shotgun' ? 1.9 : w.a.type === 'sniper' || w.a.type === 'heavy' ? 1.5 : 1, k = ck = (ck + 1) % CN, b = brass[k]; b.t = 0; b.s = n; hands.updateMatrix(); b.p.copy(w.eject).applyMatrix4(hands.matrix); b.v.set(rnd(0.7, 1.15), rnd(0.7, 1.2), rnd(0.05, 0.4)); b.r = rnd(0, 6); b.w = rnd(14, 26); cases.setColorAt(k, new T.Color(w.a.type === 'shotgun' ? '#2f8f5b' : '#e2ab4a')); cases.instanceColor.needsUpdate = true; };
 
     const F = {
-      root, hands, anim, held, rig, wpn, arms,
+      root, hands, anim, act, held, rig, wpn, arms,
       hold,
       /* What just happened to you. */
-      fire(a) { anim.inspect = 9; anim.fired = 0; if (a.act === 'melee') { if (a.level) return; anim.keys = MOVES.swing(held.o, anim.n++, now.length ? now.slice() : null); anim.swing = 0; anim.freeze = 0; return; } anim.since = 0; rig.shot(); anim.kick = Math.min(1.6, anim.kick + 0.45 + a.kick * 0.22); anim.kx = rnd(-1, 1); const c = MOVES.cycle(held.o); anim.spill = held.o.kind === 'mag' || (c && c.spill) ? (c && c.spill) || 0.01 : -1; if (a.act === 'gun' && !a.quiet) { anim.flash = 0.045; flash.rotation.z = rnd(0, 6); flash.scale.setScalar(rnd(0.05, 0.075) * (a.type === 'shotgun' || a.type === 'sniper' ? 1.5 : 1)); } },
+      fire(a) { anim.inspect = 9; anim.fired = 0; if (a.act === 'melee') { if (a.level) return; act.play('swing'); anim.freeze = 0; return; } anim.since = 0; rig.shot(); anim.kick = Math.min(1.6, anim.kick + 0.45 + a.kick * 0.22); anim.kx = rnd(-1, 1); const c = MOVES.cycle(held.o); anim.spill = held.o.kind === 'mag' || (c && c.spill) ? (c && c.spill) || 0.01 : -1; if (a.act === 'gun' && !a.quiet) { anim.flash = 0.045; flash.rotation.z = rnd(0, 6); flash.scale.setScalar(rnd(0.05, 0.075) * (a.type === 'shotgun' || a.type === 'sniper' ? 1.5 : 1)); } },
       bite() { if (!o.calm) anim.freeze = 0.055; },
       gear(use, item) { anim.use = use; anim.gear = 0; anim.item = item; },
-      inspect() { anim.inspect = 0; },
+      inspect() { const a = held.o && held.o.a; if (a && a.act === 'melee' && !a.level && act.play('look')) return; anim.inspect = 0; },
       land(v) { anim.land = v; },
       /* The place shots come from, in the space of the eye. */
       muzzle(out) { hands.updateMatrix(); return out.copy(held.o.muzzle).applyMatrix4(hands.matrix); },
       step(p, g, dt, time, aspect, dx = 0, dy = 0) {
         hold(g.item); const w = held.o, a = w.a, melee = a.act === 'melee' && !a.level, ads = smooth(p.ads || 0), tall = aspect < 0.8;
-        for (const k of ['swap', 'inspect', 'since', 'gear', 'fired']) anim[k] += dt; if (anim.freeze > 0) anim.freeze -= dt; else anim.swing += dt;
+        for (const k of ['swap', 'inspect', 'since', 'gear', 'fired']) anim[k] += dt; const still = anim.freeze > 0; if (still) anim.freeze -= dt;
         anim.kick *= Math.exp(-dt * 13); anim.kx *= Math.exp(-dt * 10); anim.land *= Math.exp(-dt * 9); const sp = Math.hypot(p.vx, p.vz), k = p.ground ? clamp(sp / 5.4) : 0; anim.bob += sp * dt * 1.7; const b = (1 - ads * 0.85) * k, bx = Math.sin(anim.bob) * 0.007 * b, by = -Math.abs(Math.cos(anim.bob)) * 0.008 * b, idle = Math.sin(time * 1.6) * 0.0018 * (1 - ads);
         anim.run = lerp(anim.run, p.run && !melee && !(p.load > 0) ? 1 : 0, 1 - Math.exp(-dt * 9)); const run = anim.run, sw = 1 - smooth(clamp(anim.swap / 0.3));
         anim.sway[0] = lerp(anim.sway[0], clamp(dx, -0.05, 0.05), 1 - Math.exp(-dt * 10)); anim.sway[1] = lerp(anim.sway[1], clamp(dy, -0.05, 0.05), 1 - Math.exp(-dt * 10)); const sway = 1 - ads * 0.7, X0 = bx + anim.sway[0] * 0.35 * sway, Y0 = by + idle - anim.sway[1] * 0.3 * sway - anim.land * 0.05;
@@ -81,16 +70,16 @@ var First = (() => {
         const load = p.load > 0 && a.reload ? 1 - p.load / a.reload : -1; anim.spin += (p.spin || 0) * dt * 26; if (load < 0 || !anim.was) { anim.empty = g.ammo <= 0; anim.missing = Math.max(1, (a.mag || 1) - g.ammo); } anim.was = load >= 0; hands.updateMatrix(); rig.belt.set(-0.22, -0.52, -0.08).applyMatrix4(m1.copy(hands.matrix).invert());
         anim.trig = lerp(anim.trig || 0, anim.fired < 0.7 || p.ads > 0.1 ? 1 : 0, 1 - Math.exp(-dt * (anim.fired < 0.7 ? 60 : 9))); const r = rig.step(w, { load, empty: anim.empty, missing: anim.missing, since: anim.since, ammo: g.ammo, trigger: anim.trig, spin: anim.spin }); if (o.cue) for (const c of r.cues) { if (c === 'spill') continue; o.cue(c); } if (load >= 0) for (const c of r.cues) if (c === 'spill') for (let i = 0; i < 3; i++) spill({ ...w, eject: w.F.wheelAt || (w.F.breechAt || w.eject) });
         if (anim.spill >= 0 && anim.since >= anim.spill) { anim.spill = -1; spill(w); }
-        const look = anim.inspect < 3 ? anim.inspect : -1; tr.turn = tr.toss = tr.open = 0; let px, py, pz;
+        const look = anim.inspect < 3 ? anim.inspect : -1, thin = tall ? 0.7 : 1; let px, py, pz;
         if (melee) {
-          /* A hand on a path, with the edge leading. */
-          const rest = MOVES.restOf(w), hit = Math.max(0.05, a.wind || 0.05); if (anim.keys && anim.swing < anim.keys[anim.keys.length - 1][0]) track(anim.keys, anim.swing, now); else { anim.keys = null; for (let i = 0; i < 9; i++) now[i] = rest[i]; }
-          MOVES.stance(now, pos, q1); const thin = tall ? 0.7 : 1; px = pos.x * thin; py = pos.y - sw * 0.3; pz = pos.z - (tall ? 0.08 : 0);
-          if (look >= 0) { track(LOOK[a.type === 'knife' ? 'knife' : 'blade'], look, lk); px += lk[0] * U; py += lk[1] * U; pz += lk[2] * U; q1.premultiply(q2.setFromEuler(e1.set(lk[3], lk[4], 0))).multiply(q2.setFromEuler(e1.set(0, 0, lk[5]))); }
-          q1.premultiply(q2.setFromEuler(e1.set(-sw * 0.9 - anim.sway[1] * 0.8, anim.sway[0] * 0.9, sw * 0.3)));
-          if (a.type === 'knife') { const kind = trickOf(w), t = look >= 0 ? TRICK[kind] : anim.swap < 0.4 && DRAW[kind] ? DRAW[kind] : null, at = look >= 0 ? look : anim.swap; if (t && !o.calm) { for (const k of ['turn', 'toss', 'open']) if (t[k]) tr[k] = track(t[k], at)[0]; if (t.X) for (const k in t.X) { const m = r.parts[k]; if (m) m.copy(w.move[k](track(t.X[k], at)[0])); } } }
+          /* A hand on a path, with the edge leading. Left alone, it starts to play. */
+          const own = BLADES[a.model], c0 = act.step(still ? 0 : dt, o.calm).c; if (own && own.idle && !o.calm) { anim.still = c0 || sp > 1 || anim.slide > 0.1 ? Math.min(anim.still || 0, c0 && act.kind === 'idle' ? -2 : 1) : (anim.still || 0) + dt; if (anim.still > 5.5) act.play('idle'); }
+          const now = act.now, c = act.c, drop = own && own.draw ? 0 : sw; MOVES.stance(now, pos, q1); px = pos.x * thin; py = pos.y - drop * 0.3; pz = pos.z - (tall ? 0.08 : 0);
+          if (look >= 0) { track(LOOK.blade, look, lk); px += lk[0] * U; py += lk[1] * U; pz += lk[2] * U; q1.premultiply(q2.setFromEuler(e1.set(lk[3], lk[4], 0))).multiply(q2.setFromEuler(e1.set(0, 0, lk[5]))); }
+          q1.premultiply(q2.setFromEuler(e1.set(-drop * 0.9 - anim.sway[1] * 0.8, anim.sway[0] * 0.9, drop * 0.3)));
+          for (const k in act.X) if (r.parts[k]) r.parts[k].copy(w.move[k](act.X[k]));
           /* The white streak behind the edge. */
-          const show = anim.keys && !o.calm && anim.swing > hit * 0.62 && anim.swing < hit + 0.17; trail.visible = !!show; if (show) { const P = trail.geometry.attributes.position, step = Math.min(0.1, hit) / TR * 1.15; for (let i = 0; i < TR; i++) { const s = track(anim.keys, Math.max(hit * 0.45, anim.swing - i * step), lk); MOVES.stance(s, v2, q2); v2.x = v2.x * thin + X0; v2.y += Y0; v2.z -= tall ? 0.08 : 0; v1.copy(w.root).applyQuaternion(q2).add(v2); P.setXYZ(i * 2, v1.x, v1.y, v1.z); v1.copy(w.tip).applyQuaternion(q2).add(v2); P.setXYZ(i * 2 + 1, v1.x, v1.y, v1.z); } P.needsUpdate = true; trail.material.opacity = clamp((hit + 0.17 - anim.swing) / 0.09); }
+          const hit = c && c.hit, show = hit && !o.calm && act.t > hit * 0.62 && act.t < hit + 0.17; trail.visible = !!show; if (show) { const P = trail.geometry.attributes.position, step = Math.min(0.1, hit) / TR * 1.15; for (let i = 0; i < TR; i++) { const s = track(c.k, Math.max(hit * 0.45, act.t - i * step), sp9); MOVES.stance(s, v2, q2); v2.x = v2.x * thin + X0; v2.y += Y0; v2.z -= tall ? 0.08 : 0; v1.copy(w.root).applyQuaternion(q2).add(v2); P.setXYZ(i * 2, v1.x, v1.y, v1.z); v1.copy(w.tip).applyQuaternion(q2).add(v2); P.setXYZ(i * 2 + 1, v1.x, v1.y, v1.z); } P.needsUpdate = true; trail.material.opacity = clamp((hit + 0.17 - act.t) / 0.09); }
           hands.position.set(px + X0, py + Y0, pz); hands.quaternion.copy(q1);
         } else {
           trail.visible = false; const base = REST[w.w.stance || (w.stand ? 'stand' : 'long')] || REST.long; let [x, y, z, rx, ry, rz] = base; y += w.w.lift || 0; if (tall) { const s = w.w.stance; x *= s === 'one' ? 0.2 : s === 'sling' ? 1.1 : 0.6; if (s === 'sling') y -= 0.04 * (1 - ads); z -= 0.12; }
@@ -107,11 +96,12 @@ var First = (() => {
         hands.updateMatrix();
         /* A thing in the air, or spinning round a finger. */
         let away = 0; if (a.model === 'boomerang') { const f = r.X.fly === undefined ? (g.ammo > 0 ? 1 : 0) : r.X.fly; away = 1 - f; wpn.visible = f > 0.02; } else wpn.visible = true;
-        if (tr.turn || tr.toss || away) { const c = w.F.R.o; wpn.position.set(0, tr.toss + away * 0.35, -away * 1.6); wpn.rotation.set(tr.turn, away * 14, 0); v1.copy(c).applyEuler(wpn.rotation); wpn.position.add(c).sub(v1); } else { wpn.position.set(0, 0, 0); wpn.rotation.set(0, 0, 0); }
+        if (melee && (act.turn || act.flip || act.toss)) { wpn.rotation.set(act.loose(wpn.position), 0, 0); if (act.toss) wpn.position.add(v2.set(0, act.toss, 0).applyQuaternion(q2.copy(hands.quaternion).invert())); }
+        else if (away) { const c = w.F.R.o; wpn.position.set(0, away * 0.35, -away * 1.6); wpn.rotation.set(0, away * 14, 0); v1.copy(c).applyEuler(wpn.rotation); wpn.position.add(c).sub(v1); } else { wpn.position.set(0, 0, 0); wpn.rotation.set(0, 0, 0); }
         for (const k in parts) { const m = parts[k]; m.visible = r.shown[k]; if (m.visible) { m.matrix.copy(r.parts[k]); m.matrixWorldNeedsUpdate = true; } }
         prop.visible = !!r.prop; if (r.prop) { prop.geometry = MOVES.prop(r.prop.key); prop.matrix.copy(r.prop.m); prop.matrixWorldNeedsUpdate = true; }
         if (ads > 0 && w.F.high > 0 && load < 0) { const c = MOVES.cycle(w); q1.setFromAxisAngle(v1.set(1, 0, 0), w.F.high * ads * (c && c.R ? smooth(clamp((anim.since - c.T) * 6 + 1)) : 1)); r.R.p.sub(w.F.R.o).applyQuaternion(q1).add(w.F.R.o); r.R.p.y -= 0.012 * ads; r.R.q.premultiply(q1); }
-        loosen(r.R.j, tr.open); arm(arms.R, r.R.p, r.R.q, r.R.j);
+        if (melee) loosen(r.R.j, act.open); arm(arms.R, r.R.p, r.R.q, r.R.j);
         /* The left hand: on the weapon, or busy with something else. */
         let two = r.two && (!w.stand || a.model === 'slingshot'), using = false; const shield = p.shieldT > 0, u = !shield && anim.use && USE[KIND[anim.use]];
         if ((u && anim.gear < u.T) || shield) {
@@ -120,7 +110,14 @@ var First = (() => {
           if (shield) { const q = smooth(clamp(anim.gear * 5)) * smooth(clamp(p.shieldT * 4)); extra.position.set(-0.2, -0.46 + q * 0.27, -0.46); extra.rotation.set(-0.1, 0.3, 0); } else { extra.position.set(f[0], f[1], f[2]); extra.rotation.set(f[3], f[4], f[5]); } extra.scale.setScalar(shield ? 1 : 0.62); extra.updateMatrix(); extra.visible = !(u && u.gone && anim.gear > u.gone);
           if (gw) { let h = WIDE.get(gw); if (!h) { const R = gw.F.R; WIDE.set(gw, h = MOVES.frame(-1, R.o, R.y, V(-R.n.x, R.n.y, R.n.z), { ...R.s, an: Math.min(0.3, R.s.an * (shield ? 1 : 0.7)), af: R.s.af * (shield ? 1 : 0.7), index: 'wrap' })); } v1.copy(h.o).multiplyScalar(extra.scale.x).applyQuaternion(extra.quaternion).add(extra.position); q2.copy(extra.quaternion).multiply(h.q); v2.copy(h.p).sub(h.o).applyQuaternion(extra.quaternion).add(v1); m2.compose(v2, q2, ONE).premultiply(m1.copy(hands.matrix).invert()); m2.decompose(L.p, L.q, v1); L.j.set(h.j); if (u && u.gone && anim.gear > u.gone) loosen(L.j, 1); using = true; }
         } else extra.visible = false;
-        if (!using) Rig.copy(L, r.L); two = using || (two && !(anim.gear < 0.2)); const back = u && !using ? clamp(1 - (anim.gear - u.T) / 0.22) : 0; if (back > 0 && !using) L.p.addScaledVector(v1.set(-0.3, -1, 0.3).applyQuaternion(q2.copy(hands.quaternion).invert()), smooth(back) * 0.3);
+        if (!using) Rig.copy(L, r.L);
+        if (melee && !using) {
+          /* The free hand of a blade stays where it guards you, and gives way when the other one strikes. */
+          const g = MOVES.guard(w), l = act.L; q2.copy(hands.quaternion).invert();
+          if (g) { const up = smooth(clamp(anim.swap / 0.3)), rest = MOVES.restOf(w); Rig.copy(L, g); L.p.x = L.p.x * thin + l[0] + X0 * 0.7 - (act.now[0] - rest[0]) * 0.08; L.p.y += l[1] + Y0 * 0.7 - (1 - up) * 0.3 - (cl || 0) * 0.2; L.p.z += l[2] + (act.now[2] - rest[2]) * -0.15 - (tall ? 0.08 : 0); L.p.sub(hands.position).applyQuaternion(q2); L.q.premultiply(q2); two = true; }
+          else if (two && (l[0] || l[1] || l[2])) L.p.add(v1.set(...l).applyQuaternion(q2));
+        }
+        two = using || (two && !(anim.gear < 0.2)); const back = u && !using ? clamp(1 - (anim.gear - u.T) / 0.22) : 0; if (back > 0 && !using) L.p.addScaledVector(v1.set(-0.3, -1, 0.3).applyQuaternion(q2.copy(hands.quaternion).invert()), smooth(back) * 0.3);
         arms.L.hand.mesh.visible = arms.L.fore.visible = two || using; if (two || using) arm(arms.L, L.p, L.q, L.j, using ? null : w.w.elbow);
         anim.flash -= dt; flash.visible = anim.flash > 0; if (flash.visible) { flash.position.copy(w.muzzle); flash.position.z -= 0.03; }
         for (let i = 0; i < CN; i++) { const c = brass[i]; if (c.t > 0.8) continue; c.t += dt; c.v.y -= 7 * dt; c.p.addScaledVector(c.v, dt); c.r += c.w * dt; const s = c.t > 0.75 ? 0 : c.s; cases.setMatrixAt(i, m1.compose(c.p, q2.setFromEuler(e1.set(1.3, c.r, c.r * 0.6)), v1.setScalar(s))); cases.instanceMatrix.needsUpdate = true; }
@@ -130,5 +127,5 @@ var First = (() => {
     };
     return F;
   };
-  return { create, REST, LOOK, TRICK, DRAW };
+  return { create, REST, LOOK };
 })();

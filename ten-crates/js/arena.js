@@ -129,7 +129,7 @@ var Arena = (() => {
   const BIG = V(1.18, 1.18, 1.18); /* a touch oversized, so the skins read from afar */
   /* How a weapon is carried: turn of the chest, then the grip from between the shoulders (tenths of a metre) and its turns. */
   const HOLD = { pistol: [-0.12, 0.3, -0.25, -4.7, 0, 0, 0], long: [-0.78, 1.2, -0.75, -3.0, 0, 0.03, 0], hip: [-0.55, 1.5, -2.7, -2.0, 0.02, 0.1, 0], tube: [-0.8, 2.15, 0, -1.7, 0, 0.02, 0], one: [0.1, 2.0, -0.7, -2.9, 0.25, 0.25, 0], sling: [0.45, 0.6, -0.4, -4.8, 0, 0, 0], stand: [0, 1.5, -1.0, -3.6, 0, 0, 0] };
-  const CHEST = { knife: -0.3, sword: -0.25, axe: -0.3, pole: -0.6 };
+  const CHEST = { sword: -0.25, axe: -0.3, pole: -0.6 }, PLAIN = {}, GUARD = [-1.5, -1.0, -2.7];
   /* From the space of your own eye, in which blades are swung, to that of a figure's shoulders. */
   const swung = (k, p) => p.set(k[0] * 1.15 + 0.03, k[1] * (k[1] > 0 ? 2.4 : 0.85) - 0.01, k[2] * 0.8);
   const { B, BN, LIMB, FIST, HANG } = Figure, DANGLE = HANG.clone().setPosition(0, HANG.elements[13] * U, 0);
@@ -150,40 +150,40 @@ var Arena = (() => {
     let ghost = null; if (o.ghost) { ghost = new T.SkinnedMesh(mesh.geometry, new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55, depthFunc: T.GreaterDepth, depthWrite: false, fog: false, toneMapped: false })); ghost.bindMode = 'detached'; ghost.bind(skel, new T.Matrix4()); ghost.frustumCulled = false; ghost.visible = false; ghost.renderOrder = 3; root.add(ghost); }
     const gun = new T.Mesh(); gun.matrixAutoUpdate = false; gun.castShadow = true; gun.visible = false; gun.frustumCulled = false; root.add(gun);
     const parts = new T.Group(), prop = new T.Mesh(new T.BufferGeometry(), MOVES.plain()), off = new T.Mesh(); parts.matrixAutoUpdate = prop.matrixAutoUpdate = off.matrixAutoUpdate = false; parts.visible = prop.visible = off.visible = false; off.castShadow = true; off.frustumCulled = false; parts.add(prop); root.add(parts, off);
-    let held = null, split = false; const G = new T.Matrix4(), W = new T.Matrix4(), hipR = V(), foot = V(), a1 = V(), b1 = V(), knee = V(), fwd = V(0, 0, -1), down = V(), hand = V(), sh = V(), q2 = new T.Quaternion(), palm = V(), rig = Rig.create(true), now = [], flat = new T.Matrix4(), gunM = new T.Matrix4(), t1 = V(), mirrored = new Map(); let chest = 0, busyT = 0;
+    let held = null, split = false; const G = new T.Matrix4(), W = new T.Matrix4(), hipR = V(), foot = V(), a1 = V(), b1 = V(), knee = V(), fwd = V(0, 0, -1), down = V(), hand = V(), sh = V(), q2 = new T.Quaternion(), palm = V(), rig = Rig.create(true), act = MOVES.actor(), now = act.now, spin = new T.Matrix4(), flat = new T.Matrix4(), gunM = new T.Matrix4(), t1 = V(), mirrored = new Map(); let chest = 0, busyT = 0;
     /* Loose parts are only drawn while they move. */
     const loose = on => { if (split === on) return; split = on; parts.visible = on; gun.geometry = on ? held.body : held.geo; if (on && parts.userData.of !== held) { for (const m of [...parts.children]) if (m !== prop) parts.remove(m); for (const k in held.parts) { const m = new T.Mesh(held.parts[k], gun.material); m.matrixAutoUpdate = false; m.frustumCulled = false; m.castShadow = true; m.userData.k = k; parts.add(m); } parts.userData.of = held; } for (const m of parts.children) if (m !== prop) m.material = gun.material; };
-    const S = { root, mesh, gun, bones, ghost, phase: 0, swing: 9, kick: 0, tilt: 0, n: 0, keys: null, since: 9, up: 9, use: null, useT: 9, spin: 0,
+    const S = { root, mesh, gun, bones, ghost, act, phase: 0, kick: 0, tilt: 0, since: 9, up: 9, use: null, useT: 9, spin: 0,
       /* Get dressed. Geometry and materials belong to this figure alone. */
       wear(outfit) { const k = JSON.stringify(outfit || {}); if (k === S.worn) return; S.worn = k; const { geo, hull } = Figure.dress(outfit); for (const g of [mesh.geometry, line.geometry, ...(S.near || []), ...(S.away || [])]) g.dispose(); mesh.material.forEach(m => m.dispose()); S.near = [geo, hull]; S.away = null; S.far = false; mesh.geometry = geo; line.geometry = hull; if (ghost) ghost.geometry = geo; mesh.material = geo.userData.fins.map(f => Figure.coat(f, K.cloth)); },
       /* Fewer triangles for the far end of the map; seen: false leaves only the shadow. */
       detail(far, seen = true) { mesh.visible = seen; if (far === S.far || !S.near) return; S.far = far; gun.castShadow = !far; if (far && !S.away) S.away = [coarse(S.near[0], FARB), coarse(S.near[1], FARH)]; [mesh.geometry, line.geometry] = far ? S.away : S.near; if (ghost) ghost.geometry = mesh.geometry; if (held) { if (split) loose(false); gun.geometry = far ? coarse(held.geo, FARG) : held.geo; } },
       tint(c) { if (S.tone !== c) { S.tone = c; line.material.color.set(c); } },
       flash(v) { for (const m of mesh.material) m.emissiveMap ? m.emissiveIntensity = 0.9 + v : m.emissive.setScalar(v); },
-      carry(item) { if (split) loose(false); held = raw(SKINS[item.s].cat); gun.geometry = S.far ? coarse(held.geo, FARG) : held.geo; gun.material = K.materials(FIN[SKINS[item.s].finish]); gun.visible = true; S.item = item; parts.userData.of = null; S.keys = null; S.swing = 9; S.since = 9; S.up = 0; now.length = 0; },
+      carry(item) { if (split) loose(false); held = raw(SKINS[item.s].cat); gun.geometry = S.far ? coarse(held.geo, FARG) : held.geo; gun.material = K.materials(FIN[SKINS[item.s].finish]); gun.visible = true; S.item = item; parts.userData.of = null; S.since = 9; S.up = 0; if (held.a.act === 'melee' && !held.a.level) act.take(held); },
       /* A shot, or a swing. */
-      fire() { if (!held) return; S.kick = 0.6; S.since = 0; if (held.a.act === 'melee' && !held.a.level) { S.keys = MOVES.swing(held, S.n++, now.length ? now.slice() : null); S.swing = 0; } else rig.shot(); },
+      fire() { if (!held) return; S.kick = 0.6; S.since = 0; if (held.a.act === 'melee' && !held.a.level) act.play('swing'); else rig.shot(); },
       /* Something from the pocket, in the left hand. */
       gear(use, item) { S.use = use; S.useT = 0; const g = S.gadget = raw(SKINS[item.s].cat); off.geometry = g.geo; off.material = K.materials(FIN[SKINS[item.s].finish]); },
       get held() { return held; },
       /* s: { pitch, vf, vs, h, ground, dt } in the soldier's own frame, and what the hands are busy with: load 0..1 or -1, empty, missing, ammo, spin, shield. at: world matrix. */
       pose(at, s) {
-        const sp = Math.hypot(s.vf, s.vs), move = clamp(sp / 4), dt = s.dt; S.phase += sp * dt * 2.25; S.swing += dt; S.kick *= Math.exp(-dt * 12); S.tilt = lerp(S.tilt, clamp(s.vf / 8, -0.12, 0.2), 1 - Math.exp(-dt * 8));
-        S.sl = lerp(S.sl || 0, s.slide ? 1 : 0, 1 - Math.exp(-dt * 14)); const sl = S.sl; const ph = S.phase, drop = (1.75 - s.h) * 7.6 + sl * 1.7, bob = Math.abs(Math.sin(ph)) * 0.35 * move, breathe = Math.sin((s.time || 0) * 2) * 0.06, hy = 8.75 - drop - (s.ground ? bob : 0), pit = clamp(s.pitch, -1.2, 1.2);
+        const sp = Math.hypot(s.vf, s.vs), move = clamp(sp / 4), dt = s.dt; S.phase += sp * dt * 2.25; S.kick *= Math.exp(-dt * 12); S.tilt = lerp(S.tilt, clamp(s.vf / 8, -0.12, 0.2), 1 - Math.exp(-dt * 8));
+        S.sl = lerp(S.sl || 0, s.slide ? 1 : 0, 1 - Math.exp(-dt * 14)); const own = held && BLADES[held.a.model], body = own ? own.body : PLAIN, sl = S.sl, ph = S.phase; S.low = lerp(S.low || 0, (body.low || 0) * (1 - sl), 1 - Math.exp(-dt * 8)); const drop = (1.75 - s.h) * 7.6 + sl * 1.7 + S.low, bob = Math.abs(Math.sin(ph)) * 0.35 * move, breathe = Math.sin((s.time || 0) * 2) * 0.06, hy = 8.75 - drop - (s.ground ? bob : 0), pit = clamp(s.pitch, -1.2, 1.2);
         const set = (i, m) => bones[i].matrixWorld.multiplyMatrices(W, m);
         W.multiplyMatrices(at, m1.makeScale(1, 1, 1));
         set(B.pelvis, m1.makeRotationFromEuler(e1.set(-S.tilt * 0.5, 0, Math.sin(ph) * 0.05 * move)).setPosition(0, hy * U, 0));
         const a = held && held.a, style = held && (held.w.stance || (a.slot === 'sidearm' ? 'pistol' : 'long')), blade = a && a.act === 'melee' && !a.level, base = HOLD[style] || HOLD.long; S.since += dt; S.up += dt; S.useT += dt; S.spin += (s.spin || 0) * dt * 26;
-        const busy = s.load >= 0 ? 1 : 0; busyT = lerp(busyT, busy, 1 - Math.exp(-dt * 10)); let turn = blade ? CHEST[style] ?? -0.2 : a ? base[0] * (1 - busyT * 0.35) : 0;
+        const busy = s.load >= 0 ? 1 : 0; busyT = lerp(busyT, busy, 1 - Math.exp(-dt * 10)); let turn = blade ? body.chest ?? CHEST[style] ?? -0.2 : a ? base[0] * (1 - busyT * 0.35) : 0;
         /* The chest goes with a swing. */
-        if (blade) { const rest = MOVES.restOf(held), end = S.keys && S.keys[S.keys.length - 1][0]; if (S.keys && S.swing < end) MOVES.track(S.keys, S.swing, now); else { S.keys = null; for (let i = 0; i < 9; i++) now[i] = rest[i]; } turn += clamp((now[0] - rest[0]) * 2.2, -0.6, 0.6); }
-        chest = lerp(chest, turn, 1 - Math.exp(-dt * (S.keys ? 30 : 12)));
+        if (blade) { act.step(dt); turn += clamp((now[0] - MOVES.restOf(held)[0]) * 2.2, -0.6, 0.6); }
+        chest = lerp(chest, turn, 1 - Math.exp(-dt * (blade && act.c ? 30 : 12)));
         const lean = -S.tilt * 0.7 + pit * 0.3 - drop * 0.045 + sl * 0.78; m2.makeRotationFromEuler(e1.set(lean, Math.sin(ph) * 0.06 * move + chest, 0)).setPosition(0, (hy + 0.9) * U, 0); set(B.torso, m2);
         const up = m2.clone(); flat.makeRotationFromEuler(e1.set(lean, 0, 0)).setPosition(0, (hy + 0.9) * U, 0); a1.set(0, 4.75 * U, 0).applyMatrix4(up); set(B.head, m1.makeRotationFromEuler(e1.set(pit * 0.85, blade ? 0 : chest * 0.12, 0)).setPosition(a1));
         /* legs */
         for (const [i, side] of [[B.thighR, 1], [B.thighL, -1]]) {
           const c = ph + (side > 0 ? 0 : Math.PI), st = Math.cos(c) * 2.9 * move, lift = Math.max(0, Math.sin(c)) * 1.7 * move, f = sp > 0.1 ? s.vf / sp : 0, r = sp > 0.1 ? s.vs / sp : 0;
-          hipR.set(side * 0.95 * U, (hy - 0.35) * U, 0); foot.set((side * (1.05 + drop * 0.1) + st * r * 0.8) * U, (0.98 + (s.ground ? lift : 1.6 + side * 0.7)) * U, (-st * f + (s.ground ? 0 : side * 1.1) - drop * 0.25 * side) * U); if (sl > 0.01) { t1.set(side * 1.15 * U, (side > 0 ? 1.7 : 1.05) * U, (side > 0 ? -6.6 : -2.6) * U); foot.lerp(t1, sl); }
+          hipR.set(side * 0.95 * U, (hy - 0.35) * U, 0); foot.set((side * (1.05 + drop * 0.1) + st * r * 0.8) * U, (0.98 + (s.ground ? lift : 1.6 + side * 0.7)) * U, (-st * f + (s.ground ? 0 : side * 1.1) - (drop - S.low) * 0.25 * side - (body.feet || 0) * 0.5 * side * (1 - move) * (1 - sl)) * U); if (sl > 0.01) { t1.set(side * 1.15 * U, (side > 0 ? 1.7 : 1.05) * U, (side > 0 ? -6.6 : -2.6) * U); foot.lerp(t1, sl); }
           joint(knee, hipR, foot, LIMB.thigh * U, LIMB.shin * U, fwd); set(i, limb(m1, hipR, knee, fwd)); set(i + 1, limb(m1, knee, foot, fwd));
         }
         /* the weapon, then hands that reach for it */
@@ -191,13 +191,16 @@ var Arena = (() => {
         if (held) {
           rig.belt.set(-1.7 * U, -4.2 * U, -1.5 * U).add(sh).applyMatrix4(m1.copy(gunM).invert());
           const r = rig.step(held, { load: busy && !blade ? s.load : -1, empty: s.empty, missing: s.missing, since: S.since, ammo: s.ammo ?? 1, trigger: 1, spin: S.spin });
-          if (blade) { swung(now, hand); MOVES.stance(now, t1, q1); hand.y -= low * 0.2; q1.premultiply(q2.setFromEuler(e1.set(-low * 0.8 + pit * 0.75, 0, 0))); hand.applyMatrix4(G).add(sh); hand.y += breathe * 0.02; }
+          if (blade) { const down = own && own.draw ? 0 : low; swung(now, hand); MOVES.stance(now, t1, q1); hand.y -= down * 0.2; q1.premultiply(q2.setFromEuler(e1.set(-down * 0.8 + pit * 0.75, 0, 0))); hand.applyMatrix4(G).add(sh); hand.y += breathe * 0.02; }
           else {
             const g = r.g, k = 0.75; let [, x, y, z, rx, ry, rz] = base; if (style === 'tube') y = 1.7 - held.muzzle.y * 11.8; if (style === 'long') z = -Math.min(3.1, 0.7 + held.back * 9); if (held.w.stance === 'hip' && a.level) { y = -2.0; z = -2.2; }
             x += g[0] * k - busyT * 0.4; y += g[1] * k * 0.7 - low * 2.6; z += g[2] * k * 0.6 + S.kick * (a.type === 'pistol' ? 1 : 0.7); hand.set(x * U, y * U + breathe * 0.02, z * U).applyMatrix4(G).add(sh); q1.setFromEuler(e1.set(rx + g[3] - low * 0.9 + pit + S.kick * (style === 'pistol' ? 0.14 : 0.05), ry + g[4], rz + g[5]));
           }
           gunM.compose(hand, q1, BIG); gun.matrix.multiplyMatrices(W, gunM); gun.matrixWorldNeedsUpdate = true;
-          const show = !!r.prop || s.load >= 0 && !blade || !!(held.parts.spin && s.spin > 0) || !!(held.parts.shot && (s.ammo ?? 1) <= 0); loose(show && !S.far); gun.visible = !(a.model === 'boomerang' && (s.ammo ?? 1) <= 0 && !(r.X.fly > 0.9));
+          /* A blade that spins, flies or folds. */
+          if (blade && (act.turn || act.flip || act.toss)) { spin.makeRotationX(act.loose(t1)).setPosition(t1); gun.matrix.multiply(spin); gun.matrix.elements[13] += act.toss; }
+          let bits = false; if (blade) for (const k in act.X) { bits = true; if (r.parts[k]) r.parts[k].copy(held.move[k](act.X[k])); }
+          const show = !!r.prop || bits || s.load >= 0 && !blade || !!(held.parts.spin && s.spin > 0) || !!(held.parts.shot && (s.ammo ?? 1) <= 0); loose(show && !S.far); gun.visible = !(a.model === 'boomerang' && (s.ammo ?? 1) <= 0 && !(r.X.fly > 0.9));
           if (split) { parts.matrix.copy(gun.matrix); parts.matrixWorldNeedsUpdate = true; for (const m of parts.children) if (m !== prop) { const k = m.userData.k; m.visible = r.shown[k]; m.matrix.copy(r.parts[k]); } prop.visible = !!r.prop; if (r.prop) { prop.geometry = MOVES.prop(r.prop.key); prop.matrix.copy(r.prop.m); } }
         }
         /* The left hand may be busy with something else. */
@@ -210,7 +213,7 @@ var Arena = (() => {
             const thrown = !s.shield && ['frag', 'smoke', 'charge'].includes(S.use), w = Math.sin(t * Math.PI), u = smooth(t); b1.set((s.shield ? -0.5 : -1.0) * U, (s.shield ? -0.6 : thrown ? 1.6 - u * 3.8 : -0.6 + w * 0.5) * U, (s.shield ? -3.2 : thrown ? -3.4 - w * 1.4 : -4) * U).applyMatrix4(G).add(sh); const g = S.gadget;
             if (g) { off.visible = !(thrown && t > 0.14); let L = mirrored.get(g); if (!L) { const R = g.F.R; mirrored.set(g, L = MOVES.frame(-1, R.o, R.y, V(-R.n.x, R.n.y, R.n.z), { ...R.s, index: 'wrap' })); } q1.setFromEuler(e1.set(pit * 0.9, 0.15, 0)); const s1 = s.shield ? 1.3 : 0.8; m1.compose(t1.copy(L.o).multiplyScalar(-s1).applyQuaternion(q1).add(b1), q1, SC1.setScalar(s1)); if (s.shield) m1.multiply(m2.makeTranslation(0, 0, -0.07)); off.matrix.multiplyMatrices(W, m1); off.matrixWorldNeedsUpdate = true; q = q1.multiply(L.q); }
           }
-          else if (blade && side < 0) b1.set(-1.5 * U, (-1.0 + Math.sin(ph) * 0.3 * move) * U, (-2.7 + Math.cos(ph) * 0.4 * move) * U).add(sh);
+          else if (blade && side < 0) { const l = body.left || GUARD; b1.set((l[0] + act.L[0] * 10) * U, (l[1] + act.L[1] * 10 + Math.sin(ph) * 0.3 * move) * U, (l[2] + act.L[2] * 10 + Math.cos(ph) * 0.4 * move) * U).add(sh); }
           else b1.set(side * 2.55 * U, (-4.9 + Math.sin(ph) * 0.6 * move) * U, (-0.7 + side * Math.cos(ph) * 1.3 * move) * U).add(sh);
           /* The arm ends in the heel of the hand; the hand closes round the handle. */
           if (q) { palm.set(-side * (Hands.PALM + 0.15), 0, Hands.HZ).multiplyScalar(FIST * U).applyQuaternion(q); palm.subVectors(b1, palm); q2.copy(q); b1.set(0, 0, 0.36 * FIST * U).applyQuaternion(q).add(palm); t1.copy(b1); }

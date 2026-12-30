@@ -43,8 +43,9 @@ Open `index.html`. That is all: no build, no install. It also works from any sta
 | Trees, tanks, pads, pickups, parachutes, skylines, and the coarser copies used far away | `js/scenery.js` |
 | Collisions, ledges, ice, lava, bullets' paths, routes for the bots | `js/world.js` |
 | The hands: bones, fingers, how a fist closes round a handle | `js/hands.js` |
+| How each knife and each long blade is held, swung, drawn and played with: a table of poses | `js/blades.js` |
 | How each weapon is held, loaded, worked and swung | `js/moves.js`, `js/rig.js` |
-| What you see of yourself: arms, weapon, knife tricks, cases | `js/first.js` |
+| What you see of yourself: arms, weapon, cases | `js/first.js` |
 | Drawing the match: how the figures move, effects, lobby model | `js/arena.js` |
 | Input, heads-up display, pause, results | `js/play.js` |
 | Coins, free coins, keys, experience, missions, trophies, loadout, closet, selling, trade up, saving | `js/game.js` |

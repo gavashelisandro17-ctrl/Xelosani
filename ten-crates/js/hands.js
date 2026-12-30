@@ -19,12 +19,17 @@ var Hands = (() => {
     out.push([c[0] + ex * spow(Math.cos(at), 0.72), y1, c[1] - ez * spow(Math.sin(at), 0.72)]); return at;
   };
   /* o: an, af = half the thickness of the handle across the palm and along the fingers; tilt = how far it leans towards the fingers;
-     thumb: 'wrap' round the handle, 'along' it, 'flat' beside it; index: 'wrap', 'point', or the place of a trigger in palm space; open: 0..1. */
+     thumb: 'wrap' round the handle, 'along' its back, 'flat' beside it, 'side' = along it, across from the fingers;
+     index: 'wrap', 'point', 'along' the back of the handle, the place of a trigger in palm space, or { ring: the middle of a ring it goes through };
+     up: how many fingers are stretched; open: 0..1. */
   const pose = (o = {}) => {
     const an = o.an ?? 0.16, af = o.af ?? 0.16, tilt = o.tilt || 0, tan = Math.tan(tilt), cos = Math.cos(tilt), hx = -(PALM + an), open = o.open || 0, J = [];
     for (let f = 0; f < 4; f++) {
       const R = RAD[f], r = R[1] * 1.02 + 0.006, y = ROOT[f][1], c = [hx, HZ - y * tan], ex = an + r, ez = af / cos + r, l = [ROOT[f].slice()];
-      if (f === 0 && Array.isArray(o.index)) {
+      if (f < (o.up || 0)) { for (let k = 0; k < 3; k++) l.push([l[k][0] - 0.012 * k, l[k][1] * (o.up > 2 ? 1.05 : 0.97), l[k][2] - LEN[f][k]]); }
+      else if (f === 0 && o.index && o.index.ring) { const [x, y0, z] = o.index.ring; l.push([x + 0.33, y0 * 0.75 + y * 0.25, z - 0.12], [x + 0.04, y0, z - 0.05], [x - 0.16, y0 - 0.02, z + 0.06]); }
+      else if (f === 0 && o.index === 'along') { for (let k = 0, s = 0; k < 3; k++) { s += LEN[0][k]; const yy = y + cos * s, off = af + r * 0.9; l.push([hx * [0.55, 0.92, 1][k], yy + Math.sin(tilt) * off * (k ? 1 : 0.8), HZ - yy * tan + cos * off + 0.02]); } }
+      else if (f === 0 && Array.isArray(o.index)) {
         /* Along the frame, then round to the front of the trigger. */
         const [tx, ty, tz] = o.index, side = Math.max(tx + (o.slab ?? 0.17) + r, -0.04); l.push([side * 0.8 + 0.01, ROOT[0][1] * 0.45 + ty * 0.55, ROOT[0][2] - 0.36], [side - 0.05, ty, Math.min(tz - 0.05, ROOT[0][2] - 0.5)], [tx + 0.02, ty - 0.01, tz - 0.02]);
       } else if (f === 0 && o.index === 'point') { const side = hx + (o.slab ?? 0.17) + r; l.push([side + 0.05, y + 0.02, -0.78], [side + 0.03, y + 0.03, -1.05], [side + 0.0, y + 0.02, -1.25]); }
@@ -33,6 +38,7 @@ var Hands = (() => {
     }
     const r = TRAD[2], l = [TROOT.slice()], back = y => HZ - y * tan + af / cos + r;
     if (o.thumb === 'along') { l.push([hx * 0.55, 0.56, Math.min(0.24, back(0.56) + 0.03)]); const d = [0, cos, -Math.sin(tilt)]; for (let k = 1; k < 3; k++) l.push([hx + (k === 1 ? 0.06 : 0.02), l[k][1] + d[1] * TLEN[k], back(l[k][1] + d[1] * TLEN[k]) - 0.02]); }
+    else if (o.thumb === 'side') { const x = hx - an - r * 0.75, at = y => [x, y, HZ - y * tan + 0.05], b = at(0.4), c = at(0.4 + cos * TLEN[2] * 1.05); l.push([-0.36, 0.42, (0.33 + b[2]) * 0.5 + 0.12], b, c); }
     else if (o.thumb === 'flat') { const x = hx - an * 0.6 - r; l.push([Math.max(x + 0.12, -0.34), 0.46, 0.06], [x, 0.52, -0.22], [x - 0.02, 0.5, -0.47]); }
     else { const ty = [0.4, 0.47, 0.43]; let a = -0.35; for (let k = 0; k < 3; k++) { const c = [hx, HZ - ty[k] * tan * 0.8]; a = walk(l, l[k], TLEN[k], ty[k], c, an + r + open * 0.14 * (k + 1), af / cos + r + open * 0.1, a, -1); } }
     J.push(...l); return Float32Array.from(J.flat());

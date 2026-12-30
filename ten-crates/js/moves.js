@@ -12,7 +12,7 @@ var MOVES = (() => {
   const BASE = {
     pistol: { thumb: 'flat', kind: 'mag', fin: 'slide', cycle: 'slide', travel: 0.34, sup: ['pair'], stance: 'pistol' },
     smg: { kind: 'mag', fin: 'slide', stance: 'long' }, rifle: { kind: 'mag', fin: 'slide', stance: 'long' }, shotgun: { kind: 'shells', fin: 'pump', cycle: 'pump', stance: 'long' }, sniper: { kind: 'mag', fin: 'bolt', cycle: 'bolt', stance: 'long' }, heavy: { kind: 'mag', fin: 'slide', stance: 'long' },
-    knife: { stance: 'knife', tilt: 0.62, thumb: 'along', style: 'knife' }, blade: { stance: 'sword', tilt: 0.42, style: 'sword', sup: ['hilt'] }, gear: {}
+    knife: { stance: 'knife' }, blade: { stance: 'sword', tilt: 0.42, sup: ['hilt'] }, gear: {}
   };
   const pistolCut = (L, H) => ({ slide: [-0.05, -0.03, L + 0.16, H + 0.3] });
   const W = {
@@ -50,10 +50,9 @@ var MOVES = (() => {
     slingshot: { stance: 'sling', elbow: [-0.4, -0.55, 0.1], kind: 'pellet', fin: null, cycle: 'sling', turn: Math.PI - 0.45, sup: ['pouch'], rake: 0, tilt: 0.12, index: 'wrap' }, boomerang: { kind: 'catch', fin: null, cycle: null, sup: null, rake: -0.7, tilt: 0.2, index: 'wrap', stance: 'one' }, waterblaster: { pull: [0, 1, 0], cut: { mag: [-1.15, 0.34, 1.08, 1.34] }, grab: ['over', -0.2, 1.16, 0.3], fin: null, sup: ['cup', 1.85] },
     crossbow: { kind: 'shot', shotAt: 1.7, fin: null, cycle: 'string', sup: ['cup', 1.3] }, raygun: { kind: 'crank', fin: null, cycle: null, cut: { slide: [-0.4, -0.22, 0.08, 0.22] }, charge: [-0.12, 0.08], travel: 0.5 }, plasma: { cut: { mag: [0.8, -0.6, 3.4, -0.06] }, pull: [0.55, -0.83, 0], grab: ['cup', 2.0, -0.32, 0.2], fin: null, sup: ['cup', 2.0] },
 
-    /* blades: style = the set of swings below */
-    cleaver: { thumb: 'wrap', style: 'chop' }, pushdagger: { punch: 1, thumb: 'wrap', tilt: 0, style: 'punch' }, stiletto: { style: 'stab' }, bayonet: {}, kunai: { thumb: 'wrap' }, bowie: {}, kukri: { thumb: 'wrap', style: 'chop' }, karambit: { thumb: 'wrap', style: 'claw', tilt: 0.5 },
-    flipknife: { cut: { fold: [-0.04, -0.3, 2.8, 0.5] }, pivot: [-0.03, 0] }, butterfly: { thumb: 'wrap', rest: { hA: [-0.05, 0.12, 0.27], hB: [-0.05, -0.16, -0.41] } },
-    mace: { style: 'club', sup: null }, flail: { style: 'club', sup: null }, scimitar: { sup: null }, katana: {}, longsword: {}, energysword: {}, bat: { style: 'bat' }, warhammer: { style: 'heavy', stance: 'axe' }, battleaxe: { style: 'heavy', stance: 'axe' }, guitar: { style: 'heavy', stance: 'axe' },
+    /* blades: how they are held and swung is in blades.js; the four with a style take their swings from the end of this file */
+    stiletto: { cut: { fold: [-0.005, -0.3, 3, 0.3] }, pivot: [-0.03, 0] }, flipknife: { cut: { fold: [-0.04, -0.3, 2.8, 0.5] }, pivot: [-0.03, 0] }, butterfly: { rest: { hA: [-0.05, 0.12, 0.27], hB: [-0.05, -0.16, -0.41] } },
+    mace: { sup: null }, flail: { sup: null }, scimitar: { sup: null }, katana: {}, longsword: {}, energysword: {}, bat: { style: 'bat' }, warhammer: { stance: 'axe' }, battleaxe: { stance: 'axe' }, guitar: { stance: 'axe' },
     trident: { style: 'thrust', stance: 'pole', sup: ['shaft'] }, halberd: { style: 'pole', stance: 'pole', sup: ['shaft'] }, scythe: { style: 'mow', stance: 'pole', sup: ['shaft'] }, chainsaw: { lift: 0.05, elbow: [-0.7, -0.3, -0.02], stance: 'hip', sup: ['bar', 0.1, 0.92], tilt: 0.2, rake: 0.1, index: 'wrap' }
   };
 
@@ -105,8 +104,8 @@ var MOVES = (() => {
   const made = new Map();
   const weapon = cat => {
     let o = made.get(cat); if (o) return o;
-    const a = list[cat], m = new Kit.Model(); MODELS[a.model](m); const g = m.bake(), w = { ...BASE[a.type], ...W[a.model] }, melee = a.act === 'melee' && !a.level, gear = a.act === 'gear', P = g.attributes.position, N = g.attributes.normal;
-    const stand = a.stand || (gear && a.model !== 'flashlight' && a.model !== 'binoculars'), h = a.hold || m.hold || (gear ? [0, 0] : [0, -0.6]);
+    const a = list[cat], m = new Kit.Model(); MODELS[a.model](m); const g = m.bake(), w = { ...BASE[a.type], ...W[a.model], ...(BLADES[a.model] || {}).grip }, melee = a.act === 'melee' && !a.level, gear = a.act === 'gear', P = g.attributes.position, N = g.attributes.normal;
+    const stand = a.stand || (gear && a.model !== 'flashlight' && a.model !== 'binoculars'), h = w.hold || a.hold || m.hold || (gear ? [0, 0] : [0, -0.6]), size = w.size || 1;
 
     /* Which vertices move. A detail laid over a moving part goes with it. */
     const base = {}; { let n = 0; for (const s of Kit.SLOTS) { base[s] = n; n += m.parts[s].p.length / 3; } }
@@ -121,7 +120,7 @@ var MOVES = (() => {
     let far = -99, near = 99, top = -99, low = 99; for (let i = 0; i < P.count; i++) { far = Math.max(far, P.getX(i)); near = Math.min(near, P.getX(i)); } for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = Math.abs(P.getZ(i)); if (x > h[0] - 0.6 && x < h[0] + 3.2 && z < 0.2) top = Math.max(top, y); }
     let lo = 99, hi = -99; const lens = g.groups.find(q => q.materialIndex === 5); if (lens) for (let i = lens.start; i < lens.start + lens.count; i++) if (P.getY(i) > top - 0.95 && P.getY(i) > 0) { lo = Math.min(lo, P.getY(i)); hi = Math.max(hi, P.getY(i)); }
     const sight = !a.scope && hi - lo > 0.12 && hi - lo < 0.9 && !['pdw', 'waterblaster'].includes(a.model) ? (lo + hi) / 2 : null;
-    const turn = stand ? w.turn || 0 : Math.PI / 2 + (a.flip ? Math.PI : 0), M = new T.Matrix4().makeRotationY(turn).multiply(new T.Matrix4().makeTranslation(-h[0], -h[1], 0)).premultiply(new T.Matrix4().makeScale(U, U, U));
+    const turn = stand ? w.turn || 0 : Math.PI / 2 + (a.flip ? Math.PI : 0), M = new T.Matrix4().makeRotationY(turn).multiply(new T.Matrix4().makeTranslation(-h[0], -h[1], 0)).premultiply(new T.Matrix4().makeScale(U * size, U * size, U * size));
     const at = (x, y, z = 0) => V(x, y, z).applyMatrix4(M), dir = (x, y, z = 0) => V(x, y, z).transformDirection(M), fwd = stand ? FWD : dir(a.flip ? -1 : 1, 0), F = {};
     /* Half the thickness of a handle through c that runs along u, seen across (z) and along f. */
     const section = (c, u, f, reach = 0.46, thin = 0.075) => { let z = 0, a0 = 9, a1 = -9; for (const q of slice(P, c, u)) { const k = (q[0] - c[0]) * f[0] + (q[1] - c[1]) * f[1], d = Math.abs(q[2] - (c[2] || 0)); if (Math.abs(k) > reach || d < thin || d > 0.6) continue; z = Math.max(z, d); a0 = Math.min(a0, k); a1 = Math.max(a1, k); } if (a1 < a0) return { an: 0.15, af: 0.2, mid: 0 }; return { an: clamp(z, 0.09, 0.3), af: clamp((a1 - a0) / 2, 0.11, 0.38), mid: clamp((a0 + a1) / 2, -0.2, 0.2) }; };
@@ -130,9 +129,11 @@ var MOVES = (() => {
     const rake = w.rake ?? m.rake ?? 0.25, hp = w.at || h;
     if (melee) {
       const k = a.flip ? -1 : 1, s = section([h[0], h[1]], [1, 0, 0], [0, 1, 0], 0.5, 0.02), c = at(h[0], h[1] + s.mid);
-      const st = { an: s.an, af: s.af, tilt: w.tilt, thumb: w.thumb };
-      if (w.punch) { const q = section([h[0], 0.02], [0, 1, 0], [1, 0, 0], 0.34, 0.02); F.R = frame(1, at(h[0] + q.mid, 0), UP, LEFT, { an: q.an, af: q.af, tilt: 0 }); } else F.R = frame(1, c, FWD, LEFT, st);
-      if (w.sup && a.two !== 0 && a.sup) { const q = section([a.sup[0], a.sup[1]], [1, 0, 0], [0, 1, 0], 0.5, 0.02), c2 = at(a.sup[0], a.sup[1] + q.mid); F.sup = w.sup[0] === 'shaft' ? frame(-1, c2, FWD, UP, { an: q.af, af: q.an, tilt: 0.35 }) : frame(-1, c2, FWD, RIGHT, { an: q.an, af: q.af, tilt: 0.45 }); }
+      const st = { an: s.an * size, af: s.af * size, tilt: w.tilt, thumb: w.thumb, index: w.index, open: w.loose };
+      if (w.punch) { const q = section([h[0], 0.02], [0, 1, 0], [1, 0, 0], 0.34, 0.02); F.R = frame(1, at(h[0] + q.mid, 0), UP, LEFT, { an: q.an, af: q.af, tilt: 0 }); } else if (w.rev) F.R = frame(1, c, BACK, RIGHT, st); else F.R = frame(1, c, FWD, LEFT, st);
+      if (w.ring) { const q = at(...w.ring).sub(F.R.p).applyQuaternion(F.R.q.clone().invert()).divideScalar(U); F.R = frame(1, F.R.o, F.R.y, F.R.n, { ...st, index: { ring: [q.x, q.y, q.z] } }); }
+      F.spin = w.spin ? at(...w.spin) : F.R.o; if (w.pin) F.pin = at(w.rest[w.pin][0], w.rest[w.pin][1]);
+      const two = w.supAt || a.sup; if (w.sup && a.two !== 0 && two) { const q = section(two, [1, 0, 0], [0, 1, 0], 0.5, 0.02), c2 = at(two[0], two[1] + q.mid); F.sup = w.sup[0] === 'shaft' ? frame(-1, c2, FWD, UP, { an: q.af, af: q.an, tilt: 0.35 }) : frame(-1, c2, FWD, RIGHT, { an: q.an, af: q.af, tilt: w.supTilt ?? 0.45 }); }
       void k;
     } else {
       const u = [Math.sin(rake), Math.cos(rake), 0], f = [Math.cos(rake), -Math.sin(rake), 0], s = section(hp, u, f), yaw = w.yaw ?? (stand ? 0.15 : 0.3), c = Math.cos(yaw), n = V(-c, 0, -Math.sin(yaw)), an = Math.hypot(s.an * c, s.af * Math.sin(yaw) * 0.8), af = Math.max(s.an, s.af * c);
@@ -182,7 +183,7 @@ var MOVES = (() => {
     if (runs.spin) { const c = at(0, 0); move.spin = v => new T.Matrix4().makeTranslation(c.x, c.y, 0).multiply(new T.Matrix4().makeRotationZ(v)).multiply(new T.Matrix4().makeTranslation(-c.x, -c.y, 0)); }
     if (runs.bands) { move.bands = v => new T.Matrix4().makeScale(1, 1, 0.35 + v * 0.65); move.shot = back(-0.09); }
     if (runs.string) { const c = at(1.3, 0).z; move.string = v => new T.Matrix4().makeTranslation(0, 0, c).multiply(new T.Matrix4().makeScale(1, 1, 1 - v * 0.9)).multiply(new T.Matrix4().makeTranslation(0, 0, -c)); }
-    if (w.pivot && !move.lever) { const c = at(...w.pivot); move.fold = v => about(c, -v * 3.0); }
+    if (w.pivot && !move.lever) { const c = at(...w.pivot); move.fold = v => about(c, -v * (w.fold || 3)); }
     if (w.rest) for (const k in w.rest) { const c = at(w.rest[k][0], w.rest[k][1]); move[k] = v => about(c, v); }
 
     /* Into the hand. */
@@ -267,20 +268,11 @@ var MOVES = (() => {
   };
 
   /* ---------- blades ----------
-     A key: [time, hand x, y, z, blade x, y, z, edge x, y, z] in the space of the eye, metres. Time 0..1 leads up to the hit, 1..2 follows it. */
+     The long ones share these. A key: [time, hand x, y, z, blade x, y, z, edge x, y, z] in the space of the eye, metres. Time 0..1 leads up to the hit, 1..2 follows it. */
   const REST = {
-    knife: [0.15, -0.15, -0.42, -0.36, 0.7, -0.62, -0.42, -0.7, -0.58], claw: [0.15, -0.14, -0.42, -0.5, 0.56, -0.66, -0.5, -0.8, -0.3], punch: [0.13, -0.15, -0.42, -0.28, 0.16, -0.95, -0.3, -0.95, -0.1],
-    one: [0.17, -0.2, -0.44, -0.2, 0.84, -0.5, -0.24, -0.54, -0.8], two: [0.1, -0.19, -0.44, -0.1, 0.8, -0.6, -0.1, -0.6, -0.8], axe: [0.15, -0.16, -0.44, 0.1, 0.92, -0.38, -0.25, -0.35, -0.9], pole: [0.17, -0.22, -0.28, -0.25, 0.3, -0.92, 0, -0.95, -0.31], bat: [0.13, -0.18, -0.42, 0.22, 0.93, -0.3, -0.2, -0.3, -0.93]
+    pole: [0.17, -0.22, -0.28, -0.25, 0.3, -0.92, 0, -0.95, -0.31], bat: [0.13, -0.18, -0.42, 0.22, 0.93, -0.3, -0.2, -0.3, -0.93]
   };
   const PATH = {
-    right: [[0.6, 0.2, -0.07, -0.42, 0.5, 0.82, 0.05, -0.42, 0.0, -0.9], [1, 0.05, -0.08, -0.52, -0.06, 0.3, -0.95, -0.98, -0.18, 0], [1.5, -0.14, -0.15, -0.46, -0.86, 0.06, -0.5, -0.45, -0.35, 0.82]],
-    left: [[0.6, -0.12, -0.05, -0.38, -0.82, 0.5, -0.1, 0.4, 0.1, -0.9], [1, 0.06, -0.09, -0.52, 0.04, 0.26, -0.96, 0.98, -0.15, 0], [1.5, 0.22, -0.15, -0.44, 0.78, 0.2, -0.6, 0.6, -0.3, 0.74]],
-    up: [[0.6, 0.2, -0.24, -0.36, 0.3, -0.62, -0.7, -0.3, -0.75, 0.55], [1, 0.05, -0.1, -0.52, -0.08, 0.1, -0.99, -0.45, 0.88, 0.1], [1.5, -0.08, 0.04, -0.42, -0.35, 0.86, -0.2, -0.4, 0.15, 0.9]],
-    stab: [[0.6, 0.17, -0.15, -0.28, -0.1, 0.16, -0.98, -0.1, -0.98, -0.16], [1, 0.04, -0.09, -0.63, -0.03, 0.05, -1, -0.35, -0.93, 0], [1.35, 0.05, -0.1, -0.6, -0.03, 0.03, -1, -0.45, -0.9, 0]],
-    high: [[0.6, 0.18, 0.05, -0.32, 0.05, 0.4, -0.9, -0.1, -0.9, -0.4], [1, 0.05, -0.07, -0.6, -0.04, -0.12, -0.99, -0.2, -0.97, 0.1], [1.4, 0.03, -0.14, -0.55, -0.05, -0.3, -0.95, -0.2, -0.93, 0.3]],
-    chop: [[0.6, 0.17, 0.08, -0.34, 0.12, 0.9, 0.42, -0.1, 0.4, -0.9], [1, 0.05, -0.08, -0.52, -0.06, 0.3, -0.95, -0.1, -0.95, -0.3], [1.5, 0.0, -0.17, -0.48, -0.16, -0.32, -0.93, -0.1, -0.93, 0.34]],
-    hook: [[0.6, 0.27, -0.12, -0.34, 0.45, 0.2, -0.87, -0.85, 0, -0.5], [1, 0.05, -0.09, -0.58, -0.15, 0.06, -0.98, -0.98, -0.1, 0.14], [1.4, -0.08, -0.11, -0.52, -0.45, 0.02, -0.9, -0.88, -0.1, 0.45]],
-    /* long blades: wider, slower */
     cutR: [[0.6, 0.18, 0.0, -0.42, 0.45, 0.88, 0.1, -0.45, 0.1, -0.88], [1, 0.03, -0.12, -0.52, -0.08, 0.36, -0.93, -0.88, -0.44, -0.1], [1.5, -0.13, -0.17, -0.46, -0.78, -0.12, -0.62, -0.5, -0.5, 0.7]],
     cutL: [[0.6, -0.14, -0.02, -0.42, -0.72, 0.66, 0.1, 0.42, 0.2, -0.88], [1, 0.05, -0.12, -0.52, 0.06, 0.34, -0.94, 0.9, -0.4, -0.08], [1.5, 0.19, -0.17, -0.46, 0.72, 0.0, -0.7, 0.6, -0.45, 0.66]],
     smash: [[0.45, 0.1, 0.12, -0.32, 0.12, 0.8, 0.58, -0.05, 0.58, -0.8], [0.72, 0.1, 0.12, -0.34, 0.1, 0.85, 0.5, -0.05, 0.5, -0.85], [1, 0.03, -0.12, -0.5, -0.04, 0.24, -0.97, -0.05, -0.97, -0.24], [1.3, 0.01, -0.2, -0.48, -0.06, -0.12, -0.99, -0.05, -0.99, 0.12], [1.6, 0.01, -0.19, -0.48, -0.06, -0.08, -0.99, -0.05, -0.99, 0.08]],
@@ -291,13 +283,35 @@ var MOVES = (() => {
     mowR: [[0.5, 0.22, -0.2, -0.3, 0.42, 0.42, -0.8, -0.5, 0.1, -0.86], [1, 0.08, -0.17, -0.42, -0.15, 0.3, -0.94, -0.97, -0.2, 0.1], [1.5, -0.1, -0.2, -0.32, -0.88, 0.22, -0.4, -0.38, -0.2, 0.9]],
     mowL: [[0.5, -0.06, -0.14, -0.32, -0.8, 0.4, -0.4, 0.45, 0.1, -0.88], [1, 0.08, -0.17, -0.42, 0.1, 0.3, -0.94, 0.97, -0.2, 0.05], [1.5, 0.28, -0.18, -0.32, 0.85, 0.25, -0.45, 0.45, -0.15, 0.88]]
   };
-  const STYLES = { knife: ['right', 'left', 'stab'], claw: ['right', 'left', 'up'], chop: ['chop', 'right', 'left'], stab: ['stab', 'high'], punch: ['stab', 'hook'], sword: ['cutR', 'cutL', 'chop'], club: ['chop', 'cutL', 'cutR'], heavy: ['smash', 'sweep', 'back'], pole: ['hew', 'mowR', 'mowL'], bat: ['sweep', 'back'], thrust: ['thrust'], mow: ['mowR', 'mowL'] };
-  const restOf = o => REST[o.w.style === 'claw' ? 'claw' : o.w.style === 'punch' ? 'punch' : o.a.type === 'knife' ? 'knife' : o.w.stance === 'pole' ? 'pole' : o.w.stance === 'axe' ? 'axe' : o.w.style === 'bat' ? 'bat' : o.F.sup ? 'two' : 'one'];
-  /* The swing number n of a weapon as keys in seconds, from any pose back to rest. */
+  const STYLES = { pole: ['hew', 'mowR', 'mowL'], bat: ['sweep', 'back'], thrust: ['thrust'], mow: ['mowR', 'mowL'] };
+  const restOf = o => BLADES[o.a.model] ? BLADES[o.a.model].rest : REST[o.w.stance === 'pole' ? 'pole' : 'bat'];
+  /* A motion: T = how long, k = its poses in seconds, and what comes with them (see blades.js). The swing number n of a weapon starts from any pose and ends at rest. */
+  const EXTRA = ['turn', 'flip', 'toss', 'open', 'L'], retime = (keys, f) => keys.map(k => [f(k[0]), ...k.slice(1)]);
   const swing = (o, n, from) => {
-    const s = STYLES[o.w.style], p = PATH[s[n % s.length]], a = o.a, rest = restOf(o), hit = Math.max(0.05, a.wind || 0.05), every = 60 / a.rpm, after = clamp(every * 0.5, 0.1, 0.2), end = Math.min(every * 0.97, hit + after * 2.1 + 0.12);
-    return [[0, ...(from || rest)], ...p.map(k => [k[0] <= 1 ? hit * k[0] : hit + (k[0] - 1) * after * 1.2, ...k.slice(1)]), [Math.max(end, hit + after), ...rest]];
+    const a = o.a, own = BLADES[a.model], rest = restOf(o), hit = Math.max(0.05, a.wind || 0.05), every = 60 / a.rpm, after = clamp(every * 0.5, 0.1, 0.2), end = Math.max(Math.min(every * 0.97, hit + after * 2.1 + 0.12), hit + after), s = STYLES[o.w.style];
+    const mine = own ? own.cuts[n % own.cuts.length] : s[n % s.length], shared = typeof mine === 'string', c = shared ? { k: PATH[mine] } : mine, f = !shared ? t => t <= 1 ? hit * t : hit + (t - 1) * (end - hit) : t => t <= 1 ? hit * t : hit + (t - 1) * after * 1.2;
+    const m = { T: end, hit, k: [[0, ...(from || rest)], ...retime(c.k, f), [end, ...rest]] }; for (const k of EXTRA) if (c[k]) m[k] = retime(c[k], f); if (c.X) { m.X = {}; for (const k in c.X) m.X[k] = retime(c.X[k], f); } return m;
   };
+  /* Taking a blade out, looking it over, playing with it. */
+  const motion = (o, name, from) => { const own = BLADES[o.a.model], c = own && own[name], rest = c && own.rest; return c ? { ...c, k: c.k.map((k, i) => i === 0 && from ? [k[0], ...from] : k.length > 1 ? k : [k[0], ...rest]) } : null; };
+  /* Whoever holds a blade: now = the pose of this moment, and turn, toss, open, X, L as above. */
+  const v3 = V(), actor = () => {
+    const S = {
+      o: null, c: null, t: 0, n: 0, now: [], turn: 0, flip: 0, toss: 0, open: 0, X: {}, L: [0, 0, 0], kind: '', left: 0,
+      take(o) { S.o = o; S.n = 0; S.c = null; S.now.length = 0; S.left = 0; S.turn = 0; S.play('draw'); },
+      play(kind) { const from = S.now.length ? S.now.slice() : null, c = kind === 'swing' ? swing(S.o, S.n++, from) : motion(S.o, kind, from); if (!c) return false; S.left = Math.atan2(Math.sin(S.turn), Math.cos(S.turn)); S.c = c; S.t = 0; S.kind = kind; return true; },
+      step(dt, plain) {
+        const { now, X } = S, rest = restOf(S.o); S.t += dt; if (S.c && S.t >= S.c.T) S.c = null; const c = S.c; for (const k in X) delete X[k]; S.turn = S.flip = S.toss = S.open = 0; S.L[0] = S.L[1] = S.L[2] = 0; S.left *= Math.exp(-dt * 22);
+        if (!c) { S.kind = ''; for (let i = 0; i < 9; i++) now[i] = rest[i]; } else { track(c.k, S.t, now); if (c.L) track(c.L, S.t, S.L); if (!plain) { for (const k of ['turn', 'flip', 'toss', 'open']) if (c[k]) S[k] = track(c[k], S.t)[0]; if (c.X) for (const k in c.X) X[k] = track(c.X[k], S.t)[0]; if (c.flip) X[S.o.w.pin] = -S.flip; } }
+        if (Math.abs(S.left) > 0.01 && !plain) S.turn += S.left; return S;
+      },
+      /* Where that puts the blade, against where the hand would hold it: writes the place, gives the turn about x. */
+      loose(out) { const { F } = S.o, a = S.turn, b = S.flip, c = F.spin, d = F.pin || c; return out.copy(d).applyAxisAngle(RIGHT, a + b).negate().add(v3.subVectors(d, c).applyAxisAngle(RIGHT, a)).add(c), a + b; }
+    };
+    return S;
+  };
+  /* The free left hand of a blade, in the space of the eye. */
+  const guards = new Map(), guard = o => { const l = BLADES[o.a.model] && BLADES[o.a.model].left; if (!l) return null; let g = guards.get(o); if (!g) guards.set(o, g = frame(-1, V(...l.o), V(...l.y), V(...l.n), { an: 0.12, af: 0.12, ...l.s })); return g; };
   const ez = V(), ex = V(), ey = V(), bz = new T.Matrix4();
   /* Nine numbers of a key to a position and a turn: the blade runs along -z, its edge looks to -y. */
   const stance = (k, p, q) => { ez.set(-k[3], -k[4], -k[5]).normalize(); ey.set(-k[6], -k[7], -k[8]); ey.addScaledVector(ez, -ey.dot(ez)).normalize(); ex.crossVectors(ey, ez); p.set(k[0], k[1], k[2]); return q.setFromRotationMatrix(bz.makeBasis(ex, ey, ez)); };
@@ -305,5 +319,5 @@ var MOVES = (() => {
   /* Shapes that stay for the next match. */
   const kept = () => new Set([...[...made.values()].flatMap(o => [o.geo, o.body, ...Object.values(o.parts)]), ...Object.values(things)]);
 
-  return { weapon, prop, plain, kept, plan, cycle, swing, stance, restOf, track, follow, frame, STYLES, PATH, W, made };
+  return { weapon, prop, plain, kept, plan, cycle, swing, motion, actor, guard, stance, restOf, track, follow, frame, STYLES, PATH, W, made };
 })();

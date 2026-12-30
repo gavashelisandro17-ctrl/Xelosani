@@ -2,7 +2,7 @@
 const test = require('node:test'), assert = require('node:assert/strict'), vm = require('node:vm'), fs = require('node:fs'), path = require('node:path');
 const js = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 globalThis.window = globalThis.self = globalThis;
-for (const f of ['vendor/three.min.js', 'js/kit.js', 'js/trim.js', 'js/models-guns.js', 'js/models-trim.js', 'js/models-gear.js', 'js/finishes.js', 'js/catalog.js', 'js/wardrobe.js', 'js/hands.js', 'js/figure.js', 'js/arsenal.js', 'js/moves.js', 'js/rig.js', 'js/ranks.js', 'js/world.js', 'js/maps.js', 'js/match.js']) vm.runInThisContext(js(f), { filename: f });
+for (const f of ['vendor/three.min.js', 'js/kit.js', 'js/trim.js', 'js/models-guns.js', 'js/models-trim.js', 'js/models-gear.js', 'js/finishes.js', 'js/catalog.js', 'js/wardrobe.js', 'js/hands.js', 'js/figure.js', 'js/arsenal.js', 'js/blades.js', 'js/moves.js', 'js/rig.js', 'js/ranks.js', 'js/world.js', 'js/maps.js', 'js/match.js']) vm.runInThisContext(js(f), { filename: f });
 const seeded = s => () => (s = (s * 48271) % 2147483647) / 2147483647;
 const run = (m, seconds = 1e4, each) => { const out = []; for (let i = 0; i < seconds * 60 && !m.over; i++) { if (each) each(i); m.step(1 / 60); out.push(...m.events.splice(0)); } return out; };
 /* A quiet range: you, one bot that does nothing, and any weapon you like. */
@@ -88,13 +88,15 @@ test('every weapon can be held, swung or loaded', () => {
     assert.ok(w.F.R && w.F.R.p.toArray().every(Number.isFinite), `${name}: nowhere for the right hand`);
     for (const k in w.parts) assert.ok(w.parts[k].attributes.position.count > 0, `${name}: ${k} is empty`);
     if (a.act === 'melee' && !a.level) {
-      const rest = MOVES.restOf(w);
+      const rest = MOVES.restOf(w), own = BLADES[a.model];
+      const whole = (what, m) => { finite(`${name} ${what}`, m.k); for (const k of ['turn', 'flip', 'toss', 'open', 'L']) if (m[k]) finite(`${name} ${what} ${k}`, m[k]); for (const k in m.X) { assert.ok(w.parts[k], `${name} ${what}: no part called ${k}`); finite(`${name} ${what} ${k}`, m.X[k]); } };
       for (let n = 0; n < 4; n++) {
-        const keys = MOVES.swing(w, n); finite(name, keys);
+        const m = MOVES.swing(w, n), keys = m.k; whole('swing', m);
         assert.ok(keys.some(k => Math.abs(k[0] - Math.max(0.05, a.wind || 0.05)) < 1e-6), `${name}: the blade is late for its own hit`);
         assert.deepEqual(keys[keys.length - 1].slice(1), rest, `${name}: a swing ends where the next one starts`);
-        assert.ok(keys[keys.length - 1][0] <= Math.max(60 / a.rpm, 0.2), `${name}: a swing outlasts the weapon`);
+        assert.ok(m.T <= Math.max(60 / a.rpm, 0.2), `${name}: a swing outlasts the weapon`);
       }
+      if (own) for (const k of ['draw', 'look', 'idle']) if (own[k]) whole(k, MOVES.motion(w, k));
       continue;
     }
     if (!a.reload) continue;
@@ -107,6 +109,19 @@ test('every weapon can be held, swung or loaded', () => {
       const R = S.R.p.clone(); S.step(w, { load: -1, empty: false, missing: 1, since: 9, ammo: a.mag, trigger: 0, spin: 0 }); assert.ok(R.distanceTo(S.R.p) < 0.03, `${name}: the right hand jumps after loading`);
     }
   }
+});
+
+test('no two blades are held or used alike', () => {
+  const blades = ARSENAL.list.filter(a => a.act === 'melee' && !a.level), knives = blades.filter(a => a.type === 'knife'), seen = new Map(), once = (what, name, v) => { const k = what + JSON.stringify(v); assert.ok(!seen.has(k), `${name} and ${seen.get(k)} share their ${what}`); seen.set(k, name); };
+  assert.equal(knives.length, 10);
+  for (const a of knives) {
+    const b = BLADES[a.model], w = MOVES.weapon(a.cat), S = MOVES.actor(); assert.ok(b && b.cuts.length === 3 && b.draw && b.look && b.idle, `${a.model}: something is missing`);
+    once('grip', a.model, b.grip); once('rest', a.model, b.rest); once('stance', a.model, b.body); for (const c of b.cuts) once('cut', a.model, c.k); for (const k of ['draw', 'look', 'idle']) once(k, a.model, b[k].k);
+    /* Whatever it does, it is back in the hand at the end. */
+    S.take(w); for (const k of ['draw', 'swing', 'swing', 'swing', 'look', 'idle']) { if (k !== 'draw') assert.ok(S.play(k)); assert.equal(S.kind, k); const T = S.c.T; for (let t = 0; t < T + 0.4; t += 1 / 60) { S.step(1 / 60); assert.ok([...S.now, S.turn, S.flip, S.toss, S.open, ...Object.values(S.X)].every(Number.isFinite), `${a.model}: ${k}`); } assert.deepEqual([...S.now], b.rest); assert.ok(!S.c && !S.flip && !S.toss && !S.open && Math.abs(S.turn) < 0.02, `${a.model}: not back after ${k}`); }
+    for (const c of [...b.cuts, b.draw, b.look, b.idle]) { const t = c.turn, x = t && t[t.length - 1][1] / (2 * Math.PI); if (t) assert.ok(Math.abs(x - Math.round(x)) < 1e-6, `${a.model}: stops half way round`); if (c.flip) assert.equal(c.flip[c.flip.length - 1][1], 0); }
+  }
+  for (const a of blades) { const w = MOVES.weapon(a.cat); once('way with it', a.model, [MOVES.restOf(w), ...[0, 1, 2].map(n => MOVES.swing(w, n).k)]); }
 });
 
 /* Two people and a map, nobody thinking. */
