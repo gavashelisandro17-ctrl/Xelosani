@@ -15,8 +15,9 @@ function load() {
 }
 
 /* სათამაშო მდგომარეობა ხატვის გარეშე */
-async function sim({ size = 'small', seed = 7, diff = 'normal', hero, luck = 1 } = {}) {
-  const L = load(); L.ctx.OPT = { size, seed, diff, hero };
+/* bare: სამყაროს გარეშე, მაგალითად სტუმრისთვის, რომელიც მას მასპინძლისგან მიიღებს */
+async function sim({ size = 'small', seed = 7, diff = 'normal', hero, luck = 1, bare = 0 } = {}) {
+  const L = load(); L.ctx.OPT = { size, seed, diff, hero, bare };
   /* შემთხვევითობაც მეორდება, რომ ცდის შედეგი ყოველთვის ერთი იყოს */
   L.ctx.LUCK = luck; L.run('{ let s = LUCK * 7919 >>> 0; Math.random = () => { s = s + 0x6D2B79F5 >>> 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }');
   await L.run(`(async () => {
@@ -32,7 +33,7 @@ async function sim({ size = 'small', seed = 7, diff = 'normal', hero, luck = 1 }
     const REST = { x: 0, y: 0, use: 0, useP: 0, jump: 0, jumpP: 0, shield: 0, alt: 0, altP: 0, hookP: 0, healP: 0, manaP: 0, foodP: 0 };
     globalThis.act = (o, n = 1) => { for (let i = 0; i < n; i++) { Object.assign(I0, REST, o); if (i) for (const k in I0) if (k.length > 1 && k.endsWith('P')) I0[k] = 0; step(1); } Object.assign(I0, REST); };
     globalThis.hold = (k, n = 1, lv) => { G.p.inv.s[0] = SLOT(k, n, lv); G.p.sel = 0; G.p.inv.v++; };
-    const w = await Game.make({ size: OPT.size, seed: OPT.seed, name: 't', diff: OPT.diff, id: 't' }); Game.enter(w, OPT.hero || {});
+    if (OPT.bare) return; const w = await Game.make({ size: OPT.size, seed: OPT.seed, name: 't', diff: OPT.diff, id: 't' }); Game.enter(w, OPT.hero || {});
   })()`); return L;
 }
 module.exports = { load, sim, files, ROOT };

@@ -1,0 +1,14 @@
+'use strict';
+/* ონლაინი: ბოსს ორნი ებრძვიან. დანარჩენი ოთხის ნაწილები ამ სამის მსგავსად მოძრაობს */
+const { test } = require('node:test'), assert = require('node:assert/strict'); const { party } = require('./net.js'); const J = JSON.stringify;
+
+for (const [k, n, parts] of [['veshapi', 'ვეშაპი: გრძელი სხეული', 21], ['kaji', 'დედოფალი: ორეულები', 2], ['gvel', 'გველეშაპი: სამი თავი', 3]]) test('ბოსი ორ მოთამაშესთან: ' + n, async () => {
+  const Q = await party(1, { seed: 7 }, { loss: .05, lag: 6, jitter: 4 }), [H, A] = Q.P, { all, until } = Q; if (k === 'kaji') for (const p of Q.P) p.run('Mobs.spawnTick = () => {}; { const h = G.w.meta.hall; G.p.goto(h[0] + 14, h[3] - 1); }'); else Q.field(70, 200);
+  for (const p of Q.P) p.run('{ const p = G.p; p.maxhp = 4000; p.hp = 4000; p.calc = () => {}; }'); if (k === 'gvel') H.run('for (let i = 0; i < 6; i++) G.w.meta.wings[i] = true'); all(60); H.run(`Bosses.start('${k}', null, G.mates[0])`); until(Q.P, `G.boss?.k === '${k}'`); const min = [4000, 4000], st = new Set(); let e = 0, m = 0, top = 0;
+  /* ჯერ ბოსი უტევს: ადგილი, ნაწილები და მდგომარეობა სტუმართანაც იგივეა, ზიანი კი ორივეს ერგება */
+  const step = () => { all(1); const a = H.run('G.boss && [G.boss.x, G.boss.y]'), b = A.run('G.boss && [G.boss.x, G.boss.y, G.boss.st, G.boss.parts.length]'); if (a && b) { e += Math.hypot(a[0] - b[0], a[1] - b[1]); m++; st.add(b[2]); top = Math.max(top, b[3]); } Q.P.forEach((p, i) => { min[i] = Math.min(min[i], p.run('{ const p = G.p, h = p.hp; if (h < 1500) p.hp = 4000; h; }')); }); return a || b; };
+  for (let i = 0; i < 1300; i++) { if (i === 500) H.run('G.boss.hp = Math.min(G.boss.hp, G.boss.max * .55)'); step(); } if (k === 'kaji') H.run("BH.set(G.boss, 'veil')"); for (let i = 0; i < 90; i++) step(); assert.ok(m > 1000 && e / m < 70, 'ბოსი სხვა ადგილას ჩანს: ' + e / m); assert.ok(st.size > 1, [...st].join()); assert.ok(Math.min(...min) < 4000, 'ბოსი ვერავის ურტყამს');
+  /* მერე სტუმარი კლავს */
+  let i = 0; for (; i < 5000; i++) { A.run('{ const b = G.boss; if (b && !b.dying && G.tick % 6 === 0) { const L = [b, ...b.parts].filter(m => !m.dead && !m.safe && !m.pass && !m.hidden && !(m.st === "down" && m !== b)), m = L[G.tick % (L.length || 1)]; if (m) Combat.strike(m, b.max * .05, { kx: 0, crit: 0 }); } }'); if (!step()) break; } assert.ok(i < 5000, 'ვერ მოკვდა'); assert.ok(top >= parts, 'ნაწილები: ' + top); until(Q.P, `G.w.meta.boss.${k} === 1`); all(90);
+  const wing = H.run(`'wing' + (BOSS.${k}.wing + 1)`), loot = who => H.run(`G.drops.filter(d => d.who === ${who}).map(d => d.k)`); assert.equal(A.run('G.stat.bosses'), 1); assert.equal(H.run(`G.drops.filter(d => d.k === '${wing}').length + G.p.inv.count('${wing}')`) + A.run(`G.p.inv.count('${wing}')`), 1); const got = [loot(0).length + H.run('G.p.coins > 0 ? 1 : 0'), loot(1).length + A.run('G.p.coins > 0 ? 1 : 0')]; assert.ok(got[0] > 0 && got[1] > 0, J(got)); assert.equal(Q.hub.big, 0); assert.equal(J(Q.errs()), '[]');
+});
