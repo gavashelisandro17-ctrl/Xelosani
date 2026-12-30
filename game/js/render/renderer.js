@@ -40,7 +40,7 @@ class Quads {
 class Renderer {
   constructor(canvas) {
     this.cv = canvas; this.glx = new GLX(canvas); this.gl = this.glx.gl;
-    this.quality = 1; this.zoomAdd = 0; this.relief = 1; this.bloom = true;
+    this.quality = 1; this.qmode = 0; this.zoomAdd = 0; this.relief = 1; this.bloom = true;
     this.cam = { x: 0, y: 0, w: 640, h: 360 };
     this.q = new Quads(6000, () => this.flush());
     this.mesh = new Quads(4096); this.mesh2 = new Quads(2048);
@@ -81,10 +81,10 @@ class Renderer {
   /* მასშტაბი: მთელი რიცხვი, რომ პიქსელები მკვეთრი დარჩეს */
   resize(force) {
     const dpr = Math.min(window.devicePixelRatio || 1, 3), W = Math.max(2, Math.round(this.cv.clientWidth * dpr)), H = Math.max(2, Math.round(this.cv.clientHeight * dpr));
-    if (!force && W === this.cv.width && H === this.cv.height && this.zq === this.quality + this.zoomAdd * 10) return;
-    this.zq = this.quality + this.zoomAdd * 10; this.cv.width = W; this.cv.height = H;
+    const zq = (this.qmode || 0) + this.zoomAdd * 10; if (!force && W === this.cv.width && H === this.cv.height && this.zq === zq) return;
+    this.zq = zq; this.cv.width = W; this.cv.height = H;
     const fit = Math.min(Math.max(W / 680, H / 620), H / 250, W / 300);
-    this.z = Math.max(1, Math.round(fit) + this.zoomAdd); this.cam.w = W / this.z; this.cam.h = H / this.z;
+    this.z = Math.max(1, Math.round(fit) + this.zoomAdd); this.quality = this.qmode === 2 ? 1 / this.z : this.qmode === 1 ? Math.ceil(this.z / 2) / this.z : 1; this.cam.w = W / this.z; this.cam.h = H / this.z;
     const g = this.glx, sw = Math.round(W * this.quality), sh = Math.round(H * this.quality);
     for (const f of [this.scene, ...(this.b1 || []), ...(this.b2 || []), this.upF]) g.freeFbo(f);
     this.scene = g.fbo(sw, sh, 2, false); this.px = this.z * this.quality;
