@@ -300,7 +300,7 @@
     document.querySelectorAll('[data-tab]').forEach(a => { const on = a.dataset.tab === v || (v === 'show' && a.dataset.tab === back); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
     if (v !== 'reel' && v !== 'match') badge();
     if (pages[v]) { Stage.off(); if (v === 'career') paper('#ffcb3d'); pages[v](); if (was !== v) scrollTo(0, kept[v] || 0); }
-    if (isShop(v)) { giant.dataset.text = ''; if (group() !== (v === 'packs' ? 1 : 0)) pick(last[v === 'packs' ? 1 : 0], true, true); paper(BOXES[ci].paper); Stage.shop(); }
+    if (isShop(v)) { giant.dataset.text = ''; if (group() !== (v === 'packs' ? 1 : 0)) pick(last[v === 'packs' ? 1 : 0], true, true); openLabel(); paper(BOXES[ci].paper); Stage.shop(); }
     if (v === 'outfit') outfit();
     if (v === 'play') { giant.dataset.text = ''; play.show(); }
     layout();

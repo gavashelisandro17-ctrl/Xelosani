@@ -108,7 +108,7 @@ var createPlay = ({ game, el, num, thumb, toast, coins, go, view, fit, paper, op
   const press = (id, down, up) => { const b = $(id); b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (!S || S.state !== 'run') return; if (id === 't-fire' && !look) look = { id: e.pointerId, x: e.clientX, y: e.clientY }; try { b.setPointerCapture(e.pointerId); } catch { /* already gone */ } down(S.match.me.in, b); }); if (up) for (const n of ['pointerup', 'pointercancel']) b.addEventListener(n, up); b.addEventListener('contextmenu', e => e.preventDefault()); };
   press('t-fire', () => { tap.fire = true; }, () => { tap.fire = false; }); press('t-aim', (i, b) => { tap.aim = !tap.aim; b.classList.toggle('on', tap.aim); }); press('t-crouch', (i, b) => { if (stick.dy < -0.7 && !tap.crouch && S.match.me.slideCool <= 0) { i.slide = true; return; } tap.crouch = !tap.crouch; b.classList.toggle('on', tap.crouch); });
   press('t-jump', i => { i.jump = true; }); press('t-load', i => { i.reload = true; }); press('t-gear', i => { i.gear = true; }); press('t-swap', i => { i.next = 1; });
-  $('t-pause').onclick = () => pause(); area.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
+  $('t-pause').onclick = () => pause(); area.addEventListener('touchstart', e => { if (e.cancelable) e.preventDefault(); }, { passive: false });
 
   /* Which enemy is under the crosshair? near: the closest one within a few degrees, for the touch helper. */
   const target = () => {
