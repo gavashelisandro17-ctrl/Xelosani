@@ -2,9 +2,11 @@
 const test = require('node:test'), assert = require('node:assert/strict'), vm = require('node:vm'), fs = require('node:fs'), path = require('node:path');
 const js = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 globalThis.window ??= globalThis; globalThis.self ??= globalThis;
-for (const f of ['vendor/three.min.js', 'js/kit.js', 'js/trim.js', 'js/models-guns.js', 'js/models-trim.js', 'js/models-gear.js', 'js/finishes.js', 'js/catalog.js', 'js/wardrobe.js', 'js/hands.js', 'js/figure.js', 'js/arsenal.js', 'js/moves.js', 'js/rig.js', 'js/game.js']) vm.runInThisContext(js(f), { filename: f });
+for (const f of ['vendor/three.min.js', 'js/kit.js', 'js/trim.js', 'js/models-guns.js', 'js/models-trim.js', 'js/models-gear.js', 'js/finishes.js', 'js/catalog.js', 'js/wardrobe.js', 'js/hands.js', 'js/figure.js', 'js/arsenal.js', 'js/moves.js', 'js/rig.js', 'js/ranks.js', 'js/game.js']) vm.runInThisContext(js(f), { filename: f });
 const { CATALOG: C, FINISHES, MODELS, Kit, createGame } = globalThis;
 const mem = () => { const m = {}; return { getItem: k => m[k] ?? null, setItem: (k, v) => { m[k] = v; } }; };
+/* Missions and trophies pay too: out of the way where a test counts coins. */
+const quiet = g => { g.state.quests = ['hold', 'run', 'giant'].map(id => ({ id, d: 2, had: 0 })); for (const t of RANKS.TROPHIES) g.state.trophies[t.key] = 3; return g; };
 const seeded = (s = 1) => () => { s = (s * 48271) % 2147483647; return s / 2147483647; };
 
 test('10 crates, 100 categories, 1,000 skins, 100 finishes', () => {
@@ -60,7 +62,7 @@ test('average drop returns 85 to 100 % of the crate price', () => {
 });
 
 test('open, sell, save and load', () => {
-  const st = mem(), g = createGame(st, seeded(3));
+  const st = mem(), g = quiet(createGame(st, seeded(3)));
   assert.equal(g.open(9), null);
   const d = g.open(0, 3);
   assert.equal(d.length, 3);
@@ -114,7 +116,7 @@ test('items go into empty slots, can be swapped, and leave a loaner behind when 
 
 test('a save from before the matches gets a loadout, and matches pay out', () => {
   const mem = { 'ten-crates': JSON.stringify({ v: 1, coins: 50, items: [{ s: 0, w: 0.1, p: 1, i: 1, t: 0 }, { s: 5, w: 0.1, p: 1, i: 2, t: 0 }], seen: { 0: 1, 5: 1 }, opened: {}, next: 3, freeAt: 0, sound: true }) };
-  const g = createGame({ getItem: k => mem[k], setItem: (k, v) => { mem[k] = v; } }), slot = ARSENAL.slotOf(5);
+  const g = quiet(createGame({ getItem: k => mem[k], setItem: (k, v) => { mem[k] = v; } })), slot = ARSENAL.slotOf(5);
   assert.equal(g.loadout()[slot].i, 2, 'the rarest one is taken'); g.played({ coins: 210, won: true, kills: 9, heads: 2, used: { 2: 4 } });
   assert.equal(g.state.coins, 260); assert.deepEqual(g.state.stats, { played: 1, won: 1, kills: 9, heads: 2 }); assert.equal(g.state.items[1].k, 4);
 });
@@ -142,7 +144,7 @@ test('every piece of clothing builds, and a dressed figure keeps to its bones', 
 });
 
 test('a pack gives one piece, a set pack four that belong together', () => {
-  const g = createGame(mem(), seeded(9)); g.state.coins = 1e6;
+  const g = quiet(createGame(mem(), seeded(9))); g.state.coins = 1e6;
   for (const p of WARDROBE.PACKS) for (let k = 0; k < 40; k++) {
     const had = g.state.coins, before = { ...g.state.closet }, [d] = g.open(p.index), o = WARDROBE.get(d.c), got = o.pieces || [o];
     assert.equal(o.pack, WARDROBE.PACKS.indexOf(p)); assert.equal(!!o.pieces, !p.slot); assert.equal(got.length, p.slot ? 1 : 4);
@@ -176,4 +178,29 @@ test('odd clothes in a save are cleared away', () => {
   const id = WARDROBE.PIECES.find(p => p.slot === 'shirt').id, m = { 'ten-crates': JSON.stringify({ v: 1, coins: 5, items: [], seen: {}, closet: { [id]: 1, gone: 3 }, wear: { shirt: 'gone', hair: id, shoes: 4 } }) };
   const g = createGame({ getItem: k => m[k], setItem: (k, v) => { m[k] = v; } });
   assert.deepEqual(g.state.closet, { [id]: 1 }); assert.deepEqual(g.outfit(), { hair: null, shirt: null, pants: null, shoes: null }); assert.equal(g.state.coins, 5);
+});
+
+test('levels, missions and trophies count, pay once and survive a reload', () => {
+  const st = mem(), g = createGame(st, seeded(8)); assert.equal(g.rank().level, 1); assert.equal(g.quests().length, 3);
+  for (const m of RANKS.MISSIONS) for (let d = 0; d < 3; d++) assert.ok(!/#/.test(RANKS.wording({ id: m.id, d })), m.id);
+  /* Something that finishes every mission there is. */
+  const all = Object.fromEntries(RANKS.MISSIONS.map(m => [m.key, 1000])), want = g.quests(), coins = g.state.coins;
+  const r = g.played({ coins: 10, won: true, kills: 30, heads: 4, xp: 1300, tally: all, streak: 6, mode: 'team' });
+  assert.equal(r.done.length, 3); assert.deepEqual(r.steps.map(s => s.text), want.map(q => q.text)); assert.ok(r.steps.every(s => s.done && s.to === s.goal));
+  const xp = 1300 + r.done.reduce((a, d) => a + d.xp, 0); assert.equal(g.state.xp, xp); assert.equal(r.ups[r.ups.length - 1].level, g.rank().level); assert.ok(r.ups.length >= 2);
+  assert.equal(g.state.coins, coins + 10 + [...r.done, ...r.trophies, ...r.ups].reduce((a, d) => a + d.coins, 0)); assert.ok(r.trophies.length > 5);
+  const again = g.played({ coins: 0, won: false, kills: 0, heads: 0 }); assert.equal(again.trophies.length, 0, 'a trophy pays once'); assert.equal(g.quests().length, 3);
+  const h = createGame(st, seeded(2)); assert.equal(h.state.xp, g.state.xp); assert.deepEqual(h.quests(), g.quests()); assert.equal(h.total('type:rifle'), 1000);
+  const q = h.quests(); assert.ok(h.swap(1)); assert.equal(h.quests().length, 3); assert.notEqual(h.quests()[1].text, q[1].text); assert.equal(h.swap(0), false, 'one swap per match');
+});
+
+test('a key opens one crate for nothing', () => {
+  const g = createGame(mem(), seeded(4)); assert.equal(g.open(9, 1, true), null); g.state.keys = 1; g.state.coins = 0;
+  assert.equal(g.open(9, 3, true), null); assert.equal(g.open(9, 1, true).length, 1); assert.equal(g.state.keys, 0); assert.equal(g.open(9, 1, true), null);
+});
+
+test('a save from before the levels keeps what it had', () => {
+  const m = { 'ten-crates': JSON.stringify({ v: 1, coins: 50, items: [], seen: {}, opened: { sidekick: 12 }, next: 3, freeAt: 0, sound: true, load: {}, stats: { played: 20, won: 6, kills: 140, heads: 20 }, set: { map: 'dock', mode: 'ffa', level: 2, sens: 1, auto: false } }) };
+  const g = createGame({ getItem: k => m[k], setItem: (k, v) => { m[k] = v; } }, seeded(6)); assert.equal(g.total('kills'), 140); assert.equal(g.total('opened'), 12); assert.equal(g.state.set.auto, false); assert.equal(g.state.set.marks, true);
+  const r = g.played({ coins: 0, won: false, kills: 1, heads: 0 }); assert.deepEqual(r.trophies.map(t => t.key).sort(), ['kills', 'opened', 'won']);
 });
