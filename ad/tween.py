@@ -1,7 +1,8 @@
 """შუალედური კადრები სცენის ზუსტი გეომეტრიით.
 რენდერი:    hero.py 720 1280 20 T 0,1,…,40          (ფერი, t000.png…)
 გეომეტრია:  hero.py 720 1280 1 G 0,0.333,…,40 geo    (თითო პიქსელის წერტილი, gNNNN.exr, ნომერი = კადრი × 6)
-აწყობა:     tween.py T G F [ნაბიჯი=1] [ნაწილი/სულ]   (121 კადრი 1080×1920, 001.jpg…)"""
+აწყობა:     tween.py T G F [ნაწილი/სულ]   (121 კადრი 1080×1920, 001.jpg…)
+ფერის ზოგი კადრი შეიძლება აკლდეს: შუალედი უახლოესი ორიდან აიწყობა. 0–18 ყველა სჯობს, მერე ყოველი მეორე კმარა."""
 import cv2, numpy as np, OpenEXR, sys, os
 W, H, DW = 720, 1280, 1.1
 cv2.setNumThreads(1)
@@ -45,10 +46,9 @@ def finish(a):
     a = cv2.resize(a, (1080, 1920), interpolation=cv2.INTER_LANCZOS4).astype(np.float32)
     return np.clip(a+.4*(a-cv2.GaussianBlur(a, (0, 0), 1.6)), 0, 255).astype(np.uint8)
 if __name__ == '__main__':
-    T, G, O = sys.argv[1:4]; st = int(sys.argv[4]) if len(sys.argv) > 4 else 1; w, n = map(int, (sys.argv[5] if len(sys.argv) > 5 else '0/1').split('/'))
-    os.makedirs(O, exist_ok=True); im = lambda i: cv2.imread(f'{T}/t{i:03d}.png')
-    for j in range(121):
-        f = j/3; a = min(40-st, int(f+1e-6)//st*st); b = a+st
-        if (a//st) % n != w: continue
-        r = im(a) if abs(f-a) < .01 else im(b) if abs(f-b) < .01 else tween(im(a), im(b), geo(G, a), geo(G, b), geo(G, f), a, b, f)[0]
+    T, G, O = sys.argv[1:4]; w, n = map(int, (sys.argv[4] if len(sys.argv) > 4 else '0/1').split('/'))
+    os.makedirs(O, exist_ok=True); im = lambda i: cv2.imread(f'{T}/t{i:03d}.png'); have = [i for i in range(41) if os.path.exists(f'{T}/t{i:03d}.png')]
+    for j in range(w, 121, n):
+        f = j/3; a = max(i for i in have if i <= f+1e-6); b = min(i for i in have if i >= f-1e-6)
+        r = im(a) if a == b else tween(im(a), im(b), geo(G, a), geo(G, b), geo(G, f), a, b, f)[0]
         cv2.imwrite(f'{O}/{j+1:03d}.jpg', finish(r), [cv2.IMWRITE_JPEG_QUALITY, 96])

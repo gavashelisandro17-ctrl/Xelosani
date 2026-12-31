@@ -15,6 +15,7 @@
 | `js/lift3d.js`, `js/scenes.js` | დაშლილი 3D ხედი (იტვირთება მხოლოდ მოთხოვნისას) |
 | `img/` | რენდერები. შეგიძლიათ ნამდვილი ფოტოებით ჩაანაცვლოთ, თუ სახელს შეინარჩუნებთ |
 | `render/` | Blender-ის (Cycles) სცენების კოდი, საიდანაც გამოსახულებები შეიქმნა |
+| `ad/` | რეკლამა: მზა ვიდეო, პოსტის სურათი, პოსტის ტექსტი (`posti.md`) და მათი კოდი |
 
 ## ანგარიშები და შეკვეთები
 
@@ -44,5 +45,17 @@
 ## გამოსახულებების ხელახლა რენდერი
 
 `pip install bpy`, შემდეგ `LIFT_TMP=<საქაღალდე> python render/models.py city hall 1200 900 40 out.png`. საქაღალდეში უნდა იყოს `num.ttf` (Noto Sans Georgian) და `hdri/*.exr` (CC0, npm-პაკეტი `@pmndrs/assets`).
+
+## რეკლამის ხელახლა აწყობა
+
+`T`, `G`, `K` დროებითი საქაღალდეებია. Python-ს სჭირდება `numpy opencv-python OpenEXR`, აწყობას კი `ffmpeg` და Playwright.
+
+1. კაბინაში შესვლა: `render/hero.py 720 1280 20 T` (ფერი) და `render/hero.py 720 1280 1 G 0,0.3333,…,40 geo` (გეომეტრია), მერე `ad/tween.py T G T/f`.
+2. ჩამქრალი ფოიე: `render/hero.py 720 1280 40 T 100,103,106,109,112,115`. პოსტერი: `render/hero.py 1080 1350 40 T 215`.
+3. სხვა კადრები: `render/models.py panorama hall 1080 1920 24 T/pan2.png 2`, `render/parts.py 1080 1920 24 T motor`, `render/interior.py 1080 1920 20 T oak-terrazzo,steel-granite,bronze-wood`.
+4. `python ad/sound.py s.wav`, `node ad/shoot.js T K`, `node ad/shoot.js poster T poster.png`.
+5. `ffmpeg -framerate 30 -i K/%04d.jpg -i s.wav -c:v libx264 -crf 18 -pix_fmt yuv420p -c:a aac -b:a 192k -shortest -movflags +faststart ga-lift.mp4`
+
+ტექსტი და ტელეფონი `ad/ad.html`-სა და `ad/poster.html`-შია. მათ შესაცვლელად მხოლოდ მე-4 და მე-5 ნაბიჯი კმარა.
 
 ლიცენზიები: three.js MIT, Noto Sans Georgian OFL.
