@@ -1,0 +1,37 @@
+'use strict';
+/* ტელეფონის აპი (იხ. app/): იგივე თამაში Android-ის გარსში. window.Droid გარსის მხარეა; ბრაუზერში ის არ არსებობს და აქედან არაფერი ირთვება.
+   გარსი აკეთებს იმას, რასაც ბრაუზერი ვერ შეძლებს: ტელეფონს სერვერად აქცევს, იმავე Wi-Fi-ზე თამაშებს პოულობს, ფაილს ინახავს და კოდს მეგობარს უგზავნის. */
+const App = {
+  on: !!window.Droid, port: 0, wires: new Map(), near: new Map(), saving: null, looks: 0,
+  init() { if (!this.on) return; document.body.classList.add('app'); Object.assign(Full, { can: () => false, on: () => true, auto() {}, why: () => '' }); },
+
+  /* გარსიდან მოსული ამბები: რაც ერთად დაგროვდა, ერთად მოდის */
+  hear(L) { for (const [k, id, t] of L) if (k === 'found') this.found(t); else if (k === 'saved') { const f = this.saving; this.saving = null; f?.(id); } else { const w = this.wires.get(id); if (w) w.hear(k, t); else if (k === 'open') Droid.hang(id); } },
+
+  /* ტელეფონის „უკან“. 0: აქ უკან წასასვლელი აღარ არის და აპი იხურება */
+  back() {
+    if (!UI.el.say.hidden) { Online.talk(0); return 1; } if (Menu.k === 'loading') { Net.cancel(); return 1; } if (Menu.k === 'ending') { Menu.skip?.(); return 1; } if (Menu.k === 'title' || Menu.k === 'fail' || (!Menu.k && G.mode !== 'play')) return 0;
+    if (Menu.k) Menu.back(); else if (G.sleep) { G.sleep = 0; UI.sleep(0); } else UI.key('pause'); return 1;
+  },
+
+  /* ---- თამაშები იმავე Wi-Fi-ზე ---- */
+  look(v) { this.looks = Math.max(0, this.looks + (v ? 1 : -1)); Droid.find(this.looks > 0); },
+  found(t) { const i = t.indexOf(' '), ip = t.slice(0, i); let g; try { g = JSON.parse(t.slice(i + 1)); } catch { return; } const code = Link.clean(g?.code), port = int(g?.port, 1, 65535); if (code && port && !(G.net === 1 && code === Net.code) && (this.near.size < 60 || this.near.has(code))) this.near.set(code, { ...g, code, at: ip + ':' + port, t: performance.now() }); },
+  games() { const now = performance.now(); return [...this.near.values()].filter(g => now - g.t < 6000); },
+  async seek(code, ms = 1700) { this.look(1); try { for (let t = 0; t < ms; t += 100) { const g = this.near.get(code); if (g && performance.now() - g.t < 6000) return g.at; await nap(100); } return ''; } finally { this.look(0); } },
+  card(g) { Droid.card(g ? JSON.stringify({ ...g, port: this.port }) : ''); },
+  /* ვისაც აპი არ აქვს, იმავე Wi-Fi-დან ბრაუზერით შემოდის */
+  url(code) { const a = Droid.address(); return a && this.port ? `http://${a}:${this.port}/#play-${code}` : ''; },
+  share(code) { const u = this.url(code); Droid.share(`Play Three Realms with me! Open the game, choose Play with Friends and type this code: ${code}${u ? `\nNo app? On the same Wi-Fi, open ${u}` : ''}`); },
+
+  /* ---- ფაილი: სად შეინახოს, მოთამაშე თვითონ ირჩევს ---- */
+  save(name, b) { let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000)); this.saving?.(0); return new Promise((ok, no) => { this.saving = v => { if (v > 0) ok(); else no(Object.assign(new Error('the phone could not write the file'), v ? 0 : { name: 'AbortError' })); }; Droid.save(name, btoa(s)); }); },
+};
+
+/* WebSocket-ის მსგავსი კავშირი, რომელსაც გარსი ატარებს. at: „ip:პორტი“ */
+class Wire {
+  constructor(at) { this.readyState = 0; this.bufferedAmount = 0; this.id = Droid.dial(at); App.wires.set(this.id, this); }
+  hear(k, t) { if (k === 'open') { this.readyState = 1; this.onopen?.(); } else if (k === 'text') this.onmessage?.({ data: t }); else { this.readyState = 3; App.wires.delete(this.id); this.onclose?.(); } }
+  send(t) { if (this.readyState === 1) this.bufferedAmount = Droid.send(this.id, t); }
+  close() { if (this.readyState === 3) return; this.readyState = 3; App.wires.delete(this.id); Droid.hang(this.id); }
+}

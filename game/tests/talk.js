@@ -1,0 +1,18 @@
+'use strict';
+/* ერთი და იგივე საუბარი ორივე სერვერთან: server.js-თან და აპის Lan.java-სთან. ბრძანებები ორივეგან ზუსტად ერთი უნდა იყოს */
+const assert = require('node:assert/strict'), http = require('node:http'), net = require('node:net'); const nap = ms => new Promise(f => setTimeout(f, ms));
+const get = (port, path, headers = {}, method = 'GET') => new Promise((ok, no) => http.request({ port, path, headers, method, host: '127.0.0.1' }, r => { let n = 0; r.on('data', d => { n += d.length; }); r.on('end', () => ok({ code: r.statusCode, h: r.headers, n })); }).on('error', no).end());
+const GOOD = ['/', '/index.html', '/js/main.js', '/js/net/link.js', '/css/game.css', '/fonts/sans-latin.woff2', '/online'], BAD = ['/server.js', '/README.md', '/tests/load.js', '/js/../server.js', '/js/%2e%2e/server.js', '/js/..%2fserver.js', '/.git/config', '/js/', '/js', '/app/build.sh', '/%00', '/js/%', '//js/main.js'];
+async function files(port) { for (const p of GOOD) assert.equal((await get(port, p)).code, 200, p); for (const p of BAD) assert.equal((await get(port, p)).code, 404, p); assert.equal((await get(port, '/', {}, 'POST')).code, 405); }
+
+async function rooms(port) {
+  const open = [], ws = first => new Promise((ok, no) => { const w = new WebSocket(`ws://127.0.0.1:${port}/online`), L = []; open.push(w); w.L = L; w.onopen = () => w.send(first); w.onmessage = e => { const t = String(e.data); if (t[0] === 'A') return; L.push(t); if (L.length === 1) ok(w); }; w.onerror = () => no(new Error('ws')); w.onclose = () => L.push('CLOSED'); });
+  /* პასუხს ველოდებით და არა საათს */ const says = async (w, ...t) => { for (let i = 0; i < 300; i++) { if (w.L.slice(-t.length).join() === t.join()) return; await nap(10); } assert.deepEqual(w.L.slice(-t.length), t); }, plus = w => w.L.filter(t => t[0] === '+').length;
+  const H = await ws('Habcde:secret'), a = await ws('Jabcde'), b = await ws('Jabcde'), c = await ws('Jzzzzz'), A = a.L[0].slice(1), B = b.L[0].slice(1); await says(c, 'Enogame', 'CLOSED'); await says(H, '+' + A, '+' + B); H.send('M{"hi":1}'); await says(a, 'M{"hi":1}'); await says(b, 'M{"hi":1}'); a.send('S{"me":"გამარჯობა"}'); await says(H, `S${A}:{"me":"გამარჯობა"}`); a.send('P'); await says(a, 'P');
+  /* კოდი დაკავებულია, თავისი გასაღებით კი მასპინძელი ბრუნდება */ assert.equal((await ws('Habcde:other')).L[0], 'Etaken'); H.send('M' + 'x'.repeat(20000)); await says(H, 'CLOSED'); await says(a, 'D'); const H2 = await ws('Habcde:secret'); await says(a, 'U'); for (let i = 0; i < 99 && plus(H2) < 2; i++) await nap(10); assert.equal(plus(H2), 2);
+  H2.send('X' + B); await says(b, 'B', 'CLOSED'); await says(H2, '-' + B); H2.send('Q'); await says(a, 'B', 'CLOSED'); assert.equal((await ws('Jabcde')).L[0], 'Enogame');
+  /* ადგილი მხოლოდ რამდენიმე მეგობრისთვისაა */ await ws('Hqqqqq:s'); const R = []; for (let i = 0; i < 9; i++) R.push((await ws('Jqqqqq')).L[0]); assert.equal(R[8], 'Efull'); assert.equal((await ws('?')).L[0], 'Ebad');
+  /* სხვა საიტის გვერდი აქ ვერ შემოვა */ const raw = o => new Promise(ok => { const k = net.connect(port, '127.0.0.1', () => k.write(`GET /online HTTP/1.1\r\nHost: 127.0.0.1:${port}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n${o}\r\n`)); k.once('data', d => { ok(+String(d).split(' ')[1]); k.destroy(); }); k.on('error', () => ok(0)); }); assert.deepEqual([await raw('Origin: http://evil.example\r\n'), await raw(`Origin: http://127.0.0.1:${port}\r\n`), await raw('Origin: null\r\n')], [403, 101, 403]);
+  for (const w of open) w.close();
+}
+module.exports = { get, files, rooms, nap };

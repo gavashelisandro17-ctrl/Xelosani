@@ -3,17 +3,17 @@
 /* Three Realms-ის სერვერი: აძლევს თამაშის ფაილებს და ერთი კოდით შესულ მეგობრებს ერთმანეთს უკავშირებს.
    გაშვება: node server.js [პორტი]. არაფრის დაყენება არ სჭირდება. სამყაროს თვითონ არ ინახავს: ის მასპინძლის ბრაუზერშია. */
 const http = require('node:http'), fs = require('node:fs'), path = require('node:path'), zlib = require('node:zlib'), crypto = require('node:crypto'), os = require('node:os');
-const ROOT = __dirname, MIME = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf', '.txt': 'text/plain; charset=utf-8' };
+const ROOT = __dirname, MIME = { '.html': 'text/html; charset=utf-8', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf', '.txt': 'text/plain; charset=utf-8' };
 const MAX = { msg: 16384, games: 300, guests: 7, sockets: 2000, perIp: 48, rate: 240, bytes: 900000, wait: 30000 };
 
-/* ---- ფაილები: მხოლოდ თამაშის გვერდი და მისი css, fonts, js ---- */
-const cache = new Map();
+/* ---- ფაილები: მხოლოდ თამაშის გვერდი და მისი css, fonts, icons, js ---- */
+const cache = new Map(), ONLINE = /(^|\/)online$/;
 function file(url) {
-  let p; try { p = decodeURIComponent(new URL(url, 'http://x').pathname); } catch { return null; } if (p === '/' || p === '') p = '/index.html'; if (!/^\/(index\.html|(css|fonts|js)\/[\w./-]+)$/.test(p) || p.includes('..') || p.includes('//')) return null; const f = path.join(ROOT, p), type = MIME[path.extname(f)]; if (!type) return null;
+  let p; try { p = decodeURIComponent(new URL(url, 'http://x').pathname); } catch { return null; } if (p === '/' || p === '') p = '/index.html'; if (!/^\/(index\.html|sw\.js|manifest\.webmanifest|(css|fonts|icons|js)\/[\w./-]+)$/.test(p) || p.includes('..') || p.includes('//')) return null; const f = path.join(ROOT, p), type = MIME[path.extname(f)]; if (!type) return null;
   let s; try { s = fs.statSync(f); if (!s.isFile() || !fs.realpathSync(f).startsWith(fs.realpathSync(ROOT) + path.sep)) return null; } catch { return null; } let c = cache.get(f); if (!c || c.t !== s.mtimeMs || c.n !== s.size) { const body = fs.readFileSync(f); c = { t: s.mtimeMs, n: s.size, type, body, gz: /^(text|image\/svg)/.test(type) ? zlib.gzipSync(body) : null, tag: '"' + crypto.createHash('sha1').update(body).digest('base64url').slice(0, 20) + '"' }; cache.set(f, c); } return c;
 }
 function serve(q, r) {
-  if (q.method !== 'GET' && q.method !== 'HEAD') { r.writeHead(405, { Allow: 'GET, HEAD' }).end(); return; } const c = file(q.url); if (!c) { r.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }).end('Not found'); return; }
+  if (q.method !== 'GET' && q.method !== 'HEAD') { r.writeHead(405, { Allow: 'GET, HEAD' }).end(); return; } /* გვერდი კითხულობს, არის თუ არა აქ სერვერი (Link.probe) */ if (ONLINE.test(q.url.split('?')[0])) { r.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' }).end('Three Realms'); return; } const c = file(q.url); if (!c) { r.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }).end('Not found'); return; }
   const h = { 'Content-Type': c.type, 'Cache-Control': 'no-cache', ETag: c.tag, 'X-Content-Type-Options': 'nosniff', Vary: 'Accept-Encoding' }; if (q.headers['if-none-match'] === c.tag) { r.writeHead(304, h).end(); return; } const gz = c.gz && /\bgzip\b/.test(q.headers['accept-encoding'] || ''), b = gz ? c.gz : c.body; if (gz) h['Content-Encoding'] = 'gzip'; h['Content-Length'] = b.length; r.writeHead(200, h); r.end(q.method === 'HEAD' ? undefined : b);
 }
 
@@ -53,7 +53,7 @@ function gone(c) {
 /* ჰოსტინგზე ყველა კავშირი ერთი შუამავლის მისამართიდან მოდის: მაშინ ნამდვილ მისამართს თვითონ ის გვეუბნება */
 const NEAR = /^(::ffff:)?(10|127|192\.168|172\.(1[6-9]|2\d|3[01])|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7]))\.|^::1$|^f[cd]/i, address = (a, fwd) => { const f = String(fwd || '').split(',').pop().trim(); return f && NEAR.test(a) ? f.slice(0, 45) : a; };
 function upgrade(q, s) {
-  const no = n => { s.end(`HTTP/1.1 ${n} ${http.STATUS_CODES[n]}\r\nConnection: close\r\n\r\n`); s.destroySoon?.(); }, key = q.headers['sec-websocket-key'], from = q.headers.origin, ip = address(s.remoteAddress || '', q.headers['x-forwarded-for']); if (!/(^|\/)online$/.test(q.url.split('?')[0])) return no(404); if (!key || !/websocket/i.test(q.headers.upgrade || '') || q.headers['sec-websocket-version'] !== '13') return no(400);
+  const no = n => { s.end(`HTTP/1.1 ${n} ${http.STATUS_CODES[n]}\r\nConnection: close\r\n\r\n`); s.destroySoon?.(); }, key = q.headers['sec-websocket-key'], from = q.headers.origin, ip = address(s.remoteAddress || '', q.headers['x-forwarded-for']); if (!ONLINE.test(q.url.split('?')[0])) return no(404); if (!key || !/websocket/i.test(q.headers.upgrade || '') || q.headers['sec-websocket-version'] !== '13') return no(400);
   /* სხვა საიტის გვერდი აქ ვერ შემოვა */
   if (from) { let h; try { h = new URL(from).host; } catch { return no(403); } if (h !== q.headers.host && h !== q.headers['x-forwarded-host'] && !(process.env.ORIGINS || '').split(',').includes(from)) return no(403); } if (socks.size >= MAX.sockets || (ips.get(ip) || 0) >= MAX.perIp) return no(503);
   s.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ' + crypto.createHash('sha1').update(key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64') + '\r\n\r\n'); s.setTimeout(0); const c = new Sock(s, ip); if (/^(localhost|127\.0\.0\.1|\[::1\])(:|$)/.test(q.headers.host || '')) { const a = lan()[0]; if (a) c.lan = `http://${a}:${s.localPort}/`; } socks.add(c); ips.set(ip, (ips.get(ip) || 0) + 1); c.text = t => text(c, t); c.gone = () => gone(c);
