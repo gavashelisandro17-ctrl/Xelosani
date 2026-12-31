@@ -32,7 +32,7 @@ const Save = {
   /* ---- მოქმედებები ---- */
   /* raw: გვერდის დახურვისას შეკუმშვას ვეღარ ველოდებით */
   async now(raw) {
-    if (G.net === 2) return this.guest(); if (G.mode !== 'play' || !G.p || !G.w.meta.id) return 1; const w = G.w, H = this.hero(), info = this.info(w, H), b = this.pack(w, H); this.last = performance.now(); if (raw) return this.write(info, b); const prev = this.busy; return this.busy = (async () => { try { await prev; } catch { /* წინა შენახვა */ } const ok = await this.write(info, await this.gz(b)); if (!ok && !this.warned) { this.warned = 1; UI.msg('This browser can’t store your game. Download your world as a file from the world list', 'bad'); } return ok; })();
+    if (G.net === 2) return this.guest(); if (G.mode !== 'play' || !G.p || !G.w.meta.id) return 1; const w = G.w, H = this.hero(), info = this.info(w, H), b = this.pack(w, H); this.last = performance.now(); if (raw) return this.write(info, b); const prev = this.busy; return this.busy = (async () => { try { await prev; } catch { /* წინა შენახვა */ } const ok = await this.write(info, await this.gz(b)); if (!ok && !this.warned) { this.warned = 1; UI.msg('Your game can’t be stored on this device. Save your world as a file from the world list', 'bad'); } return ok; })();
   },
   /* სტუმრად თამაშისას მხოლოდ გმირი ინახება; სამყარო მასპინძელთანაა */
   async guest() { if (G.mode !== 'play' || !G.p || !G.w.meta.id) return 1; this.last = performance.now(); const k = 'guest:' + G.w.meta.id, H = this.hero(); this.mem.set(k, H); if (await this.open()) try { await this.tx('readwrite', (l, d) => d.put(H, k)); this.mem.delete(k); return 1; } catch (e) { console.warn(e); } return 0; },

@@ -54,7 +54,7 @@ import java.util.regex.Pattern;
 public final class Main extends Activity {
   /* Google-ის მიერ ამისთვის გამოყოფილი სახელი: ქსელში არ არსებობს. სამყაროები ამ მისამართზეა მიბმული, ამიტომ არ უნდა შეიცვალოს */
   private static final String HOST = "appassets.androidplatform.net", HOME = "https://" + HOST + "/index.html";
-  private static final int OLD = 100, PICK = 1, SAVE = 2;
+  private static final int OLD = 108, PICK = 1, SAVE = 2;
 
   private final Handler ui = new Handler(Looper.getMainLooper());
   private FrameLayout root;
@@ -77,6 +77,11 @@ public final class Main extends Activity {
     root = new FrameLayout(this);
     root.setBackgroundColor(Color.rgb(22, 18, 46));
     setContentView(root);
+    root.getViewTreeObserver().addOnGlobalLayoutListener(new ViewTreeObserver.OnGlobalLayoutListener() {
+      @Override public void onGlobalLayout() {
+        keyboard();
+      }
+    });
     open();
   }
 
@@ -120,11 +125,6 @@ public final class Main extends Activity {
     web.setWebChromeClient(new Files());
     web.addJavascriptInterface(new Bridge(), "Droid");
     root.addView(web, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-    root.getViewTreeObserver().addOnGlobalLayoutListener(new ViewTreeObserver.OnGlobalLayoutListener() {
-      @Override public void onGlobalLayout() {
-        keyboard();
-      }
-    });
     web.loadUrl(HOME);
     web.requestFocus();
   }
@@ -236,6 +236,8 @@ public final class Main extends Activity {
   private final class Pages extends WebViewClient {
     @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest q) {
       Uri u = q.getUrl();
+      /* data: და blob: გვერდის საკუთარი სურათებია: მათ WebView თვითონ ხსნის */
+      if (!"https".equals(u.getScheme()) && !"http".equals(u.getScheme())) return null;
       Map<String, String> h = Collections.singletonMap("Cache-Control", "no-store");
       if (HOST.equals(u.getHost()) && u.getPath() != null && u.getPath().length() > 1) try {
         String t = Lan.type(u.getPath());
