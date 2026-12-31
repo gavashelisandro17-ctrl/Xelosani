@@ -9,11 +9,14 @@ cv2.setNumThreads(1)
 e = lambda t: t*t*(3-2*t); cl = lambda t: max(0., min(1., t))
 def cam(f):  # იგივე მოძრაობა, რაც render/hero.py-ში
     t = f/40; return dict(y=-4.6+4.75*e(cl(t/.97)), F=(32-9*e(cl((t-.35)/.6)))/36*H, k=e(cl((t-.04)/.42))*DW/2)
+TH = np.arctan(.03); D = np.array([0, np.cos(TH), -np.sin(TH)]); U = np.array([0, np.sin(TH), np.cos(TH)])
 def geo(G, f):
     p = OpenEXR.File(f'{G}/g{round(f*6):04d}.exr', separate_channels=True).parts
     c = {k: v.pixels for q in p for k, v in q.channels.items()}; g = lambda n: next(v for k, v in c.items() if k.endswith(n))
-    return np.stack([g('Position.X'), g('Position.Y'), g('Position.Z')], 2), g('Object Index.X').round().astype(np.int8)
-TH = np.arctan(.03); D = np.array([0, np.cos(TH), -np.sin(TH)]); U = np.array([0, np.sin(TH), np.cos(TH)])
+    P = np.stack([g('Position.X'), g('Position.Y'), g('Position.Z')], 2).astype(np.float64); miss = ~P.any(2)
+    if miss.any():  # ღრიჭოში გარემო ჩანს: წერტილი არ აქვს, ამიტომ იმავე მიმართულებით ძალიან შორს ვსვამთ
+        v, u = np.nonzero(miss); q = cam(f); P[miss] = [0, q['y'], 1.45]+1e4*(D+((u+.5-W/2)/q['F'])[:, None]*[1, 0, 0]-((v+.5-H/2)/q['F'])[:, None]*U)
+    return P, g('Object Index.X').round().astype(np.int8)
 def project(P, c):
     v = P-np.array([0, c['y'], 1.45]); z = np.maximum(v @ D, 1e-3)
     return (W/2+c['F']*v[..., 0]/z-.5).astype(np.float32), (H/2-c['F']*(v @ U)/z-.5).astype(np.float32), z
