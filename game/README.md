@@ -10,15 +10,22 @@
 
 **iPhone და iPad (iOS 16.4 ან უფრო ახალი):** Apple საიტიდან აპის ფაილს არ აყენებს, ამიტომ თამაში Safari-დან დგება. მერე აპივით იხსნება: მთელ ეკრანზე და უინტერნეტოდაც.
 
-1. Safari-ში გახსენით `https` საიტი, რომელზეც თამაში დევს (როგორ იხსნება უფასოდ, იხ. ქვემოთ).
+1. Safari-ში გახსენით https://gavashelisandro17-ctrl.github.io/Xelosani/
 2. დააჭირეთ „Share“-ს. თუ არ ჩანს, ჯერ მისამართის გვერდით სამი წერტილი გახსენით.
 3. ჩამოსქროლეთ, აირჩიეთ „Add to Home Screen“ და დააჭირეთ „Add“-ს. „Open as Web App“ ჩართული დატოვეთ.
 
 იმავე ნაბიჯებს თამაშიც აჩვენებს: სათაურის ეკრანზე ღილაკი „Install on iPhone“. დაყენებულ თამაშს თავისი სამყაროები აქვს; Safari-ში დაწყებული სამყარო ფაილით გადააქვთ („Save as File“, მერე „Open from File“).
 
-### თამაშის საიტი (GitHub Pages)
+### თამაშის საიტი
 
-რეპოზიტორიის მფლობელი ერთხელ რთავს: „Settings“ → „Pages“ → „Source“: „Deploy from a branch“ → ტოტი `claude/kind-archimedes-m5m1n3`, საქაღალდე `/ (root)` → „Save“. რამდენიმე წუთში თამაში აქ იხსნება: `https://gavashelisandro17-ctrl.github.io/Xelosani/game/`. საიტი ყველასთვის ღიაა და ამავე რეპოზიტორიის ლიფტების გვერდსაც აჩვენებს (`/Xelosani/`). ტოტზე ატვირთული ცვლილება საიტზე თავისით ჩნდება.
+https://gavashelisandro17-ctrl.github.io/Xelosani/ ყველასთვის ღიაა და ნებისმიერ ახალ ბრაუზერში იხსნება, კომპიუტერზეც. GitHub Pages მას ტოტიდან `gh-pages` აჩვენებს, სადაც მხოლოდ თამაშის ფაილებია. თამაში რომ შეიცვლება, ტოტი ასე ახლდება, საიტი კი რამდენიმე წუთში:
+
+```
+cd game
+app/site.sh && git push origin gh-pages
+```
+
+საიტს რეპოზიტორიის მფლობელი თიშავს: „Settings“ → „Pages“ → „Unpublish site“.
 
 ## კომპიუტერზე
 
@@ -119,7 +126,7 @@ REALMS_KEY=~/three-realms.p12 app/build.sh
 | `js/save.js` | შენახვა და პარამეტრები |
 | `js/main.js` | მთავარი ციკლი |
 | `server.js` | სერვერი: აძლევს ფაილებს და მეგობრებს ერთმანეთს უკავშირებს |
-| `app/` | Android აპი: გარსი (Java), ხატულა, აწყობა და მზა `ThreeRealms.apk` |
+| `app/` | Android აპი: გარსი (Java), ხატულა, აწყობა და მზა `ThreeRealms.apk`; `site.sh` საიტს აახლებს |
 | `js/app.js` | თამაშის მხარე ტელეფონში: Android აპის უკან ღილაკი, იმავე Wi-Fi-ის თამაშები, ფაილები; iPhone-ზე დაყენება |
 | `sw.js`, `manifest.webmanifest`, `icons/` | მთავარ ეკრანზე დამატება და უინტერნეტოდ გახსნა |
 | `fonts/` | Noto Serif Georgian და Noto Sans Georgian (ლიცენზია SIL OFL) |
