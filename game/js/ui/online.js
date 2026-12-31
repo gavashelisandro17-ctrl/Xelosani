@@ -4,6 +4,7 @@
 const WHY = {
   nonet: ['Online play needs a server', 'This copy of the game was opened straight from a file. Open the game on claude.ai, or start your own server: run “node server.js” in the game folder and open the address it shows.'],
   noroom: ['Online play is not available', 'Sign in to Claude and reload this page. If it still does not work, ask the owner of the page to share it with your account.'],
+  offline: ['The connection did not open', 'Check your internet connection, then try again.'],
   denied: ['This account can’t play online here', 'Ask the owner of this page to share it with your Claude account, then reload it.'],
   lost: ['The connection was lost', 'Your hero and everything you carry are saved. Join again when the connection is back.'],
   left: ['The host closed the game', 'Your hero and everything you carry are saved for next time.'],
