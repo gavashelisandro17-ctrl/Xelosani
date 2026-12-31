@@ -4,11 +4,11 @@
 const WHY = {
   nonet: ['Online play needs a server', 'This copy of the game was opened straight from a file. Open the game on claude.ai, or start your own server: run “node server.js” in the game folder and open the address it shows.'],
   noroom: ['Online play is not available', 'Sign in to Claude and reload this page. If it still does not work, ask the owner of the page to share it with your account.'],
-  offline: ['The connection did not open', 'Check your internet connection, then try again.'],
+  offline: ['The connection did not open', 'Check your internet connection, then try again. If the internet works, close the game completely and open it once more.'],
   denied: ['This account can’t play online here', 'Ask the owner of this page to share it with your Claude account, then reload it.'],
   lost: ['The connection was lost', 'Your hero and everything you carry are saved. Join again when the connection is back.'],
   left: ['The host closed the game', 'Your hero and everything you carry are saved for next time.'],
-  nogame: ['There is no open game with this code', 'Check the code, or ask your friend to open the world and invite you again.'],
+  nogame: ['There is no open game with this code', 'Check the code with your friend. Their world must be open to friends, and the game must stay on their screen while you join.'],
   noserver: ['The game server does not answer', 'Check that the server is running, then try again.'],
   bad: ['This code does not work', 'Ask your friend to send the code or the link again.'],
   taken: ['The game could not be opened', 'Try once more.'],
@@ -17,19 +17,21 @@ const WHY = {
   version: ['Your games are different versions', 'Reload the page, ask your friend to do the same, and join again.'],
   removed: ['The host removed you from the game', 'Your hero and everything you carry are saved.'],
   behind: ['Your connection fell too far behind', 'Your hero and everything you carry are saved. Join again.'],
-  noway: ['Your devices could not reach each other', 'Your two networks don’t let them connect directly. Join the same Wi-Fi, or open a hotspot on one phone and connect the other device to it, then try again.'],
+  noway: ['Your devices could not reach each other', 'First compare the version on your title screens: you and your friend need the same one. If it is the same, join the same Wi-Fi, or open a hotspot on one phone and connect the other device to it, then try again.'],
   apart: ['The game was not found', 'It is not on this Wi-Fi, and the internet does not answer. Join the same Wi-Fi as your friend or check your internet connection, then try again.'],
   nophone: ['This phone could not open the game', 'Close the app, open it again and invite your friends once more.'],
   noanswer: ['Your friend’s game does not answer', 'Ask your friend to keep the game open on the screen, then try again.'],
 };
+/* ეს მიზეზები კავშირს ეხება: ეკრანზე ვერსია და კოდიც ჩანს, რომ ორმა მეგობარმა ერთმანეთს შეადაროს */
+const LINKY = new Set(['nogame', 'noanswer', 'noway', 'offline', 'apart', 'lost']);
 const Online = {
-  tags: new Map(), hash: '', me: null, look: 0, sig: '', openT: 0,
+  tags: new Map(), hash: '', me: null, look: 0, sig: '', openT: 0, redo: [], deaf: 0, sec: 0, kept: null, free: null,
   who(s) { return s === Net.slot ? G.p : G.mates.find(q => q.slot === s); },
 
   /* ---- მისამართი: ბოლოში #play-კოდი. claude.ai-ზე Share-ის ბმულსაც ეს მიჰყვება ---- */
   setHash(c) { this.hash = c ? '#play-' + c : ''; try { if (location.hash !== this.hash) location.hash = this.hash; } catch { /* ჩარჩო არ უშვებს */ } },
   mine(c) { try { if (c) sessionStorage.setItem('samskneli.host', c); return sessionStorage.getItem('samskneli.host'); } catch { return ''; } },
-  fromLink(j) { let c = j ? Link.clean(j) : ''; try { if (!c && /^#play-/.test(location.hash)) { c = Link.clean(location.hash); if (c && c === this.mine()) { this.setHash(''); c = ''; } } } catch { /* მისამართი დაფარულია */ } if (!c) return 0; this.hash = '#play-' + c; Menu.st = []; Menu.k = null; this.join(c); return 1; },
+  fromLink(j) { let c = j ? Link.clean(j) : ''; try { if (!c && /^#play-/.test(location.hash)) { c = Link.clean(location.hash); if (c && (c === this.mine() || c === this.kept?.c)) { this.setHash(''); c = ''; } } } catch { /* მისამართი დაფარულია */ } if (!c) return 0; this.hash = '#play-' + c; Menu.st = []; Menu.k = null; this.join(c); return 1; },
   init() {
     addEventListener('hashchange', () => { const h = location.hash; if (h === this.hash || (!h && !this.hash)) return; this.hash = h; const c = /^#play-/.test(h) ? Link.clean(h) : ''; if (!c) return; if (G.mode === 'play') UI.msg('Leave this game first, then open the invitation again', 'dim'); else if (Menu.k && Menu.k !== 'loading') this.join(c); });
     addEventListener('keydown', e => { if (e.key !== 'Enter' || e.altKey || e.ctrlKey || e.metaKey || e.repeat || !G.net || G.mode !== 'play' || UI.menuOn || UI.view || UI.modal || !UI.el.card.hidden || /^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(e.target?.tagName || '')) return; e.preventDefault(); this.talk(1); });
@@ -40,32 +42,58 @@ const Online = {
   /* ---- შესვლა ---- */
   async open() { Full.auto(); sfx('ui_ok'); await Link.probe(); Menu.show('online', { L: await Save.list() }); },
   join(code, g) { Menu.show('join', { code, g }); },
+  /* მეგობრის თამაში ჯერ არ გვპასუხობს: რა ხდება და რა უნდა გააკეთონ. ბოლო სტრიქონი იმისთვისაა, რომ ორმა მეგობარმა ეკრანები შეადაროს */
+  wait(step, code, q) {
+    if (q.s < 4) return; const line = `Version ${App.V}. Code ${code}. Servers reached: ${q.up} of ${Far.all}.`; if (!q.up) step('Connecting', .05, 'The internet does not answer yet.', line);
+    else if (q.said) step('Opening the way to your friend', .08, 'Your friend’s game answers. This can take a little while.', line); else step('Waiting for your friend', .08, `Nobody answers to ${code} yet. Check the code, and ask your friend to keep the game open on the screen. You get in by yourself as soon as it answers.`, line);
+  },
   enter(code, me) { this.me = me; this.at = code; return Menu.play(step => Net.join(code, step, me)).then(ok => { if (ok) this.setHash(Net.code); return ok; }); },
   /* რატომ ვერ გამოვიდა: მიზეზი და შემდეგი ნაბიჯი */
   oops(why, o = {}) { const [t, d] = WHY[why] || ['The game could not be joined', 'Try once more.']; this.setHash(''); if (G.mode !== 'play') { Menu.k = null; Menu.st = []; } Menu.show('oops', { t, d, why, ...o }, 0); },
-  /* მეგობრის სამყარო დაიხურა: გმირი ინახება და სათაურზე ვბრუნდებით */
-  async over(why) { const code = this.at; await Save.now().catch(e => console.warn(e)); G.net = 0; Menu.hide(); document.body.classList.remove('playing', 'cine'); UI.close(1); UI.el.card.hidden = true; UI.boss(null); UI.modal = UI.block = 0; if (G.mode === 'play') Game.leave(); Demo.show(); this.changed(); this.oops(why, { code: why === 'left' || why === 'removed' ? '' : code }); },
+  /* მეგობრის სამყარო დაიხურა: გმირი ინახება და სათაურზე ვბრუნდებით. again: მასპინძელმა თავიდან გახსნა ან ჩვენ დიდხანს არ ვიყავით — თავისით ისევ შევდივართ */
+  async over(why) { const code = this.at, me = this.me, now = Date.now(); await Save.now().catch(e => console.warn(e)); G.net = 0; Menu.hide(); document.body.classList.remove('playing', 'cine'); UI.close(1); UI.el.card.hidden = true; UI.boss(null); UI.modal = UI.block = 0; if (G.mode === 'play') Game.leave(); Demo.show(); this.changed(); if (why === 'again') { this.redo = this.redo.filter(t => now - t < 120000); if (me && this.redo.push(now) < 4) { this.enter(code, me); return; } why = 'lost'; } this.oops(why, { code: why === 'left' || why === 'removed' ? '' : code }); },
 
   /* ---- მასპინძლობა ---- */
   async invite() {
-    if (!UI.menuOn) Menu.pause(); if (G.net) { Menu.show('invite', {}); return; } Menu.show('invite', { wait: 1 }); try { await Net.host(); this.mine(Net.code); this.setHash(Net.code); this.changed(); if (Menu.k === 'invite') Menu.show('invite', {}, 0); } catch (e) { if (!e.quiet && Menu.k === 'invite') { if (!WHY[e.message]) console.error(e); this.oops(e.message); } }
+    if (!UI.menuOn) Menu.pause(); if (G.net) { Menu.show('invite', {}); return; } Menu.show('invite', { wait: 1 }); try { await Net.host(); this.mine(Net.code); this.setHash(Net.code); this.keep({}); this.changed(); if (Menu.k === 'invite') Menu.show('invite', {}, 0); } catch (e) { if (!e.quiet && Menu.k === 'invite') { if (!WHY[e.message]) console.error(e); this.oops(e.message); } }
   },
-  /* გვერდი განახლდა: იგივე კოდით ხელახლა იხსნება */
-  async again(code) { try { await Net.host(Link.clean(code)); this.mine(Net.code); this.setHash(Net.code); this.changed(); } catch (e) { if (!e.quiet) UI.msg('Your world is closed to friends now. Invite them again from the pause menu', 'dim'); } },
+  /* გვერდი თავიდან ჩაიტვირთა: იგივე სამყარო იგივე კოდით ისევ იხსნება */
+  async again(code, key) { try { await Net.host(Link.clean(code), key); this.mine(Net.code); this.setHash(Net.code); this.changed(); UI.msg(`Your world is open to friends again. The code is still ${Net.code}`, 'gold'); } catch (e) { if (!e.quiet) UI.msg('Your world is closed to friends now. Invite them again from the pause menu', 'dim'); } },
   async hostW(id) { if (await Menu.start(id)) this.invite(); },
+  /* ---- გახსნილი სამყაროს ჩანაწერი ----
+     სანამ ადამიანი კოდს მეგობარს უგზავნის, ტელეფონს თამაშის გვერდის დახურვა შეუძლია. დაბრუნებისას იგივე სამყარო იგივე კოდით თავისით იხსნება: მეგობარს კოდი უკვე აქვს და ელოდება.
+     n: ზედიზედ მერამდენედ იხსნება თავისით, რომ გაფუჭებულმა სამყარომ თამაში წრეზე არ ატრიალოს. ჩამკეტი (navigator.locks) ამბობს, რომ ეს სამყარო უკვე გახსნილია სხვა ფანჯარაში */
+  keep(o) {
+    if (window.claude) return; try {
+      if (!o) { this.held = 0; localStorage.removeItem('samskneli.open'); this.free?.(); this.free = null; return; } this.kpT = performance.now(); localStorage.setItem('samskneli.open', JSON.stringify({ c: Net.code, k: Net.key, id: G.w.meta.id, t: Date.now(), n: 0, ...o })); if (this.held) return; this.held = 1;
+      navigator.locks?.request('samskneli.open', { ifAvailable: true }, l => l && this.held ? new Promise(f => { this.free = f; }) : 0).catch(() => 0);
+    } catch { /* შენახვა აკრძალულია */ }
+  },
+  async old() {
+    let r; try { r = JSON.parse(localStorage.getItem('samskneli.open')); } catch { return null; } if (!r || window.claude || !Link.clean(r.c) || !(Date.now() - r.t < 600000) || r.n > 1) return null; /* კომპიუტერზე დახურული ფანჯარა მართლა დახურულია: იქ მხოლოდ იგივე ფანჯარა ბრუნდება */ if (r.c !== this.mine() && !matchMedia('(pointer: coarse)').matches) return null;
+    try { if ((await navigator.locks.query()).held.some(l => l.name === 'samskneli.open')) return null; } catch { /* ძველი ბრაუზერი */ } return (await Save.list()).some(w => w.id === r.id) ? this.kept = r : null;
+  },
+  async back(r) { try { localStorage.setItem('samskneli.open', JSON.stringify({ ...r, n: r.n + 1, t: Date.now() })); } catch { /* შენახვა აკრძალულია */ } if (!await Menu.start(r.id)) return; await this.again(r.c, r.k); if (G.net === 1) { this.keep({ n: r.n + 1 }); this.invite(); } },
+  /* iPhone-ზე დაბრუნების მერე ახალი კავშირი ზოგჯერ აღარ იხსნება, სანამ გვერდი თავიდან არ ჩაიტვირთება. საიტი თუ გვპასუხობს და სერვერებამდე კი ვერ ვაღწევთ, ვინახავთ და თავიდან ვტვირთავთ: კოდი იგივე რჩება */
+  async stuck(now) {
+    const L = Net.L; if (!App.ios || window.claude || L?.kind !== 'far' || L.net || document.hidden || (G.net === 1 ? G.mates.length : Net.up)) { this.deaf = 0; return; } this.deaf ||= now; if (now - this.deaf < 20000) return; this.deaf = now;
+    try { if (Date.now() - (+sessionStorage.getItem('samskneli.fixed') || 0) < 600000) return; await Promise.race([fetch('online?' + Date.now(), { cache: 'no-store' }), nap(5000).then(() => { throw new Error('slow'); })]); if (!G.net || Net.L !== L || L.net) return; sessionStorage.setItem('samskneli.fixed', Date.now()); await Save.now(1); if (G.net === 1) this.keep({}); location.reload(); } catch { /* ინტერნეტი მართლა არ არის */ }
+  },
   /* მასპინძელი მარტო აგრძელებს */
   async unhost() { await Net.bye(); Net.stop(); this.changed(); UI.msg('Your world is closed to friends', 'dim'); Menu.show('pause', {}, 0); Menu.st = []; },
   hint() { if (!Input.touch && !Input.padOn) setTimeout(() => { if (G.net && G.mode === 'play') this.line('', 'Press Enter to write to your friends.'); }, 2500); },
 
   /* ვიღაც შემოვიდა, გავიდა ან კავშირი შეიცვალა */
   changed() {
-    const on = !!G.net; document.body.classList.toggle('net', on); if (!on) { this.talk(0); UI.el.log.innerHTML = ''; for (const e of this.tags.values()) e.remove(); this.tags.clear(); UI.show('wait', false); if (this.hash) this.setHash(''); } else if (G.mates.length && !this.met) this.hint(); this.met = on && G.mates.length > 0;
+    const on = !!G.net; if (this.held && G.net !== 1) this.keep(0); document.body.classList.toggle('net', on); if (!on) { this.talk(0); UI.el.log.innerHTML = ''; for (const e of this.tags.values()) e.remove(); this.tags.clear(); UI.show('wait', false); if (this.hash) this.setHash(''); } else if (G.mates.length && !this.met) this.hint(); this.met = on && G.mates.length > 0;
     if (Menu.k === 'invite' && on) this.folks(); if (Menu.k === 'pause') Menu.show('pause', {}, 0);
   },
 
   /* ---- მოთამაშეების სია ---- */
+  /* გვხედავენ თუ არა მეგობრები ამ წამს */
+  reach() { const q = $('#o-net', UI.el.menu), L = Net.L; if (!q || !L) return; const own = G.net === 1, on = !own || L.net; q.textContent = L.kind === 'far' ? !own ? 'Friends open the link, or type this code under Play with Friends.' : !on ? 'Connecting to the internet. Friends can join in a moment.' : Input.touch ? 'Friends open the link or type this code. Keep the game on your screen while they join.' : 'Your world is open. Friends open the link, or type this code under Play with Friends.' : (App.port || !own ? 'Friends on this Wi-Fi see the game in their list. ' : '') + (on ? 'From anywhere else, they type this code.' : 'The internet does not answer yet, so friends farther away can’t join.'); },
   folks() {
-    const u = $('#o-who', UI.el.menu), q = $('#o-net', UI.el.menu); if (!u) return; if (q) q.textContent = (App.port || G.net === 2 ? 'Friends on this Wi-Fi see the game in their list. ' : '') + (G.net === 2 || Net.L.net ? 'From anywhere else, they type this code.' : 'The internet does not answer yet, so friends farther away can’t join.'); const L = [G.p, ...G.mates].sort((a, b) => (a === G.p ? Net.slot : a.slot) - (b === G.p ? Net.slot : b.slot)); $('#o-n', UI.el.menu).textContent = `${L.length} of ${NMAX}`; u.innerHTML = ''; for (const p of L) {
+    const u = $('#o-who', UI.el.menu); if (!u) return; this.reach(); const L = [G.p, ...G.mates].sort((a, b) => (a === G.p ? Net.slot : a.slot) - (b === G.p ? Net.slot : b.slot)); $('#o-n', UI.el.menu).textContent = `${L.length} of ${NMAX}`; u.innerHTML = ''; for (const p of L) {
       const s = p === G.p ? Net.slot : p.slot, li = mk('li', '', `<canvas></canvas><div class="wi"><b></b><small></small></div>${G.net === 1 && s ? btn('Remove', 'o-kick', '', `data-slot="${s}"`) : ''}`); $('b', li).textContent = p.name; $('small', li).textContent = [s ? '' : 'Host', p === G.p ? 'You' : ''].filter(Boolean).join(', '); const q = k => p.eq[k] && ITEMS[p.eq[k].k].set; UI.doll($('canvas', li), heroSpec(p.look, { head: q('head'), body: q('body'), legs: q('legs') }), 0); u.append(li);
     }
   },
@@ -89,7 +117,7 @@ const Online = {
     }
     if (T.size > G.mates.length) for (const [k, e] of T) if (!G.mates.some(m => m.slot === k)) { e.remove(); T.delete(k); }
     if (every(30)) { /* ფანჯრის ქვეშ დამალული სტრიქონი არ ძველდება: დახურვის მერე წასაკითხი დრო რჩება */ const cov = UI.view || UI.menuOn; for (const e of UI.el.log.children) if (now - e._t > 9000) e.classList.add('off'); else if (cov) e._t = Math.max(e._t, now - 5000); if (Input.touch) { const v = UI.el.vit.offsetHeight; if (v !== this.vh) { this.vh = v; document.body.style.setProperty('--vh', v + 'px'); } } }
-    const w = !Net.up ? 'Reconnecting' : G.net === 2 && now - Net.heard > 3000 ? 'Waiting for the host' : ''; UI.set('wait', w, v => { UI.el.wait.hidden = !v; UI.el.wait.textContent = v; }); if (G.sleep) UI.set('zzz', Net.fast ? 1 : 0, v => { UI.el.sleeping.textContent = v ? 'Everyone is asleep, and the night flies by. Press any key to wake up' : 'You are asleep. The night flies by only when everyone sleeps. Press any key to wake up'; });
+    if (now - this.sec > 1000) { this.sec = now; if (this.held && now - this.kpT > 10000) this.keep({}); this.stuck(now); } const w = !Net.up ? G.net === 2 && Net.L.kind === 'far' && Net.L.net ? 'Waiting for the host to come back' : 'Reconnecting' : G.net === 2 && now - Net.heard > 3000 ? 'Waiting for the host' : ''; UI.set('wait', w, v => { UI.el.wait.hidden = !v; UI.el.wait.textContent = v; }); if (G.sleep) UI.set('zzz', Net.fast ? 1 : 0, v => { UI.el.sleeping.textContent = v ? 'Everyone is asleep, and the night flies by. Press any key to wake up' : 'You are asleep. The night flies by only when everyone sleeps. Press any key to wake up'; });
   },
 };
 
@@ -107,12 +135,12 @@ Object.assign(Menu.S, {
   },
   invite: {
     html: o => {
-      if (o.wait) return `<div class="sheet"><header><h2>Invite Friends</h2></header><p class="note" aria-live="polite">Opening your world to friends</p><div class="acts">${btn('Back', 'm-back')}</div></div>`; const own = G.net === 1, room = Net.L?.kind === 'room', app = App.on, url = room || app ? '' : Link.url(Net.code), near = app && own ? App.url(Net.code).split('#')[0] : '';
-      return `<div class="sheet"><header><h2>${own ? 'Invite Friends' : 'Players'}</h2></header><div class="cols"><section><h3>Game code</h3><p class="code big">${esc(Net.code)}</p>${room ? '<p class="note">Press Share, add your friends and send them the link: it opens this game. They need a Claude account.</p><claude-share hidden><button type="button" class="bt pome">Share</button></claude-share>' : app ? `<p class="note" id="o-net" aria-live="polite"></p>${btn('Send the Code', 'o-share', 'pome')}` : `<p class="note">Send your friends this link, or let them type the code under Play with Friends.</p><p class="url">${esc(url)}</p>${btn('Copy Link', 'o-copy', 'pome')}<p class="note" id="o-note" aria-live="polite">${/^https?:\/\/(localhost|127\.|\[::1\])/.test(url) ? 'This address works only on this computer. To play from another one, open the game with the network address that the server shows.' : ''}</p>`}</section><section><h3>Players, <span id="o-n"></span></h3><ul class="folks" id="o-who"></ul>${near ? `<h3>No app?</h3><p class="note">On this Wi-Fi your friends can also play in a browser, at this address:</p><p class="url">${esc(near)}</p>` : ''}</section></div><p class="note">The world does not stop while friends are here, not even in this menu.</p><div class="acts">${btn('Back to the Game', 'm-resume', 'pome', 'data-af')}${btn('Back', 'm-back')}${own ? btn('Stop Hosting', 'o-stop') : ''}</div></div>`;
+      if (o.wait) return `<div class="sheet"><header><h2>Invite Friends</h2></header><p class="note" aria-live="polite">Opening your world to friends</p><div class="acts">${btn('Back', 'm-back')}</div></div>`; const own = G.net === 1, room = Net.L?.kind === 'room', far = Net.L?.kind === 'far', app = App.on, send = far && !!navigator.share, url = room || app ? '' : Link.url(Net.code), near = app && own ? App.url(Net.code).split('#')[0] : '', /* ტელეფონზე ღილაკი კოდის ქვეშვეა, რომ გადახვევა არ დასჭირდეს */ both = `<div class="two">${send ? btn('Send the Link', 'o-share', 'pome') : ''}${btn('Copy Link', 'o-copy', send ? '' : 'pome')}</div>`;
+      return `<div class="sheet"><header><h2>${own ? 'Invite Friends' : 'Players'}</h2></header><div class="cols"><section><h3>Game code</h3><p class="code big">${esc(Net.code)}</p>${room ? '<p class="note">Press Share, add your friends and send them the link: it opens this game. They need a Claude account.</p><claude-share hidden><button type="button" class="bt pome">Share</button></claude-share>' : app ? `<div class="two">${btn('Send the Code', 'o-share', 'pome')}</div><p class="note" id="o-net" aria-live="polite"></p>` : `${send ? both : ''}<p class="note"${far ? ' id="o-net" aria-live="polite"' : ''}>Send your friends this link, or let them type the code under Play with Friends.</p><p class="url">${esc(url)}</p>${send ? '' : both}<p class="note" id="o-note" aria-live="polite">${/^https?:\/\/(localhost|127\.|\[::1\])/.test(url) ? 'This address works only on this computer. To play from another one, open the game with the network address that the server shows.' : ''}</p>`}</section><section><h3>Players, <span id="o-n"></span></h3><ul class="folks" id="o-who"></ul>${near ? `<h3>No app?</h3><p class="note">On this Wi-Fi your friends can also play in a browser, at this address:</p><p class="url">${esc(near)}</p>` : ''}</section></div><p class="note">The world does not stop while friends are here, not even in this menu.${own && (app || far) && Input.touch ? ' Keep the game on the screen: if you leave it, the phone stops your world and your friends wait until you come back.' : ''}</p><div class="acts">${btn('Back to the Game', 'm-resume', 'pome', 'data-af')}${btn('Back', 'm-back')}${own ? btn('Stop Hosting', 'o-stop') : ''}</div></div>`;
     },
     after(e, o) { if (!o.wait) Online.folks(); },
   },
-  oops: { html: o => `<div class="sheet"><header><h2>${esc(o.t)}</h2></header><p class="note">${esc(o.d)}</p><div class="acts">${G.mode === 'play' ? btn('Back', 'm-back', 'pome', 'data-af') : `${o.code && Online.me ? btn('Try Again', 'o-again', 'pome', `data-code="${esc(o.code)}" data-af`) : ''}${btn('Back to Title', 'm-title', o.code && Online.me ? '' : 'pome')}`}</div></div>` },
+  oops: { html: o => `<div class="sheet"><header><h2>${esc(o.t)}</h2></header><p class="note">${esc(o.d)}</p>${LINKY.has(o.why) ? `<p class="fine">Version ${App.V}. ${o.code ? `Code ${esc(o.code)}. ` : ''}Reason: ${esc(o.why)}.</p>` : ''}<div class="acts">${G.mode === 'play' ? btn('Back', 'm-back', 'pome', 'data-af') : `${o.code && Online.me ? btn('Try Again', 'o-again', 'pome', `data-code="${esc(o.code)}" data-af`) : ''}${btn('Back to Title', 'm-title', o.code && Online.me ? '' : 'pome')}`}</div></div>` },
 });
 Object.assign(ACT, {
   'o-open': () => Online.open(), 'o-pick': b => { sfx('ui_ok'); Online.join(b.dataset.code, Link.games().find(g => g.code === b.dataset.code)); }, 'o-host': b => { Full.auto(); sfx('ui_ok'); Online.hostW(b.dataset.id); }, 'o-new': () => { Full.auto(); sfx('ui_ok'); Menu.show('create', { host: 1 }); }, 'o-invite': () => { sfx('ui_ok'); Online.invite(); }, 'o-stop': b => { b.disabled = true; Online.unhost(); }, 'o-kick': b => { b.disabled = true; Net.kick(+b.dataset.slot); },

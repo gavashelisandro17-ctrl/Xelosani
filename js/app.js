@@ -2,16 +2,21 @@
 /* ტელეფონის აპი (იხ. app/): იგივე თამაში Android-ის გარსში. window.Droid გარსის მხარეა; ბრაუზერში ის არ არსებობს და აქედან არაფერი ირთვება.
    გარსი აკეთებს იმას, რასაც ბრაუზერი ვერ შეძლებს: ტელეფონს სერვერად აქცევს, იმავე Wi-Fi-ზე თამაშებს პოულობს, ფაილს ინახავს და კოდს მეგობარს უგზავნის. */
 const App = {
-  on: !!window.Droid, port: 0, wires: new Map(), near: new Map(), saving: null, looks: 0, lock: null, miss: 0,
+  /* V: ვერსია, რომელსაც მოთამაშე ხედავს (იგივეა app/AndroidManifest.xml-ში). SITE: საიტი, სადაც თამაში ბრაუზერით იხსნება: მეგობარს ბმული იქ მიიყვანს */
+  V: '1.2', SITE: 'https://gavashelisandro17-ctrl.github.io/Xelosani/',
+  on: !!window.Droid, port: 0, wires: new Map(), near: new Map(), saving: null, looks: 0, lock: null, miss: 0, fresh: 0,
   /* ios: iPhone ან iPad (ის თავს Mac-ად ასაღებს). home: თამაში მთავარი ეკრანიდანაა გახსნილი */
   ios: /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), home: navigator.standalone === true, pad: () => !/iPhone|iPod/.test(navigator.userAgent),
   init() { if (!this.on) { this.keep(); this.apple(); return; } document.body.classList.add('app'); Object.assign(Full, { can: () => false, on: () => true, auto() {}, why: () => '' }); },
 
   /* საიტიდან გახსნილი თამაში ტელეფონში რჩება (sw.js): მთავარ ეკრანზე დამატებული უინტერნეტოდაც იხსნება. claude.ai-ზე და http-ზე ეს აკრძალულია */
   keep() {
-    if (window.claude || location.protocol !== 'https:') return; const f = async () => { try { const S = navigator.serviceWorker, r = await S.register('sw.js'), go = w => { if (w?.state === 'installed' && S.controller) w.postMessage('go'); }; go(r.waiting); r.addEventListener('updatefound', () => { const w = r.installing; w?.addEventListener('statechange', () => go(w)); }); } catch { /* ამ ბრაუზერში არ არის */ } };
+    if (window.claude || location.protocol !== 'https:') return; const f = async () => { try { const S = navigator.serviceWorker, was = S.controller; S.addEventListener('controllerchange', () => { if (was) { this.fresh = 1; this.renew(); } }); const r = await S.register('sw.js'), go = w => { if (w?.state === 'installed' && S.controller) w.postMessage('go'); }; go(r.waiting); r.addEventListener('updatefound', () => { const w = r.installing; w?.addEventListener('statechange', () => go(w)); }); } catch { /* ამ ბრაუზერში არ არის */ } };
     if (document.readyState === 'complete') f(); else addEventListener('load', f); if (this.home || matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches) navigator.storage?.persist?.().catch(() => 0);
   },
+
+  /* ახალი ვერსია უკვე ჩამოტვირთულია: სათაურზე გვერდი თავისით ახლდება, თამაშს კი არავინ აწყვეტინებს */
+  renew() { if (!this.fresh || G.mode === 'play' || Menu.k !== 'title') return; this.fresh = 0; location.reload(); },
 
   /* iPhone-ზე App Store-ის გარეშე თამაში მხოლოდ ასე დგება: ბრაუზერის „Share“-დან მთავარ ეკრანზე. სათაურზე ღილაკი ნაბიჯებს აჩვენებს; claude.ai-ზე, http-ზე და სხვა გვერდის ჩარჩოში მას აზრი არ აქვს */
   ask() { return this.ios && !this.home && !window.claude && location.protocol === 'https:' && window === window.top; },
@@ -43,7 +48,8 @@ const App = {
   card(g) { Droid.card(g ? JSON.stringify({ ...g, port: this.port }) : ''); },
   /* ვისაც აპი არ აქვს, იმავე Wi-Fi-დან ბრაუზერით შემოდის */
   url(code) { const a = Droid.address(); return a && this.port ? `http://${a}:${this.port}/#play-${code}` : ''; },
-  share(code) { const u = this.url(code); Droid.share(`Play Three Realms with me! Open the game, choose Play with Friends and type this code: ${code}${u ? `\nNo app? On the same Wi-Fi, open ${u}` : ''}`); },
+  /* საიტზე „Share“ თამაშის ზემოთ იხსნება და გვერდი არ ჩერდება; აპში კი ბმული საიტისაა, რომ iPhone-ზეც გაიხსნას */
+  share(code) { const t = 'Play Three Realms with me!'; if (this.on) Droid.share(`${t} Open the game, choose Play with Friends and type this code: ${code}\nOn iPhone, or without the app, open ${this.SITE}#play-${code}`); else navigator.share({ title: 'Three Realms', text: `${t} Open the link, or type this code in the game: ${code}`, url: Link.url(code) }).catch(() => 0); },
 
   /* ---- ფაილი: სად შეინახოს, მოთამაშე თვითონ ირჩევს ---- */
   save(name, b) { let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000)); this.saving?.(0); return new Promise((ok, no) => { this.saving = v => { if (v > 0) ok(); else no(Object.assign(new Error('the phone could not write the file'), v ? 0 : { name: 'AbortError' })); }; Droid.save(name, btoa(s)); }); },

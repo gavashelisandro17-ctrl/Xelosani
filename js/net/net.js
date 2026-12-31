@@ -11,17 +11,18 @@ const NVER = '1.' + (hashStr([TILES, WALLS].map(L => L.map(t => t.key).join()).j
 const quietly = () => Object.assign(new Error('quiet'), { quiet: 1 }), nap = ms => new Promise(f => setTimeout(f, ms));
 
 const Net = {
-  L: null, code: '', slot: 0, fast: 0, fx: 0, live: 0, opening: 0, now: 0,
+  L: null, code: '', key: '', slot: 0, fast: 0, fx: 0, live: 0, opening: 0, now: 0,
   clean() {
-    Object.assign(this, { slot: 0, fast: 0, fx: 0, live: 0, tok: 0, lone: 0, odd: false, up: 1, epoch: '', heard: performance.now(), leaving: 0, xs: [], xn: 0, boxes: [], ids: 1, guests: new Map(), no: new Map(), seq: 0, next: 1, log: new Map(), dropM: new Map(), mobM: new Map(), snap: {}, chestS: new Map(), timeS: '', whoS: '', bossId: 0, wetL: new Set(),
+    Object.assign(this, { slot: 0, fast: 0, fx: 0, live: 0, tok: 0, tell: 0, lone: 0, odd: false, up: 1, epoch: '', now: performance.now(), heard: performance.now(), leaving: 0, xs: [], xn: 0, boxes: [], ids: 1, guests: new Map(), no: new Map(), seq: 0, next: 1, log: new Map(), dropM: new Map(), mobM: new Map(), snap: {}, chestS: new Map(), timeS: '', whoS: '', bossId: 0, wetL: new Set(),
       j: '', k: 0, ap: 0, hi: 0, inbox: new Map(), in: [], out: [], rq: 0, lid: 0, pend: new Map(), lastT: -1, total: 0, got: [], ready: 0, fell: '', metaD: 0, sizeB: 0 }); Sync.pups.clear(); Sync.gone.clear(); Sync.act0 = null;
   },
 
   /* ================= მასპინძელი ================= */
-  async host(again) {
-    if (this.L || this.opening || G.mode !== 'play') return; this.opening = 1; const w = G.w, code = again || Link.code(); try {
-      const L = await Link.open({ host: 1, code }, { state: (p, o) => this.hear(p, o), gone: p => this.lost(p), up: v => this.linkUp(v), end: why => this.over(why) }); if (G.mode !== 'play' || G.w !== w || this.L) { L.close(); throw quietly(); }
-      this.clean(); this.L = L; this.code = code; this.epoch = Link.code(); for (const d of G.drops) d.id = 0; for (const m of G.mobs) m.nid = 0; G.net = 1; G.paused = false; this.pulse(1); this.card();
+  /* again, key: გვერდი თავიდან ჩაიტვირთა და იგივე თამაში იგივე კოდით იხსნება. key-თი სერვერი გვცნობს: კოდი ისევ ჩვენია */
+  async host(again, key) {
+    if (this.L || this.opening || G.mode !== 'play') return; this.opening = 1; const w = G.w, code = again || Link.code(); key ||= Link.code() + Link.code() + Link.code(); try {
+      const L = await Link.open({ host: 1, code, key, again: !!again }, { state: (p, o) => this.hear(p, o), gone: p => this.lost(p), up: v => this.linkUp(v), end: why => this.over(why), net: () => Online.reach() }); if (G.mode !== 'play' || G.w !== w || this.L) { L.close(); throw quietly(); }
+      this.clean(); this.L = L; this.code = code; this.key = key; this.epoch = Link.code(); for (const d of G.drops) d.id = 0; for (const m of G.mobs) m.nid = 0; G.net = 1; G.paused = false; this.pulse(1); this.card();
     } finally { this.opening = 0; }
   },
   /* ჩანაწერი გახსნილი თამაშების სიაში */
@@ -29,7 +30,7 @@ const Net = {
   hear(peer, o) {
     if (G.net !== 1 || !o || typeof o !== 'object' || typeof o.j !== 'string' || !/^[a-z0-9]{8,20}$/.test(o.j)) return; const j = o.j, no = this.no.get(j), now = performance.now(); if (no) { no.at = now; return; } let g = this.guests.get(j);
     if (!g) {
-      if (o.z) return; if (o.v !== NVER) { this.no.set(j, { why: 'version', at: now }); return; } if (this.guests.size >= NMAX - 1) { this.no.set(j, { why: 'full', at: now }); return; }
+      if (o.z) return; if (o.v !== NVER) { this.no.set(j, { why: 'version', at: now }); this.tell = 1; return; } /* თვლის, რომ უკვე შიგნითაა, ჩვენ კი აღარ გვახსოვს (დიდხანს არ იყო ან ჩვენი გვერდი ჩაიტვირთა თავიდან): თავიდან უნდა შემოვიდეს */ if (o.r) { this.no.set(j, { why: 'again', at: now }); this.tell = 1; return; } if (this.guests.size >= NMAX - 1) { this.no.set(j, { why: 'full', at: now }); this.tell = 1; return; }
       const used = new Set([...this.guests.values()].map(q => q.slot)); let slot = 1; while (used.has(slot)) slot++; g = { j, slot, rq: 0, k: 0, base: -1, miss: [], ready: 0, mate: null, xn: 0, id: Sync.clean(o.i), data: '', total: 0, want: [], sent: [], st: null }; this.guests.set(j, g); this.pack(g); this.card(); Online.changed();
     } g.peer = peer; g.in = o; g.at = now; g.off = 0;
   },
@@ -37,7 +38,7 @@ const Net = {
   /* ახალი მეგობრისთვის: სამყაროს სურათი ამ წამს. შემდეგი ამბები base+1 ნომრიდან მოჰყვება */
   async pack(g) {
     const w = G.w; if (!this.live) { this.live = 1; w.log = new Set(); w.wet = new Set(); this.meta(1); this.chests(1); this.next = this.seq + 1; } this.flush(); g.base = g.k = this.seq; const raw = Save.pack(w, null); for (const [id, d] of this.dropM) this.ev('d', this.dropOut(d, id)); this.whoS = ''; this.timeS = '';
-    const b = await Save.gz(raw); if (!this.guests.has(g.j) || !this.L) return; let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000)); g.data = btoa(s); g.size = this.L.max - 110; g.total = Math.ceil(g.data.length / g.size);
+    const b = await Save.gz(raw); if (!this.guests.has(g.j) || !this.L) return; let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000)); g.data = btoa(s); g.size = this.L.max - 110; g.total = Math.ceil(g.data.length / g.size); this.tell = 1;
   },
   part(g, say) {
     this.guests.delete(g.j); const m = g.mate; if (m) { m.dead = 1; G.mates = G.mates.filter(q => q !== m); if (say) this.wide(() => UI.msg(`${m.name} left the game`, 'dim')); } for (const d of G.drops) if (d.who === g.slot) { d.who = undefined; this.dropM.delete(d.id); this.ev('D', d.id); d.id = 0; } if (G.pet?.own === g.slot) G.pet.own = 0;
@@ -94,15 +95,15 @@ const Net = {
   /* ================= სტუმარი ================= */
   /* me: { name, look } ან სხვა სამყაროს გმირი. აბრუნებს [სამყარო, გმირი] */
   async join(code, step, me) {
-    this.stop(); this.clean(); const tok = this.joining = {}, on = () => { if (this.joining !== tok) throw quietly(); }; step('Looking for the game', .05); const c = $('[data-act="o-cancel"]'); if (c) c.hidden = false;
-    const open = Link.open({ code }, { cast: o => { if (this.in.length < 4000) this.in.push(o); }, up: v => this.linkUp(v), end: why => { this.fell = why; if (this.ready) this.over(why); } }); open.then(l => { if (this.joining !== tok) l.close(); }, () => 0); const L = await Promise.race([open, new Promise((ok, no) => { this.abort = () => no(quietly()); })]); on(); this.L = L; this.code = code; this.j = Link.code() + Link.code() + Link.code(); const id = Sync.ident({ name: me.name, look: me.look || { skin: 0, hair: 0, style: 0, top: 0 }, eq: {}, st: { luck: 0 } });
+    this.stop(); this.clean(); const tok = this.joining = {}, on = () => { if (this.joining !== tok) throw quietly(); }; step('Looking for your friend’s game', .05); const c = $('[data-act="o-cancel"]'); if (c) c.hidden = false;
+    const cb = { cast: o => { if (this.in.length < 4000) this.in.push(o); }, up: v => this.linkUp(v), end: why => { this.fell = why; if (this.ready) this.over(why); }, note: q => { if (this.joining === tok && !this.L) Online.wait(step, code, q); } }, open = Link.open({ code }, cb); open.then(l => { if (this.joining !== tok) l.close(); }, () => 0); const L = await Promise.race([open, new Promise((ok, no) => { this.abort = () => { cb.off = 1; cb.quit?.(); no(quietly()); }; })]); on(); this.L = L; this.code = code; this.j = Link.code() + Link.code() + Link.code(); const id = Sync.ident({ name: me.name, look: me.look || { skin: 0, hair: 0, style: 0, top: 0 }, eq: {}, st: { luck: 0 } });
     let t0 = performance.now(), n = -1, sent = 0; step('Waiting for the host', .1); for (let q = 0; ; q++) {
-      await nap(q ? 14 : 0); on(); L.poll(); this.recv(); if (this.fell) throw new Error(this.fell); const now = performance.now(), want = []; if (this.total) { let have = 0; for (let i = 0; i < this.total; i++) if (this.got[i]) have++; else if (want.length < 60) want.push(i); if (have !== n) { n = have; t0 = now; step('Receiving the world', .12 + .7 * have / this.total); } if (have === this.total) break; } if (now - t0 > 30000) throw new Error('noanswer'); if (now - sent > 105) { sent = now; const S = { v: NVER, j: this.j, k: this.k, i: id }, m = this.missing(); if (want.length) S.w = want; if (m.length) S.m = m; L.state(S); }
+      await nap(q ? 14 : 0); on(); L.poll(); this.recv(); if (this.fell) throw new Error(this.fell); const now = performance.now(), want = []; if (this.total) { let have = 0; for (let i = 0; i < this.total; i++) if (this.got[i]) have++; else if (want.length < 60) want.push(i); if (have !== n) { n = have; t0 = now; step('Receiving the world', .12 + .7 * have / this.total); } if (have === this.total) break; } /* გზა გაწყდა: კავშირი მას თვითონ ეძებს და თავისი დრო აქვს (js/net/far.js) */ if (L.via === 0) t0 = now; if (now - t0 > 30000) throw new Error('noanswer'); if (now - sent > 105) { sent = now; const S = { v: NVER, j: this.j, k: this.k, i: id }, m = this.missing(); if (want.length) S.w = want; if (m.length) S.m = m; L.state(S); }
     }
     step('Opening the world', .86); const s = atob(this.got.join('')), b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); this.got = []; const { w } = Save.unpack(await Save.un(b)); on(); const old = w.meta.id && await Save.guestOf(w.meta.id); on(); G.net = 2; w.meta.found ??= {}; return [w, { ...(old || me), name: me.name, look: me.look }];
   },
   entered() {
-    const w = G.w, p = G.p; this.ready = 1; this.heard = performance.now(); this.lastT = -1; w.still = 1; w.act.length = 0; w.fallq.length = 0; w.log = new Set(); if (Phys.hitX(w, p.x, p.y, p.w, p.h)) p.goto(w.meta.spawnX + 3, w.meta.py - 1); this.pulse(1); Online.changed(); UI.quest();
+    const w = G.w, p = G.p; this.ready = 1; this.heard = this.now = performance.now(); this.lastT = -1; w.still = 1; w.act.length = 0; w.fallq.length = 0; w.log = new Set(); if (Phys.hitX(w, p.x, p.y, p.w, p.h)) p.goto(w.meta.spawnX + 3, w.meta.py - 1); this.pulse(1); Online.changed(); UI.quest();
   },
   /* თხოვნა მასპინძელს: იგზავნება, სანამ პასუხი არ დადასტურდება */
   req(type, ...a) { if (G.net !== 2 || !this.L) return 0; const q = [++this.rq, type, ...a]; this.out.push({ q, s: bytes(q) + 1, sent: 0 }); return this.rq; },
@@ -121,7 +122,7 @@ const Net = {
 
   /* ================= ყოველი ნაბიჯი ================= */
   tick(p) {
-    if (!this.L) return; this.now = performance.now(); this.L.poll(); if (!this.L) return; this.recv(); if (!this.L || G.mode !== 'play') return; if (G.net === 2 && this.now - this.heard > 26000) { this.over('lost'); return; }
+    if (!this.L) return; { /* ტელეფონმა ჩვენი გვერდი გააჩერა: სხვები ამ დროს არ გვიღალატებდნენ */ const now = performance.now(), gap = now - this.now; this.now = now; if (gap > 2500) { this.heard += gap; for (const g of this.guests.values()) { g.at += gap; if (g.off) g.off += gap; } } } this.L.poll(); if (!this.L) return; this.recv(); if (!this.L || G.mode !== 'play') return; if (G.net === 2 && this.now - this.heard > (this.L.wait || 26000)) { this.over('lost'); return; }
     this.fx = this.live || G.net === 2 ? 1 : 0; p.tick(Input.poll()); this.fx = 0; if (G.mode !== 'play' || !G.net) return; const v = UI.view, n = v && ['talk', 'shop', 'smith'].includes(v.k) ? v.o.n : null; if (n) { n.talk = 40; if (G.net === 2 && G.tick % 20 === 0) this.req('n', NPCK.indexOf(n.k)); }
     if (G.net === 1) this.hostTick(); else this.guestTick(p); for (const q of G.mates) q.go(); if (G.net === 1) { if (this.live) this.scan(); this.sendH(); } else { this.scanC(); this.sendC(); }
   },
@@ -138,7 +139,7 @@ const Net = {
   cast(P) { this.tok--; this.L.cast(P); },
   sendH() {
     const L = this.L, t = G.tick; this.tok = Math.min(L.burst, this.tok + L.rate / 60); if (!this.guests.size && !this.no.size) return; if (this.log.size && t % 30 === 0) { let lo = this.seq; for (const g of this.guests.values()) { if (this.log.size > 9000 && g.k < this.seq - 8000) { this.no.set(g.j, { why: 'behind', at: this.now }); this.part(g, 0); continue; } lo = Math.min(lo, g.k); } for (const n of this.log.keys()) { if (n > lo) break; this.log.delete(n); } }
-    if (L.solo) { this.solo(); return; } if (t % L.every === 0 && this.tok >= 1) this.packet(1); let n = 0; while (this.tok >= 6 && n++ < 3) if (this.due()) this.packet(0); else if (!this.chunk()) break;
+    if (L.solo) { this.solo(); return; } /* სანამ სამყარო მეგობართან მიდის და ჯერ არავინ თამაშობს, ადგილი მის ნაწილებს რჩება; ახალი პასუხი (tell) კი მაშინვე მიდის */ if (this.tok >= 1 && (this.tell || t % (G.mates.length ? L.every : L.every * 4) === 0)) { this.tell = 0; this.packet(1); } let n = 0; while (this.tok >= 6 && !L.busy && n++ < 3) if (this.due()) this.packet(0); else if (!this.chunk()) break;
   },
   /* ერთი პაკეტი ერთ ჯერზე: შემდეგი წინას მხოლოდ მაშინ ცვლის, როცა მართლა საჭიროა, თორემ სტუმარი ვერ მოასწრებს წაკითხვას */
   solo() { const dt = this.now - this.lone, play = G.mates.length; if (dt < 46) return; if (play && (this.odd = !this.odd)) this.packet(1); else if (this.due()) this.packet(0); else if (!this.chunk()) { if (dt < (play ? 90 : 240)) { this.odd = false; return; } this.packet(1); } this.lone = this.now; },
@@ -165,8 +166,8 @@ const Net = {
   recv() {
     if (G.net === 1) { for (const g of [...this.guests.values()]) { const o = g.in; g.in = null; if (o) this.fromGuest(g, o); if ((g.off && this.now - g.off > 9000) || this.now - g.at > 24000 || (g.bye && this.now - g.at > 60)) this.part(g, 1); } return; }
     const Q = this.in; this.in = []; if (Q.length) this.heard = performance.now(); let S = null; const X = []; for (const P of Q) {
-      if (!P || typeof P !== 'object' || (this.epoch && P.g !== this.epoch)) continue; if (Array.isArray(P.o)) for (const o of P.o) if (Array.isArray(o) && o[0] === this.j) { if (o[1] < 0) { this.fell = String(o[2]).slice(0, 12); if (this.ready) { this.over(this.fell); return; } } else if (!this.epoch && typeof P.g === 'string') { this.epoch = P.g; this.slot = int(o[1], 1, 7, 1); this.k = this.ap = this.hi = int(o[2], 0, 1e12); this.total = int(o[3], 1, 9000, 1); } }
-      if (!this.epoch) continue; if (Array.isArray(P.w)) { const [j, i, s] = P.w; if (j === this.j && Number.isInteger(i) && i >= 0 && i < this.total && typeof s === 'string') this.got[i] = s; continue; } if (Array.isArray(P.a)) for (const a of P.a) if (Array.isArray(a) && a[0] === this.slot) while (this.out.length && this.out[0].q[0] <= a[1]) this.out.shift();
+      if (!P || typeof P !== 'object') continue; if (Array.isArray(P.o)) for (const o of P.o) if (Array.isArray(o) && o[0] === this.j) { if (o[1] < 0) { this.fell = String(o[2]).slice(0, 12); if (this.ready) { this.over(this.fell); return; } } else if (!this.epoch && typeof P.g === 'string') { this.epoch = P.g; this.slot = int(o[1], 1, 7, 1); this.k = this.ap = this.hi = int(o[2], 0, 1e12); this.total = int(o[3], 1, 9000, 1); } }
+      if (!this.epoch || P.g !== this.epoch) continue; if (Array.isArray(P.w)) { const [j, i, s] = P.w; if (j === this.j && Number.isInteger(i) && i >= 0 && i < this.total && typeof s === 'string') this.got[i] = s; continue; } if (Array.isArray(P.a)) for (const a of P.a) if (Array.isArray(a) && a[0] === this.slot) while (this.out.length && this.out[0].q[0] <= a[1]) this.out.shift();
       if (Array.isArray(P.e)) for (const e of P.e) if (Array.isArray(e) && Number.isInteger(e[0]) && e[0] > this.k) this.inbox.set(e[0], e); if (Number.isInteger(P.n)) this.hi = Math.max(this.hi, P.n); if (P.t > this.lastT && P.h) { S = P; this.lastT = P.t; this.mobsIn(P); } if (Array.isArray(P.x)) X.push(...P.x);
     }
     while (this.inbox.has(this.k + 1)) this.k++; if (!this.ready) return; while (this.ap < this.k) { const e = this.inbox.get(++this.ap); this.inbox.delete(this.ap); try { this.apply(e); } catch (x) { console.error(x); } if (!this.L) return; }
@@ -244,7 +245,7 @@ const Net = {
     const p = G.p; if (!this.L) return; if (G.net === 2 && p) { for (let i = 1; i < 8; i++) { const k = 'wing' + i, n = p.inv.count(k); if (n) { p.inv.take(k, n); Drops.add(p.cx, p.cy - 6, k, n, { vx: 0 }); } } this.leaving = 1; await nap(420); } else if (G.net === 1 && this.live) { this.ev('Z'); await nap(350); }
   },
   stop(keep) {
-    this.joining = null; const L = this.L; this.L = null; if (L) L.close(); this.pulse(0); const was = G.net; if (!was) return; this.fx = 0; if (!keep) G.net = 0; for (const m of G.mates) m.dead = 1; G.mates = []; G.tgt = null; const w = G.w; if (w) { w.log = w.wet = null; w.still = 0; } if (was === 1) for (const d of G.drops) { d.id = 0; d.who = undefined; } this.guests?.clear(); this.live = 0; this.fast = 0;
+    const L = this.L; this.L = null; if (L) L.close(); else if (this.joining) this.abort?.(); this.joining = null; this.pulse(0); const was = G.net; if (!was) return; this.fx = 0; if (!keep) G.net = 0; for (const m of G.mates) m.dead = 1; G.mates = []; G.tgt = null; const w = G.w; if (w) { w.log = w.wet = null; w.still = 0; } if (was === 1) for (const d of G.drops) { d.id = 0; d.who = undefined; } this.guests?.clear(); this.live = 0; this.fast = 0;
   },
   /* „გაუქმება“ შესვლისას */
   cancel() { if (!this.joining || G.net) return; this.joining = null; this.abort?.(); },

@@ -211,7 +211,7 @@ kbd { display: inline-grid; place-items: center; min-width: 24px; height: 24px; 
 .cols { display: flex; gap: 26px; align-items: flex-start; }
 .pane h3 { margin-bottom: 8px; }
 .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 10px; }
-.note { color: var(--dust); font-size: 13.5px; max-width: 46ch; line-height: 1.5; }
+.note { color: var(--dust); font-size: 13.5px; max-width: 46ch; line-height: 1.5; } .fine { color: var(--dust); font-size: 12.5px; line-height: 1.4; margin-top: 10px; -webkit-user-select: text; user-select: text; } .two { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
 .tabs { display: none; }
 .eqp { width: calc(var(--sl) * 4 + 8px); }
 .doll { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
@@ -298,6 +298,8 @@ kbd { display: inline-grid; place-items: center; min-width: 24px; height: 24px; 
 #inst { display: none; position: fixed; z-index: 55; top: calc(12px + var(--t)); left: calc(68px + var(--l)); } #fs[hidden] ~ #inst { left: calc(14px + var(--l)); } #menu.m-title ~ #inst { display: inline-flex; }
 .steps { display: grid; gap: 14px; margin-bottom: 14px; } .steps li { display: grid; grid-template-columns: 44px 1fr; gap: 14px; align-items: center; line-height: 1.45; } .steps .gl { width: 36px; height: 36px; } .steps img { width: 44px; height: 44px; border-radius: 10px; } .m-install .note { max-width: none; }
 /* claude.ai-ზე ჩნდება, სხვაგან დამალულია */
+/* ვერსია: ღილაკების ქვეშ, განიერ ეკრანზე კი კუთხეში, რომ არაფერს დაეფაროს */
+.ver { margin-top: 2px; font-size: 12.5px; text-shadow: 1px 0 0 var(--ink), -1px 0 0 var(--ink), 0 -1px 0 var(--ink), 0 1px 0 var(--ink), 0 0 5px var(--ink); pointer-events: none; } @media (orientation: landscape) { .ver { position: fixed; left: calc(14px + var(--l)); bottom: calc(8px + var(--b)); } }
 .m-title claude-share { position: absolute; z-index: 3; top: calc(12px + var(--t)); right: calc(12px + var(--r)); }
 .m-title .logo { position: relative; z-index: 2; margin: calc(-34 * var(--px)) 0 calc(-9 * var(--px)); }
 .grow i { animation: wing .5s cubic-bezier(.2, .9, .3, 1.25) both; animation-delay: calc(.25s + var(--i) * .13s); } .grow b { animation: wing .4s both; }
@@ -316,7 +318,7 @@ kbd { display: inline-grid; place-items: center; min-width: 24px; height: 24px; 
 fieldset { border: 0; padding: 0; margin: 0 0 12px; min-width: 0; } legend { font: 700 17px/1.3 var(--serif); color: var(--sun); padding: 0; margin-bottom: 6px; }
 .opt { display: grid; grid-template-columns: 22px 1fr; gap: 10px; align-items: center; padding: 5px 10px 5px 6px; border-left: 4px solid transparent; } .opt:has(:checked) { background: #ffffff12; border-color: var(--sun); } .opt input { width: 20px; height: 20px; margin: 0; accent-color: var(--pome); } .opt span { display: grid; } .opt small { color: var(--dust); line-height: 1.35; }
 .load { display: grid; justify-items: center; gap: 10px; text-align: center; } .load .bj i { opacity: .14; filter: grayscale(1); transition: opacity .3s, filter .3s; } .load .bj i.lit { opacity: 1; filter: none; }
-.m-loading, .m-loading.over { background: var(--night) !important; } .step { font: 700 22px/1.3 var(--serif); color: var(--sun); } .tip { max-width: 44ch; color: var(--dust); font-size: 15.5px; }
+.m-loading, .m-loading.over { background: var(--night) !important; } .step { font: 700 22px/1.3 var(--serif); color: var(--sun); } .tip { max-width: 44ch; color: var(--dust); font-size: 15.5px; } .load .fine { margin: 2px 0 0; min-height: 1.4em; }
 .rng { display: grid; grid-template-columns: 90px 1fr 46px; gap: 12px; align-items: center; min-height: 38px; } .rng input { width: 100%; accent-color: var(--gold); } .rng output { text-align: right; font-variant-numeric: tabular-nums; color: var(--dust); }
 .seg { display: grid; gap: 4px; margin-bottom: 10px; font-size: 14px; } .seg > div { display: flex; flex-wrap: wrap; } .seg button { padding: 7px 12px; background: #160e1c; border: 2px solid #5a3844; margin: 0 -2px -2px 0; font-weight: 600; font-size: 13.5px; min-height: 38px; } .seg .on { background: var(--pome); border-color: var(--gold); position: relative; } .seg button:hover:not(.on) { background: #3a2230; }
 .keys { display: grid; grid-template-columns: auto 1fr; gap: 7px 14px; align-items: center; font-size: 14px; } .keys dt { display: flex; gap: 4px; justify-content: flex-end; }
@@ -356,7 +358,7 @@ fieldset { border: 0; padding: 0; margin: 0 0 12px; min-width: 0; } legend { fon
   .v-inv[data-tab="eq"] .cols > .eqp { display: grid !important; grid-template-columns: 300px 1fr; gap: 4px 30px; max-width: none; } .eqp .stats { grid-area: 1 / 2 / 5 / 3; margin: 0; } #panel { max-width: calc(100vw - 16px - var(--l) - var(--r)); }
 }
 /* 800×360: ასეთია ბევრი ტელეფონი */
-@media (max-height: 400px) and (orientation: landscape) { #minimap { height: 54px; } #side { gap: 4px; } #side .top { row-gap: 3px; } .keys2 button { height: 36px; } #quest { padding: 0; } .m-invite .folks li { min-height: 46px; padding: 2px; } .m-invite .folks canvas { margin: -14px 0 -10px; } .m-invite h3 { margin-bottom: 6px; } }
+@media (max-height: 400px) and (orientation: landscape) { .load { gap: 7px; } .load .bj { width: calc(64 * var(--px)); height: calc(64 * var(--px)); } .load .tip { max-width: 62ch; } #minimap { height: 54px; } #side { gap: 4px; } #side .top { row-gap: 3px; } .keys2 button { height: 36px; } #quest { padding: 0; } .m-invite .folks li { min-height: 46px; padding: 2px; } .m-invite .folks canvas { margin: -14px 0 -10px; } .m-invite h3 { margin-bottom: 6px; } }
 /* კლავიატურა გახსნილია და ეკრანის ზოლი დარჩა: მასში ის უნდა ჩანდეს, რასაც წერენ */
 @media (max-height: 260px) { .touch #touch, .touch #side, .touch #hot, .touch #vit { visibility: hidden; } .touch #chat.on { top: calc(6px + var(--t)); } .sheet > header { display: none; } .sheet > .acts { position: static; } }
 @media (max-width: 760px) and (orientation: portrait) { #place { top: 46%; } .m-create .cols, .m-help .cols, .m-settings .cols, .m-online .cols, .m-invite .cols { flex-direction: column; gap: 4px; } .m-help .cols { gap: 16px; } .look { grid-template-columns: 1fr; gap: 3px; } .look > span:not(:first-child) { margin-top: 5px; } .look .bt { margin-top: 8px; } .sheet .cols > section { width: 100%; } }
