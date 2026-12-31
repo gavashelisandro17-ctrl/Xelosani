@@ -64,7 +64,7 @@ const UI = {
 
   /* ---- რა შეიძლება აქ გაკეთდეს ---- */
   prompt(p) {
-    const e = this.el.prompt, off = this.view || this.modal || p.dead || G.sleep || bossNear(); let u = null; if (!off) { if (every(4) || this.near === undefined) this.near = p.findUse(Input.touch || Input.padOn ? null : { ...Input.I, aim: 1 }); u = this.near; } this.set('actn', u ? u.n : '', v => { const a = this.el.tact; a.classList.toggle('off', !v); $('span', a).textContent = v || 'Use'; }); if (!u || Input.touch) { if (!e.hidden) e.hidden = true; return; } if (e.hidden) e.hidden = false; this.set('prm', u.n, v => e.innerHTML = `<kbd>${Input.padOn ? 'B' : 'E'}</kbd>${esc(v)}`); const [x, y] = this.toScreen(u.x, u.y); e.style.transform = `translate(${Math.round(x)}px,${Math.round(y - 10)}px) translate(-50%,-100%)`;
+    const e = this.el.prompt, off = this.view || this.modal || p.dead || G.sleep || bossNear(); let u = null; if (!off) { if (every(4) || this.near === undefined) this.near = p.findUse(Input.touch || Input.padOn ? null : { ...Input.I, aim: 1 }); u = this.near; } this.set('actn', u ? u.n : '', v => { const a = this.el.tact; a.classList.toggle('off', !v); $('span', a).textContent = v || 'Use'; }); if (!u || Input.touch) { this.pr = null; if (!e.hidden) e.hidden = true; return; } if (e.hidden) e.hidden = false; this.set('prm', u.n, v => { e.innerHTML = `<kbd>${Input.padOn ? 'B' : 'E'}</kbd>${esc(v)}`; this.prS = [e.offsetWidth, e.offsetHeight]; }); const [x, y] = this.toScreen(u.x, u.y); this.pr = [x, y - 10, ...this.prS]; e.style.transform = `translate(${Math.round(x)}px,${Math.round(y - 10)}px) translate(-50%,-100%)`;
   },
 
   /* ---- შეხებით მართვა ---- */

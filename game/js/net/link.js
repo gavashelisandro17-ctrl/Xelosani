@@ -7,7 +7,7 @@
    cb: state(peer, o) · cast(o) · gone(peer) · up(1|0) · end(მიზეზი) */
 const CODEC = 'abcdefghjkmnpqrstuvwxyz23456789';
 const Link = {
-  room: null, roomP: null,
+  room: null, roomP: null, mine: null,
   kind() { return window.claude?.use ? 'room' : /^https?:$/.test(location.protocol) ? 'ws' : 'none'; },
   code() { const a = crypto.getRandomValues(new Uint32Array(5)); return [...a].map(v => CODEC[v % CODEC.length]).join(''); },
   clean(s) { const c = String(s || '').toLowerCase().replace(/^.*play-/, '').replace(/[^a-z0-9]/g, ''); return c.length === 5 && [...c].every(q => CODEC.includes(q)) ? c : ''; },
@@ -20,23 +20,25 @@ const Link = {
   getRoom() { return this.roomP ??= Promise.resolve(window.claude?.use?.('room')).then(r => { if (!r) this.roomP = null; return this.room = r || null; }, () => { this.roomP = null; return null; }); },
   async viaRoom(o, cb) {
     const base = await this.getRoom(); if (!base) throw new Error('noroom'); let R; try { R = await base.join('g-' + o.code); } catch (e) { throw new Error(e?.code === 'not_permitted' ? 'denied' : 'noroom'); }
-    let dead = 0, host = null, heard, last = new Map(), seen = new Map(), down = 0, up = 1; const t0 = performance.now(), end = why => { if (dead) return; dead = 1; try { R.leave().catch(() => 0); } catch { /* უკვე დახურულია */ } if (o.host) base.presence({ g: null }).catch(() => 0); cb.end?.(why); }, bad = e => end(e?.code === 'not_granted' || e?.code === 'not_permitted' ? 'denied' : 'lost');
+    let dead = 0, host = null, heard, last = new Map(), seen = new Map(), down = 0, up = 1, card = null, beat = 0, beatT = 0; const t0 = performance.now(), off = () => { dead = 1; try { R.leave().catch(() => 0); } catch { /* უკვე დახურულია */ } if (!o.host) return; if (Link.mine === L) Link.mine = null; const f = () => { if (!Link.mine) base.presence({ g: null }).catch(() => 0); }; for (const t of [0, 1500, 4500]) setTimeout(f, t); }, end = why => { if (dead) return; off(); cb.end?.(why); }, bad = e => end(e?.code === 'not_granted' || e?.code === 'not_permitted' ? 'denied' : 'lost');
     const L = {
       kind: 'room', host: !!o.host, every: 5, rate: 30, burst: 45, max: 3800, id: '',
       /* ვისაც გვერდზე მხოლოდ ნახვის უფლება აქვს, შეტყობინებას ვერ აგზავნის, თავის მდგომარეობას კი აჩვენებს: ისიც მასპინძლობს, ოღონდ ნელა */
       solo: 0, cast(d) { if (dead) return; if (L.solo) { R.presence({ h: d }).catch(() => 0); return; } R.emit('m', d).catch(e => { if (e?.code === 'not_permitted') L.solo = 1; else if (e?.code && !['upstream_error', 'invalid_argument'].includes(e.code)) end('lost'); }); },
       state(d) { if (!dead) R.presence({ n: d }).catch(() => 0); },
-      info(g) { if (!dead) base.presence({ g }).catch(() => 0); },
+      info(g) { card = g; if (!dead) base.presence({ g }).catch(() => 0); },
+      /* შეტყობინება შეიძლება დაიკარგოს: „აქ ვარ“ და თამაშის ბარათი ყოველ სამ წამში მეორდება */
+      again(now) { if (now - beatT < 3000) return; beatT = now; beat = (beat + 1) % 10; if (!L.solo) R.presence({ host: 1, b: beat }).catch(() => 0); if (card) base.presence({ g: { ...card, b: beat } }).catch(() => 0); },
       drop() { /* ოთახიდან ვერავის გავუშვებთ: მასპინძელი უბრალოდ აღარ უსმენს */ },
-      close() { dead = 1; try { R.leave().catch(() => 0); } catch { /* უკვე დახურულია */ } if (o.host) base.presence({ g: null }).catch(() => 0); },
+      close() { if (!dead) off(); },
       /* ყოველ ნაბიჯზე: ვინ არის აქ და რა შეცვალა. დამალულ ჩანართში onPeers დუმს, ეს კი მუშაობს */
       poll() {
         if (dead) return; const now = performance.now(), on = R.connected(); if (!on) { down ||= now; if (up && now - down > 2000) { up = 0; cb.up?.(0); } } else { down = 0; if (!up) { up = 1; cb.up?.(1); } }
         const P = R.peers(), here = new Set(); for (const q of P) { if (q.sameTab) { L.id = q.peer; continue; } here.add(q.peer); if (o.host) { if (last.get(q.peer) !== q) { last.set(q.peer, q); if (q.presence.n) cb.state(q.peer, q.presence.n); } } else { if (!host && q.presence.host === 1) host = q.peer; const h = q.presence.h; if (q.peer === host && h && h !== heard) { heard = h; cb.cast(h); if (dead) return; } } }
-        if (o.host) { for (const k of last.keys()) if (!here.has(k)) { last.delete(k); cb.gone?.(k); } } else if (host) { if (here.has(host)) seen.set(host, now); else if (on && now - (seen.get(host) || t0) > 9000) end('left'); } else if (on && now - t0 > 14000) end('nogame');
+        if (o.host) { L.again(now); for (const k of last.keys()) if (!here.has(k)) { last.delete(k); cb.gone?.(k); } } else if (host) { if (here.has(host)) seen.set(host, now); else if (on && now - (seen.get(host) || t0) > 9000) end('left'); } else if (on && now - t0 > 14000) end('nogame');
       },
     };
-    if (o.host) { R.on('m', () => 0, bad); await R.presence({ host: 1 }); } else R.on('m', m => { if (dead || m.sameTab) return; if (!host) { const q = R.peers().find(v => v.peer === m.peer); if (q?.presence.host !== 1) return; host = m.peer; } if (m.peer === host) cb.cast(m.data); }, bad);
+    if (o.host) { Link.mine = L; R.on('m', () => 0, bad); await R.presence({ host: 1 }); } else R.on('m', m => { if (dead || m.sameTab) return; if (!host) { const q = R.peers().find(v => v.peer === m.peer); if (q?.presence.host !== 1) return; host = m.peer; } if (m.peer === host) cb.cast(m.data); }, bad);
     return L;
   },
   /* გახსნილი თამაშების სია: მხოლოდ claude.ai-ზე, სადაც ერთმანეთს ვხედავთ */
