@@ -20,7 +20,13 @@ def ding(at): add(at, bell(88), .16, -.2); add(at+.14, bell(84), .16, .2)
 # 0–2.5: გაჩერებული ლიფტი
 t = t_(2.5); hum = (np.sin(2*np.pi*50*t)+.5*np.sin(2*np.pi*100*t)+.25*np.sin(2*np.pi*150*t))*np.minimum(1, t*4)
 flick = (np.sin(2*np.pi*7.3*t)*np.sin(2*np.pi*3.1*t) > .1); add(0, hum*(.35+.65*low(flick.astype(float), 60)), .11)
-for a in (.35, .95, 1.55): add(a, low(rng.normal(size=int(R*.18)), 420)*np.exp(-t_(.18)*26), 1.3)
+for a in (.35, .95, 1.55): add(a, low(rng.normal(size=int(R*.18)), 420)*np.exp(-t_(.18)*26), 4); add(a, kick(), .35)
+def motor(d):  # კარის ძრავი: ადის და ჩერდება
+    t = t_(d); p = 2*np.pi*np.cumsum(95+75*np.sin(np.pi*t/d))/R; x = rng.normal(size=len(t))
+    return (np.sin(p)+.5*np.sin(2*p)+.3*np.sin(3*p)+1.2*(low(x, 1500)-low(x, 300)))*np.sin(np.pi*t/d)**.7
+for a in (.5, 1.1, 1.7): add(a, motor(.36), .2)
+add(2.3, low(rng.normal(size=int(R*.14)), 300)*np.exp(-t_(.14)*30), 3.4)
+for a in (2.36, 2.46, 2.5): add(a, hat()+low(rng.normal(size=int(R*.06)), 2500)*np.exp(-t_(.06)*90), .4)  # შუქის რელე
 add(1.9, whoosh(.65), .5)
 # 2.5–14.5: მოძრაობა, 120 bpm
 CH = [(57, 60, 64, 67), (53, 57, 60, 64), (48, 55, 60, 64), (55, 59, 62, 67)]
