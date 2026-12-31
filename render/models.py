@@ -2,6 +2,7 @@
 import sys, os; sys.path.insert(0, os.path.dirname(__file__))
 from kit import *
 ID, VIEW, W, H, SPP, OUT = sys.argv[1], sys.argv[2], *map(int, sys.argv[3:6]), sys.argv[6]
+NUM = sys.argv[7] if len(sys.argv) > 7 else '4'  # სართული პანორამული ლიფტის ტაბლოზე
 reset()
 def floor(m, s=1, n=5, d=8):
     g = .0025
@@ -24,7 +25,7 @@ if ID == 'city':      # საცხოვრებელი კორპუს�
     area((-3, -5.5, 2), (0, -1, 1), 2, 70, (.85, .92, 1)); world('apartment', .5)
 elif ID == 'panorama':  # მინის ლიფტი
     w, d, dw = 1.4, 1.5, .9; P = pal(frame=metal('fr', '4b4f53', .28), floor=stone('gr', '6b6d6f', '4a4c4e', 'a5a7a9', 2, .1), jamb=metal('fr', '4b4f53', .28))
-    cabin(P, w, d, 2.35, dw, dict(glass=1, ceil='spots', floors=6, lit='4', floor='4', grid=(2, 2), warm='fff0dc')); side = False; spec = None
+    cabin(P, w, d, 2.35, dw, dict(glass=1, ceil='spots', floors=6, lit=NUM, floor=NUM, grid=(2, 2), warm='fff0dc')); side = False; spec = None
     fl = stone('fl', 'd9d8d4', 'c4c3bf', '9b9a96', .8, .06); floor(fl, 1.2, 6, 8)
     for i in range(-7, 8):
         for j in range(8): box(fl, i*1.2-.599, i*1.2+.599, 2.3+j*1.2, 2.3+(j+1)*1.2-.002, -.03, 0, 0)
@@ -100,7 +101,7 @@ o_ = doors(P, dw, .96 if VIEW == 'hall' else 1, side, 2.1)
 if side:   # ტელესკოპური კარი: ფრთები კედელში იმალება
     pass
 if spec: portal(P, dw, .13, num={'city': '5', 'clinic': '3', 'cargo': '2', 'home': '2', 'hotel': '7'}[ID], **spec)
-else: portal(P, dw, .13, num='4', wall=False)
+else: portal(P, dw, .13, num=NUM, wall=False)
 if VIEW == 'hall':  # კამერა თარაზულად, ვერტიკალები სწორი რჩება
     a, b, l = hall; setup(W, H, SPP, exp); camera((a[0]*.92, a[1]*.94, a[2]), (b[0], b[1], a[2]), l*1.16, (0, -.115 if ID != 'panorama' else -.02))
 else:

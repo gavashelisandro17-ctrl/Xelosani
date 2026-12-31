@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="ka"><meta charset="utf-8"><title>Ga-Lift: პოსტის სურათი, 1080×1350</title>
+<link rel="stylesheet" href="../css/style.css">
+<style>
+html,body{margin:0;background:#000}
+#ad{position:relative;width:540px;height:675px;overflow:hidden;background:#000;color:#fff}
+#ad>img{position:absolute;inset:0 0 auto;width:100%;height:675px;object-fit:cover}
+h1{position:absolute;left:32px;right:32px;top:30px;margin:0;font-size:55px;line-height:1;white-space:nowrap;text-shadow:0 2px 24px #000}
+#bar{position:absolute;inset:auto 0 0;background:#ffc40c;color:#17181a;padding:22px 32px 24px;display:grid;grid-template-columns:auto 1fr;align-items:end;gap:14px 24px}
+#bar .mark{height:49px}
+#bar b{font-size:54px;line-height:.9;font-weight:900;font-stretch:62.5%;text-align:right;white-space:nowrap}
+#bar p{grid-column:1/-1;margin:0;font-size:21px;font-weight:700;line-height:1.4}#bar small{display:block;font-size:16.5px;font-weight:600}
+</style>
+<div id="ad"><img id="bg"><h1>ლიფტი გაჩერდა?</h1><div id="bar"><b>555 27 72 33</b><p>ლიფტების მონტაჟი, სერვისი და ნაწილები<small>WhatsApp იმავე ნომერზე. თბილისი და შემოგარენი</small></p></div></div>
+<script>
+window.boot = async () => {
+  const bg = document.getElementById('bg'); bg.src = (new URLSearchParams(location.search).get('t') || 'T') + '/t215.png';
+  const m = new DOMParser().parseFromString(await (await fetch('../index.html')).text(), 'text/html').querySelector('.mark'); m.classList.remove('go');
+  document.getElementById('bar').prepend(m); await bg.decode(); await document.fonts.ready;
+};
+</script>
+</html>

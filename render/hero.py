@@ -1,7 +1,8 @@
 import sys, os; sys.path.insert(0, os.path.dirname(__file__))
 from kit import *
 W, H, SPP, OUT = int(sys.argv[1]), int(sys.argv[2]), int(sys.argv[3]), sys.argv[4]
-FR = [int(x) for x in sys.argv[5].split(',')] if len(sys.argv) > 5 else range(0, 56)
+FR = [float(x) for x in sys.argv[5].split(',')] if len(sys.argv) > 5 else range(0, 56)
+GEO = 'geo' in sys.argv[6:]  # მხოლოდ გეომეტრია: თითო პიქსელის წერტილი სცენაში (ad/tween.py-სთვის)
 N = 56
 reset()
 bronze = lambda n, r=.24, b='z': metal(n, 'b08a5b', r, b)
@@ -39,16 +40,34 @@ cam = camera((0, -6.2, 1.5), (0, 0, 1.35), 30)
 e = lambda t: t*t*(3-2*t); cl = lambda t: max(0, min(1, t))
 TALL = H > W  # ვერტიკალური კადრები რეკლამისთვის: N = 41, კამერა პირდაპირ შედის კაბინაში
 if TALL: N = 41
+def dark(on):  # ფოიეში შუქი ჩამქრალია, კაბინაში ანთია. კადრი 100+x: კარი x პროცენტით ღიაა, 200+x: იგივე პოსტერისთვის
+    global LIT, CAB
+    if 'LIT' not in globals():
+        LIT = [(o.data, o.data.energy) for o in C.scene.objects if o.type == 'LIGHT' and o.location.y < -.05]
+        CAB = [(o.data, o.data.energy) for o in C.scene.objects if o.type == 'LIGHT' and o.location.y >= -.05]
+    for l, p in LIT: l.energy = p*(.018 if on else 1)
+    for l, p in CAB: l.energy = p*(2.4 if on else 1)
+    for m, p in (('lin', 11), ('graze', 14)): next(n for n in D.materials[m].node_tree.nodes if n.type == 'BSDF_PRINCIPLED').inputs['Emission Strength'].default_value = .02 if on else p
+    next(n for n in C.scene.world.node_tree.nodes if n.type == 'BACKGROUND').inputs[1].default_value = .045 if on else 1.4
+    C.scene.view_settings.exposure = .55 if on else .1
+if GEO:
+    c = C.scene.cycles; c.samples = 1; c.use_adaptive_sampling = c.use_denoising = False; c.max_bounces = 0; c.pixel_filter_type = 'BOX'; c.filter_width = .01
+    v = C.view_layer; v.use_pass_position = v.use_pass_object_index = True; v.use_pass_combined = False
+    i = C.scene.render.image_settings; i.media_type = 'MULTI_LAYER_IMAGE'; i.file_format = 'OPEN_EXR_MULTILAYER'; i.color_depth = '32'; i.exr_codec = 'ZIP'
+    for i, o in enumerate(L):
+        for q in o.children: q.pass_index = 1+i % 2
 for f in FR:
     t = f/(N-1)
     k = e(cl((t-.16)/.36)); walk = e(cl(t/.80)); turn = e(cl((t-.66)/.34))
     for i, o in enumerate(L): o.location.x = (-1 if i % 2 == 0 else 1)*k*DW/2
     if TALL:
-        k = e(cl((t-.04)/.42)); y = -4.6+4.75*e(cl(t/.97))
+        dark(f >= 100)
+        k = f % 100/100 if f >= 100 else e(cl((t-.04)/.42)); y = -4.6+4.75*e(cl((f < 100)*t/.97)); t *= f < 100
         for i, o in enumerate(L): o.location.x = (-1 if i % 2 == 0 else 1)*k*DW/2
         look(cam, (0, y, 1.45), (0, y+3, 1.36)); cam.data.lens = 32-9*e(cl((t-.35)/.6))
-        shoot(f'{OUT}/t{f:03d}.png'); continue
+        if f >= 200: cam.data.lens = 27; cam.data.shift_y = -.197  # პოსტერი 4:5, იატაკი უფრო ჩანს
+        shoot(f'{OUT}/g{round(f*6):04d}.exr' if GEO else f'{OUT}/t{round(f):03d}.png'); continue
     y = -6.2+walk*6.72; x = -.22*turn; z = 1.5+.02*math.sin(walk*18)*(1-walk)
     a = turn*1.36; r = 3
     look(cam, (x, y, z), (x+r*math.sin(a), y+r*math.cos(a), z-.12+.10*turn)); cam.data.lens = 30-7*e(cl((t-.42)/.3))+2.5*e(cl((t-.74)/.26)); cam.data.shift_x = -.19*(1-e(cl(t/.42)))
-    shoot(f'{OUT}/h{f:03d}.png')
+    shoot(f'{OUT}/h{round(f):03d}.png')
