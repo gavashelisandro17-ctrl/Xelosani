@@ -12,6 +12,8 @@ test('სტუმარი იმავე სამყაროში შე�
   A.run(`hold('brick', 5)`); for (let i = 0; i < 20; i++) { A.run(`Object.assign(I0, { use: 1, useP: 1, ax: ${x * 16 + 8}, ay: ${y * 16 + 8} })`); all(1); } A.run('Object.assign(I0, { use: 0, useP: 0 })'); until(Q.P, `G.w.at(${x}, ${y}) === T.brick`); assert.equal(items(A, 'brick'), 4); assert.deepEqual(diffs(), [0, 0]);
   /* ორივე ერთ უჯრას ცვლის: ბოლოს ერთი აზრი რჩება */
   A.run(`G.w.set(${x + 3}, ${y - 1}, T.stone)`); B.run(`G.w.set(${x + 3}, ${y - 1}, T.brick)`); all(60); assert.deepEqual(diffs(), [0, 0]);
+  /* სტუმარი უჯრას ზედიზედ ორჯერ ცვლის და პირველის პასუხი მეორეს ეწევა: ბოლო რჩება */
+  for (let k = 8; k < 24; k++) { const at = `G.w.at(${x + 5}, ${y - 1})`, put = t => A.run(`G.w.set(${x + 5}, ${y - 1}, T.${t})`); put('stone'); all(k); put('dirt'); all(1); assert.equal(A.run(at + ' === T.dirt'), true, `მეორე ცვლილება დაიკარგა, ${k} ნაბიჯი`); until(Q.P, at + ' === T.dirt'); } assert.deepEqual(diffs(), [0, 0]);
   /* ნივთს ერთი იღებს */
   H.run(`Drops.add(G.mates[1].cx, G.mates[1].cy - 6, 'iron', 7, { vx: 0, vy: 0 })`); until([B], `G.p.inv.count('iron') === 7`); until(Q.P, 'G.drops.length === 0'); assert.deepEqual([H, A, B].map(p => items(p, 'iron')), [0, 0, 7]);
   /* გადაგდებული ნივთი სხვასთანაც ჩანს */

@@ -3,7 +3,13 @@
    გარსი აკეთებს იმას, რასაც ბრაუზერი ვერ შეძლებს: ტელეფონს სერვერად აქცევს, იმავე Wi-Fi-ზე თამაშებს პოულობს, ფაილს ინახავს და კოდს მეგობარს უგზავნის. */
 const App = {
   on: !!window.Droid, port: 0, wires: new Map(), near: new Map(), saving: null, looks: 0,
-  init() { if (!this.on) return; document.body.classList.add('app'); Object.assign(Full, { can: () => false, on: () => true, auto() {}, why: () => '' }); },
+  init() { if (!this.on) { this.keep(); return; } document.body.classList.add('app'); Object.assign(Full, { can: () => false, on: () => true, auto() {}, why: () => '' }); },
+
+  /* საიტიდან გახსნილი თამაში ტელეფონში რჩება (sw.js): მთავარ ეკრანზე დამატებული უინტერნეტოდაც იხსნება. claude.ai-ზე და http-ზე ეს აკრძალულია */
+  keep() {
+    if (window.claude || location.protocol !== 'https:') return; const f = async () => { try { const S = navigator.serviceWorker, r = await S.register('sw.js'), go = w => { if (w?.state === 'installed' && S.controller) w.postMessage('go'); }; go(r.waiting); r.addEventListener('updatefound', () => { const w = r.installing; w?.addEventListener('statechange', () => go(w)); }); } catch { /* ამ ბრაუზერში არ არის */ } };
+    if (document.readyState === 'complete') f(); else addEventListener('load', f); if (matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches) navigator.storage?.persist?.().catch(() => 0);
+  },
 
   /* გარსიდან მოსული ამბები: რაც ერთად დაგროვდა, ერთად მოდის */
   hear(L) { for (const [k, id, t] of L) if (k === 'found') this.found(t); else if (k === 'saved') { const f = this.saving; this.saving = null; f?.(id); } else { const w = this.wires.get(id); if (w) w.hear(k, t); else if (k === 'open') Droid.hang(id); } },

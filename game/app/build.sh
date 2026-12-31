@@ -18,6 +18,7 @@ trap 'rm -rf "$B"' EXIT
 mkdir -p "$B/gen" "$B/cls" "$B/assets/www"
 
 # თამაში ისეთივე, როგორიც ბრაუზერშია
+if command -v node >/dev/null; then node stamp.js; fi
 cp -r ../index.html ../manifest.webmanifest ../css ../fonts ../icons ../js "$B/assets/www/"
 # resources.arsc შეუკუმშავი უნდა იყოს: Android 11-დან სხვანაირი აპი არ დგება
 aapt package -f -0 arsc -M AndroidManifest.xml -S res -A "$B/assets" -I "$SDK" -J "$B/gen" -F "$B/a.apk"
