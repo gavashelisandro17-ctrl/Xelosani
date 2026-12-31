@@ -2,13 +2,28 @@
 /* ტელეფონის აპი (იხ. app/): იგივე თამაში Android-ის გარსში. window.Droid გარსის მხარეა; ბრაუზერში ის არ არსებობს და აქედან არაფერი ირთვება.
    გარსი აკეთებს იმას, რასაც ბრაუზერი ვერ შეძლებს: ტელეფონს სერვერად აქცევს, იმავე Wi-Fi-ზე თამაშებს პოულობს, ფაილს ინახავს და კოდს მეგობარს უგზავნის. */
 const App = {
-  on: !!window.Droid, port: 0, wires: new Map(), near: new Map(), saving: null, looks: 0,
-  init() { if (!this.on) { this.keep(); return; } document.body.classList.add('app'); Object.assign(Full, { can: () => false, on: () => true, auto() {}, why: () => '' }); },
+  on: !!window.Droid, port: 0, wires: new Map(), near: new Map(), saving: null, looks: 0, lock: null, miss: 0,
+  /* ios: iPhone ან iPad (ის თავს Mac-ად ასაღებს). home: თამაში მთავარი ეკრანიდანაა გახსნილი */
+  ios: /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), home: navigator.standalone === true, pad: () => !/iPhone|iPod/.test(navigator.userAgent),
+  init() { if (!this.on) { this.keep(); this.apple(); return; } document.body.classList.add('app'); Object.assign(Full, { can: () => false, on: () => true, auto() {}, why: () => '' }); },
 
   /* საიტიდან გახსნილი თამაში ტელეფონში რჩება (sw.js): მთავარ ეკრანზე დამატებული უინტერნეტოდაც იხსნება. claude.ai-ზე და http-ზე ეს აკრძალულია */
   keep() {
     if (window.claude || location.protocol !== 'https:') return; const f = async () => { try { const S = navigator.serviceWorker, r = await S.register('sw.js'), go = w => { if (w?.state === 'installed' && S.controller) w.postMessage('go'); }; go(r.waiting); r.addEventListener('updatefound', () => { const w = r.installing; w?.addEventListener('statechange', () => go(w)); }); } catch { /* ამ ბრაუზერში არ არის */ } };
-    if (document.readyState === 'complete') f(); else addEventListener('load', f); if (matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches) navigator.storage?.persist?.().catch(() => 0);
+    if (document.readyState === 'complete') f(); else addEventListener('load', f); if (this.home || matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches) navigator.storage?.persist?.().catch(() => 0);
+  },
+
+  /* iPhone-ზე App Store-ის გარეშე თამაში მხოლოდ ასე დგება: ბრაუზერის „Share“-დან მთავარ ეკრანზე. სათაურზე ღილაკი ნაბიჯებს აჩვენებს; claude.ai-ზე, http-ზე და სხვა გვერდის ჩარჩოში მას აზრი არ აქვს */
+  ask() { return this.ios && !this.home && !window.claude && location.protocol === 'https:' && window === window.top; },
+  apple() {
+    const b = UI.el.inst; b.hidden = !this.ask(); b.textContent = `Install on ${this.pad() ? 'iPad' : 'iPhone'}`;
+    /* დახურული კლავიატურა გვერდს ზოგჯერ აწეულს ტოვებს */ if (this.ios) addEventListener('focusout', () => setTimeout(() => { if (document.activeElement?.tagName !== 'INPUT') scrollTo(0, 0); }, 80));
+    if (navigator.wakeLock && matchMedia('(pointer: coarse)').matches) { addEventListener('touchend', () => this.awake(), { passive: true }); setInterval(() => this.awake(), 5000); }
+  },
+  /* თამაშისას ტელეფონის ეკრანი თავისით არ ქრება, თორემ სამყარო მეგობრებისთვისაც ჩერდება (აპში ამას გარსი უვლის). პაუზაზე მარტო მოთამაშის ეკრანი ისევ ისვენებს */
+  async awake() {
+    const v = !document.hidden && G.mode === 'play' && (!!G.net || !UI.menuOn), old = this.lock; if (v === !!old || (v && this.miss > 5)) return; if (!v) { this.lock = null; old.release?.().catch(() => 0); return; }
+    const me = this.lock = {}; try { const l = await navigator.wakeLock.request('screen'); if (this.lock !== me) { l.release().catch(() => 0); return; } this.lock = l; this.miss = 0; l.addEventListener('release', () => { if (this.lock === l) this.lock = null; }); } catch { this.miss++; if (this.lock === me) this.lock = null; }
   },
 
   /* გარსიდან მოსული ამბები: რაც ერთად დაგროვდა, ერთად მოდის */

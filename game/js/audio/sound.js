@@ -4,10 +4,10 @@
 const SRATE = 32000;
 const Snd = {
   ctx: null, vol: { master: .8, sfx: .8, music: .6 }, buf: {}, last: {}, live: 0, amb: {},
-  /* პირველი შეხებისას იხსნება: ბრაუზერი ხმას სხვანაირად არ უშვებს */
+  /* პირველი შეხებისას იხსნება: ბრაუზერი ხმას სხვანაირად არ უშვებს. ზარის ან სხვა აპის მერე iPhone-ზე „interrupted“ რჩება და ისიც აქ ბრუნდება */
   init() {
-    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; } const A = window.AudioContext || window.webkitAudioContext; if (!A) return; let c; try { c = new A({ latencyHint: 'interactive' }); } catch (e) { return; }
-    this.ctx = c; this.wire(c); this.setVol(); if (c.state === 'suspended') c.resume(); Music.start();
+    if (this.ctx) { if (this.ctx.state !== 'running') this.ctx.resume().catch(() => 0); return; } const A = window.AudioContext || window.webkitAudioContext; if (!A) return; let c; try { c = new A({ latencyHint: 'interactive' }); } catch (e) { return; }
+    this.ctx = c; this.wire(c); this.setVol(); if (c.state === 'suspended') c.resume().catch(() => 0); Music.start();
   },
   wire(c) {
     const g = v => { const n = c.createGain(); n.gain.value = v; return n; }, lim = c.createDynamicsCompressor(); lim.threshold.value = -9; lim.knee.value = 9; lim.ratio.value = 8; lim.attack.value = .004; lim.release.value = .18; this.out = g(1); this.out.connect(lim); lim.connect(c.destination);
@@ -16,7 +16,7 @@ const Snd = {
   },
   impulse(c) { const S = c.sampleRate, n = Math.floor(S * 2.1), b = c.createBuffer(2, n, S), r = new RNG(77); for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch); let l = 0; for (let i = 0; i < n; i++) { const t = i / n, k = .55 - t * .42; l += ((r.next() * 2 - 1) - l) * k; d[i] = l * Math.pow(1 - t, 3.2) * (i < 300 ? i / 300 : 1) * .42; } } return b; },
   setVol() { if (!this.ctx) return; const v = this.vol, q = x => x * x; this.out.gain.value = q(v.master) * 1.2; this.sfxBus.gain.value = q(v.sfx) * 1.1; this.ambBus.gain.value = q(v.sfx) * .8; this.musBus.gain.value = q(v.music) * 1.7; },
-  suspend(s) { if (!this.ctx) return; if (s) this.ctx.suspend(); else this.ctx.resume(); },
+  suspend(s) { if (!this.ctx) return; (s ? this.ctx.suspend() : this.ctx.resume()).catch(() => 0); },
   /* Float32 → AudioBuffer */
   mk(d, d2) { const b = this.ctx.createBuffer(d2 ? 2 : 1, d.length, SRATE); b.getChannelData(0).set(d); if (d2) b.getChannelData(1).set(d2); return b; },
   get(name) { let b = this.buf[name]; if (b === undefined) { const L = SFX[name]; b = null; if (L) b = this.mk(loud(synth(typeof L === 'function' ? L() : L, hashStr(name)), SFXV[name] ?? .5)); this.buf[name] = b; } return b; },

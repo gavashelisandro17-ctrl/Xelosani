@@ -4,8 +4,8 @@
 const Full = {
   t: -1e9, esc: -1e9, own: 0,
   el: () => document.fullscreenElement || document.webkitFullscreenElement || null,
-  can: () => !!(document.fullscreenEnabled || document.webkitFullscreenEnabled),
-  on() { return !!this.el() || matchMedia('(display-mode: fullscreen)').matches; },
+  can: () => !App.home && !!(document.fullscreenEnabled || document.webkitFullscreenEnabled),
+  on() { return App.home || !!this.el() || matchMedia('(display-mode: fullscreen)').matches; },
   async enter() {
     if (this.on()) return true; if (!this.can()) return false; const d = document.documentElement, f = d.requestFullscreen || d.webkitRequestFullscreen;
     try { await f.call(d, { navigationUI: 'hide' }); } catch { return false; } try { await navigator.keyboard?.lock?.(['Escape']); } catch { /* ჩარჩოში აკრძალულია */ } return true;

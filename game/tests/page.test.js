@@ -1,6 +1,6 @@
 'use strict';
 /* გვერდი, როგორც აპი: ფაილების სია, ხატულები და უინტერნეტოდ გახსნა (sw.js) */
-const { test } = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path'), vm = require('node:vm'); const { ROOT } = require('./load.js'), { stamp } = require('../app/stamp.js'), { start } = require('../server.js'); const read = f => fs.readFileSync(path.join(ROOT, f));
+const { test } = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path'), vm = require('node:vm'); const { ROOT, load } = require('./load.js'), { stamp } = require('../app/stamp.js'), { start } = require('../server.js'); const read = f => fs.readFileSync(path.join(ROOT, f));
 
 test('sw.js იმ ფაილებს ინახავს, რომლებიც თამაშს სჭირდება, და ვერსიაც ახალია', async () => {
   const { old, now, files } = stamp(); assert.equal(old, now, 'თამაში შეიცვალა: გაუშვი node app/stamp.js');
@@ -17,4 +17,21 @@ test('დაყენებული თამაში უინტერნე
   net.on = 0; for (const [u, f] of [['', 'index.html'], ['index.html', 'index.html'], ['js/main.js?v=3', 'js/main.js'], ['fonts/sans-latin.woff2', 'fonts/sans-latin.woff2']]) assert.equal((await A.get(HOME + u)).body, f + src.length);
   /* კავშირის შემოწმება, სხვისი მისამართი და გაგზავნა მას არ ეხება */ for (const u of [HOME + 'online', 'https://example.org/js/main.js', 'https://other.example/game/js/main.js']) assert.equal(await A.get(u), undefined, u); assert.equal(await A.wait('fetch', { request: { method: 'POST', url: HOME } }), undefined);
   /* ახალი ვერსია: ნახევრად ჩამოტვირთული არ ირთვება და ძველი რჩება */ net.on = 1; const next = src.replace(/V = '\w+'/, "V = '0123456789ab'") + ' '; net.bad = 'js/main.js'; await assert.rejects(boot(next).wait('install'), /js\/main\.js: 404/); net.on = 0; assert.equal((await A.get(HOME)).body, 'index.html' + src.length); net.on = 1; net.bad = ''; const B = boot(next); await B.wait('install'); await B.wait('message', { data: 'go' }); assert.equal(B.box.skipped, 1); await B.wait('activate'); assert.deepEqual([...disk.keys()], ['three-realms-0123456789ab']); net.on = 0; assert.equal((await B.get(HOME)).body, 'index.html' + next.length);
+});
+
+test('iPhone: დაყენების ღილაკი მხოლოდ იქ ჩანს, სადაც მუშაობს', () => {
+  const { ctx, run } = load(); Object.assign(ctx, { top: ctx.window }); const ask = (o = {}) => { Object.assign(ctx, { O: { ios: true, home: false, ...o.app } }); run('Object.assign(App, O)'); ctx.location.protocol = o.p || 'https:'; ctx.top = o.top || ctx.window; ctx.claude = o.claude; return run('App.ask()'); };
+  assert.equal(ask(), true); assert.equal(ask({ app: { ios: false } }), false); assert.equal(ask({ app: { home: true } }), false, 'უკვე დაყენებულია'); assert.equal(ask({ p: 'http:' }), false); assert.equal(ask({ claude: {} }), false); assert.equal(ask({ top: {} }), false);
+  run('App.home = true'); ctx.document.fullscreenEnabled = true; assert.deepEqual([run('Full.can()'), run('Full.on()')], [false, true]); run('App.home = false'); assert.deepEqual([run('Full.can()'), run('Full.on()')], [true, false]);
+});
+
+test('iPhone-ის მთავარი ეკრანიდან გახსნილი თამაში ფაილს „Share“-ით ინახავს', async () => {
+  const { ctx, run } = load(), got = []; ctx.File = File; ctx.navigator.canShare = o => o.files.length === 1; ctx.navigator.share = async o => { got.push(o.files[0]); if (got.length > 1) throw new DOMException('no', 'AbortError'); };
+  run("App.home = true; Save.list = async () => [{ id: 'a', name: 'My World' }]; Save.read = async () => new Uint8Array([0x1f, 0x8b, 7])"); await run("Save.exportW('a')"); assert.equal(got[0].name, 'My-World.samskneli'); assert.deepEqual([...new Uint8Array(await got[0].arrayBuffer())], [0x1f, 0x8b, 7]); await assert.rejects(run("Save.exportW('a')"), { name: 'AbortError' });
+});
+
+test('ტელეფონის ეკრანი თამაშისას არ ქრება, ხმა კი ზარის მერე ბრუნდება', async () => {
+  const { ctx, run } = load(), L = []; let bad = 0; ctx.navigator.wakeLock = { request: async k => { if (bad) { L.push('no'); throw new Error('no'); } L.push(k); const l = new EventTarget(); l.release = async () => { L.push('off'); l.dispatchEvent(new Event('release')); }; ctx.LOCK = l; return l; } }; const go = async s => { run(s); await run('App.awake()'); return L.splice(0).join(); };
+  assert.equal(await go("G.mode = 'menu'"), ''); assert.equal(await go("G.mode = 'play'; UI.menuOn = 0"), 'screen'); assert.equal(await go(''), ''); assert.equal(await go('UI.menuOn = 1'), 'off'); assert.equal(await go('G.net = 1'), 'screen', 'მეგობრებთან პაუზაც თამაშია'); await ctx.LOCK.release(); L.length = 0; assert.equal(await go(''), 'screen', 'სისტემამ მოხსნა და თამაში ისევ იკავებს'); assert.equal(await go('document.hidden = true'), 'off'); bad = 1; run('document.hidden = false'); for (let i = 0; i < 9; i++) await run('App.awake()'); assert.equal(L.length, 6, 'აკრძალულს დაუსრულებლად არ ითხოვს');
+  for (const [s, n] of [['interrupted', 1], ['suspended', 1], ['running', 0]]) { let k = 0; ctx.WAVE = { state: s, resume: async () => { k++; } }; run('Snd.ctx = WAVE; Snd.init()'); assert.equal(k, n, s); }
 });
