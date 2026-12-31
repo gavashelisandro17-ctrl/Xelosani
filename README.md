@@ -50,7 +50,7 @@
 
 `T`, `G`, `K` დროებითი საქაღალდეებია. Python-ს სჭირდება `numpy opencv-python OpenEXR`, აწყობას კი `ffmpeg` და Playwright.
 
-1. კაბინაში შესვლა: `render/hero.py 720 1280 20 T` (ფერი) და `render/hero.py 720 1280 1 G 0,0.3333,…,40 geo` (გეომეტრია), მერე `ad/tween.py T G T/f`.
+1. კაბინაში შესვლა: `render/hero.py 720 1280 20 T` (ფერი) და `render/hero.py 720 1280 1 G 0,0.3333,…,40 geo` (გეომეტრია; მეორედ ბოლოში `mirror`-ით, სარკის ანარეკლისთვის), მერე `ad/tween.py T G T/f`.
 2. ჩამქრალი ფოიე: `render/hero.py 720 1280 40 T 100,103,106,109,112,115`. პოსტერი: `render/hero.py 1080 1350 40 T 215`.
 3. სხვა კადრები: `render/models.py panorama hall 1080 1920 24 T/pan2.png 2`, `render/parts.py 1080 1920 24 T motor`, `render/interior.py 1080 1920 20 T oak-terrazzo,steel-granite,bronze-wood`.
 4. `python ad/sound.py s.wav`, `node ad/shoot.js T K`, `node ad/shoot.js poster T poster.png`.

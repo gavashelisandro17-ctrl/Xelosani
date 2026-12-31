@@ -3,6 +3,7 @@ from kit import *
 W, H, SPP, OUT = int(sys.argv[1]), int(sys.argv[2]), int(sys.argv[3]), sys.argv[4]
 FR = [float(x) for x in sys.argv[5].split(',')] if len(sys.argv) > 5 else range(0, 56)
 GEO = 'geo' in sys.argv[6:]  # მხოლოდ გეომეტრია: თითო პიქსელის წერტილი სცენაში (ad/tween.py-სთვის)
+MIR = 'mirror' in sys.argv[6:]; YM = 1.76  # იგივე სარკის მხრიდან: რას ირეკლავს უკანა კედლის თითოეული პიქსელი
 N = 56
 reset()
 bronze = lambda n, r=.24, b='z': metal(n, 'b08a5b', r, b)
@@ -56,6 +57,10 @@ if GEO:
     i = C.scene.render.image_settings; i.media_type = 'MULTI_LAYER_IMAGE'; i.file_format = 'OPEN_EXR_MULTILAYER'; i.color_depth = '32'; i.exr_codec = 'ZIP'
     for i, o in enumerate(L):
         for q in o.children: q.pass_index = 1+i % 2
+    if MIR:
+        C.view_layer.update()
+        for o in C.scene.objects:
+            if o.type == 'MESH' and min((o.matrix_world @ Vector(c)).y for c in o.bound_box) > YM-.01: o.hide_render = True
 for f in FR:
     t = f/(N-1)
     k = e(cl((t-.16)/.36)); walk = e(cl(t/.80)); turn = e(cl((t-.66)/.34))
@@ -66,7 +71,10 @@ for f in FR:
         for i, o in enumerate(L): o.location.x = (-1 if i % 2 == 0 else 1)*k*DW/2
         look(cam, (0, y, 1.45), (0, y+3, 1.36)); cam.data.lens = 32-9*e(cl((t-.35)/.6))
         if f >= 200: cam.data.lens = 27; cam.data.shift_y = -.197  # პოსტერი 4:5, იატაკი უფრო ჩანს
-        shoot(f'{OUT}/g{round(f*6):04d}.exr' if GEO else f'{OUT}/t{round(f):03d}.png'); continue
+        if MIR:  # კამერა სარკის მიღმა; გამოსახულება მარცხნივ-მარჯვნივ შებრუნებულია
+            q = 2*YM-y; look(cam, (0, q, 1.45), (0, q-3, 1.36)); v = cam.data.lens/36*H/(YM-y); w = min(.5, .84*v/W); z = lambda h: max(0, min(1, .5+(h-1.45+.03*(YM-y))*v/H))
+            r = C.scene.render; r.use_border = True; r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = .5-w, .5+w, z(.95), z(2.42)
+        shoot(f'{OUT}/{"m" if MIR else "g"}{round(f*6):04d}.exr' if GEO else f'{OUT}/t{round(f):03d}.png'); continue
     y = -6.2+walk*6.72; x = -.22*turn; z = 1.5+.02*math.sin(walk*18)*(1-walk)
     a = turn*1.36; r = 3
     look(cam, (x, y, z), (x+r*math.sin(a), y+r*math.cos(a), z-.12+.10*turn)); cam.data.lens = 30-7*e(cl((t-.42)/.3))+2.5*e(cl((t-.74)/.26)); cam.data.shift_x = -.19*(1-e(cl(t/.42)))
