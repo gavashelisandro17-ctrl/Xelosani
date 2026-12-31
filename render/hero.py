@@ -37,10 +37,17 @@ area((4.0, -7.4, 1.7), (0, -4, 1), 3.4, 150, (.86, .92, 1), 2.6)
 setup(W, H, SPP, .1)
 cam = camera((0, -6.2, 1.5), (0, 0, 1.35), 30)
 e = lambda t: t*t*(3-2*t); cl = lambda t: max(0, min(1, t))
+TALL = H > W  # ვერტიკალური კადრები რეკლამისთვის: N = 41, კამერა პირდაპირ შედის კაბინაში
+if TALL: N = 41
 for f in FR:
     t = f/(N-1)
     k = e(cl((t-.16)/.36)); walk = e(cl(t/.80)); turn = e(cl((t-.66)/.34))
     for i, o in enumerate(L): o.location.x = (-1 if i % 2 == 0 else 1)*k*DW/2
+    if TALL:
+        k = e(cl((t-.04)/.42)); y = -4.6+4.75*e(cl(t/.97))
+        for i, o in enumerate(L): o.location.x = (-1 if i % 2 == 0 else 1)*k*DW/2
+        look(cam, (0, y, 1.45), (0, y+3, 1.36)); cam.data.lens = 32-9*e(cl((t-.35)/.6))
+        shoot(f'{OUT}/t{f:03d}.png'); continue
     y = -6.2+walk*6.72; x = -.22*turn; z = 1.5+.02*math.sin(walk*18)*(1-walk)
     a = turn*1.36; r = 3
     look(cam, (x, y, z), (x+r*math.sin(a), y+r*math.cos(a), z-.12+.10*turn)); cam.data.lens = 30-7*e(cl((t-.42)/.3))+2.5*e(cl((t-.74)/.26)); cam.data.shift_x = -.19*(1-e(cl(t/.42)))
