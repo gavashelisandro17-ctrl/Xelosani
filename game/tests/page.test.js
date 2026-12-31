@@ -9,6 +9,10 @@ test('sw.js იმ ფაილებს ინახავს, რომლე�
   const s = await start(0, '127.0.0.1'); try { for (const f of ['sw.js', ...files]) { const r = await fetch(`http://127.0.0.1:${s.address().port}/${f}?x`), b = Buffer.from(await r.arrayBuffer()); assert.equal(r.status, 200, f); assert.ok(b.equals(read(f)), f); assert.match(r.headers.get('content-type'), { '.js': /^text\/javascript/, '.css': /^text\/css/, '.html': /^text\/html/, '.png': /^image\/png/, '.woff2': /^font\/woff2/, '.webmanifest': /^application\/manifest\+json/ }[path.extname(f)], f); } } finally { s.close(); s.closeAllConnections(); }
 });
 
+test('ვერსია ერთია: მეგობრები მას სათაურის ეკრანზე ადარებენ, Android კი განახლებისას კითხულობს', () => {
+  const { run } = load(), v = run('App.V'), man = String(read('app/AndroidManifest.xml')); assert.match(v, /^\d+\.\d+$/); assert.equal(man.match(/versionName="([^"]+)"/)[1], v); assert.ok(+man.match(/versionCode="(\d+)"/)[1] >= 3);
+});
+
 test('დაყენებული თამაში უინტერნეტოდ იხსნება, ახალი ვერსია კი ძველს მთლიანად ცვლის', async () => {
   const HOME = 'https://example.org/game/', disk = new Map(), net = { on: 1, bad: '' }, asked = [];
   const caches = { open: async n => { const M = disk.get(n) || disk.set(n, new Map()).get(n), k = f => new URL(f, HOME).href; return { put: async (f, r) => { M.set(k(f), r); }, match: async f => M.get(k(f)) }; }, keys: async () => [...disk.keys()], delete: async n => disk.delete(n) };
