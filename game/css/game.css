@@ -16,13 +16,16 @@
   --t: env(safe-area-inset-top, 0px); --b: env(safe-area-inset-bottom, 0px); --l: env(safe-area-inset-left, 0px); --r: env(safe-area-inset-right, 0px);
 }
 *, *::before, *::after { box-sizing: border-box; }
-/* თითებით გადიდება თამაშში მხოლოდ ხელს უშლის; გადაფურცვლა რჩება */
-* { touch-action: pan-x pan-y; }
+/* გვერდი არასოდეს დიდდება: თითი თამაშისაა, ბრაუზერი მხოლოდ სიებს ფურცლავს. Safari ყოველ გადასაფურცლ ელემენტზე ათვლას თავიდან იწყებს, ამიტომ სიაში ყველა უნდა იყოს.
+   big: გვერდი უკვე გადიდებული გაიხსნა (იხ. App.still) და თითებით უნდა დაპატარავდეს */
+html, input:focus { touch-action: none; }
+#log, #panel > .body, .recs, .goods ul, .donel, #menu, .sheet { touch-action: pan-y; }
+html.big, html.big * { touch-action: manipulation !important; }
 [hidden] { display: none !important; }
 html, body { margin: 0; height: 100%; }
 body { background: var(--night); color: var(--parch); font: 500 15px/1.45 var(--sans); overflow: hidden; overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; }
 button, input { font: inherit; color: inherit; }
-button { background: none; border: 0; padding: 0; margin: 0; cursor: var(--cur, pointer); touch-action: manipulation; }
+button { background: none; border: 0; padding: 0; margin: 0; cursor: var(--cur, pointer); }
 h1, h2, h3, p, ul, ol, dl, dd { margin: 0; padding: 0; }
 ul, ol { list-style: none; }
 h2, h3 { font-family: var(--serif); font-weight: 700; line-height: 1.25; color: var(--sun); text-wrap: balance; }

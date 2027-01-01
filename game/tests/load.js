@@ -11,7 +11,7 @@ function load() {
   const news = {}, box = { console, performance, setTimeout, clearTimeout, setInterval, clearInterval, structuredClone, CompressionStream, DecompressionStream, Blob, Response, TextEncoder, TextDecoder, URL, crypto, btoa, atob, location: { href: 'http://localhost/', protocol: 'http:', hash: '' }, requestAnimationFrame() {}, addEventListener() {}, removeEventListener() {}, innerWidth: 1280, innerHeight: 720, devicePixelRatio: 1, navigator: {}, matchMedia: () => ({ matches: false, addEventListener() {} }), document: { hidden: false, documentElement: el(), body: el(), createElement: el, addEventListener(k, f) { (news[k] ??= []).push(f); }, querySelector: () => null, querySelectorAll: () => [], getElementById: () => null } };
   box.window = box; box.globalThis = box; const ctx = vm.createContext(box);
   for (const f of files()) new vm.Script(fs.readFileSync(path.join(ROOT, f), 'utf8'), { filename: f }).runInContext(ctx);
-  /* tell: ბრაუზერის ამბავი, მაგალითად visibilitychange */ return { ctx, tell: k => { for (const f of news[k] || []) f({}); }, run: (code, name = 'test') => new vm.Script(code, { filename: name }).runInContext(ctx) };
+  /* tell: ბრაუზერის ამბავი, მაგალითად visibilitychange */ return { ctx, tell: (k, e = {}) => { for (const f of news[k] || []) f(e); }, run: (code, name = 'test') => new vm.Script(code, { filename: name }).runInContext(ctx) };
 }
 
 /* სათამაშო მდგომარეობა ხატვის გარეშე */
