@@ -12,7 +12,8 @@ const UI = {
   init() {
     for (const e of $$('[id]')) this.el[e.id] = e; this.size(); addEventListener('resize', () => { this.size(); const a = document.activeElement; if (a?.tagName === 'INPUT' && this.el.menu.contains(a)) a.scrollIntoView({ block: 'center' }); }); const h = this.el.hot; h.innerHTML = ''; this.hotE = []; for (let i = 0; i < 10; i++) { const b = mk('button', 'sl', `<i class="ic"></i><b></b><u>${(i + 1) % 10}</u>`); b.type = 'button'; b.dataset.hot = i; b.setAttribute('aria-label', `Slot ${i + 1}`); h.append(b); this.hotE.push(b); } h.addEventListener('pointerdown', e => { const b = e.target.closest('[data-hot]'); if (!b) return; if (this.view && this.view.slots) return; e.preventDefault(); e.stopPropagation(); Input.slot(+b.dataset.hot); });
     const d = this.el.dial; d.innerHTML = ''; for (let i = 0; i < 7; i++) { const w = mk('i'); w.style.backgroundImage = `var(--u${i})`; d.append(w); } const c = mk('b'); d.append(c); for (let i = 0; i < 40; i++) { const t = mk('span'); t.hidden = true; this.el.float.append(t); this.pool.push(t); }
-    this.el.hud.addEventListener('click', e => { const b = e.target.closest('[data-key]'); if (b) this.key(b.dataset.key); }); this.touchInit(); this.panelInit?.(); this.menuInit?.();
+    this.el.hud.addEventListener('click', e => { const b = e.target.closest('[data-key]'); if (b) this.key(b.dataset.key); });
+    /* როცა ერთი თითი ჯოისტიკზეა, მეორის შეხებას ბრაუზერი დაჭერად არ თვლის */ addEventListener('pointerup', e => { if (e.pointerType !== 'touch' || e.isPrimary || G.mode !== 'play' || this.view || this.menuOn) return; const b = e.target.closest?.('[data-key],#talk'); if (b?.contains(document.elementFromPoint(e.clientX, e.clientY))) b.click(); }); this.touchInit(); this.panelInit?.(); this.menuInit?.();
   },
   /* ერთი ნახატის პიქსელი ეკრანის პიქსელების მთელ რიცხვს უდრის: ჩარჩოები მკვეთრი რჩება */
   size() {

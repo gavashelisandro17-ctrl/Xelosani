@@ -7,7 +7,7 @@ const App = {
   on: !!window.Droid, port: 0, wires: new Map(), near: new Map(), saving: null, looks: 0, lock: null, miss: 0, fresh: 0,
   /* ios: iPhone ან iPad (ის თავს Mac-ად ასაღებს). home: თამაში მთავარი ეკრანიდანაა გახსნილი */
   ios: /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), home: navigator.standalone === true, pad: () => !/iPhone|iPod/.test(navigator.userAgent),
-  init() { if (!this.on) { this.keep(); this.apple(); return; } document.body.classList.add('app'); Object.assign(Full, { can: () => false, on: () => true, auto() {}, why: () => '' }); },
+  init() { this.still(); if (!this.on) { this.keep(); this.apple(); return; } document.body.classList.add('app'); Object.assign(Full, { can: () => false, on: () => true, auto() {}, why: () => '' }); },
 
   /* საიტიდან გახსნილი თამაში ტელეფონში რჩება (sw.js): მთავარ ეკრანზე დამატებული უინტერნეტოდაც იხსნება. claude.ai-ზე და http-ზე ეს აკრძალულია */
   keep() {
@@ -24,6 +24,23 @@ const App = {
     const b = UI.el.inst; b.hidden = !this.ask(); b.textContent = `Install on ${this.pad() ? 'iPad' : 'iPhone'}`;
     /* დახურული კლავიატურა გვერდს ზოგჯერ აწეულს ტოვებს */ if (this.ios) addEventListener('focusout', () => setTimeout(() => { if (document.activeElement?.tagName !== 'INPUT') scrollTo(0, 0); }, 80));
     if (navigator.wakeLock && matchMedia('(pointer: coarse)').matches) { addEventListener('touchend', () => this.awake(), { passive: true }); setInterval(() => this.awake(), 5000); }
+  },
+  /* ეკრანი ადგილზე დგას. გადიდებას css კრძალავს (touch-action), iPhone-ზე კი ეს არ კმარა: ზედიზედ სწრაფ შეხებაზე Safari გვერდს ადიდებს ან ლინზას ხსნის.
+     ამიტომ იქ თამაშის არეში ყოველი შეხება მხოლოდ ჩვენია, მენიუში კი — სწრაფი მეორე: Safari-მდე ის არ მიდის და ღილაკს ჩვენ ვაჭერთ.
+     big: გვერდი უკვე გადიდებულია (ძველი ვერსიიდან მოჰყვა ან ტელეფონის პარამეტრია). მაშინ არაფერს ვკრძალავთ, რომ თითებით დაპატარავდეს */
+  still() {
+    const D = document, E = D.documentElement, V = window.visualViewport, big = () => !!V && V.scale > 1.02 && V.width * 1.02 < E.clientWidth, see = () => E.classList.toggle('big', big()); V?.addEventListener('resize', see); see(); if (!this.ios && !('ongesturestart' in window)) return;
+    const on = (k, f, passive = false) => D.addEventListener(k, f, { capture: true, passive }), no = e => { if (e.cancelable && !big()) e.preventDefault(); return e.defaultPrevented; }, now = () => performance.now(), far = (f, q) => Math.hypot(f.clientX - q.x, f.clientY - q.y);
+    const rolls = e => { for (; e && e !== D.body; e = e.parentElement) if (e.scrollHeight > e.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(e).overflowY)) return e; return null; };
+    let tap = null, last = null, up = -1e9, roll = -1e9, runs = false; for (const k of ['gesturestart', 'gesturechange', 'gestureend']) on(k, no); on('touchmove', e => { if (e.touches.length > 1) no(e); else if (tap?.box) { const y = e.changedTouches[0].clientY; tap.box.scrollTop += tap.Y - y; tap.Y = y; } }); on('touchcancel', () => { tap = last = null; }, true); on('scroll', () => { const n = now(); runs = n - roll < 100; roll = n; }, true);
+    on('touchstart', e => {
+      const t = e.target, f = e.changedTouches[0], n = now(); tap = null; if (big()) return; if (e.touches.length > 1 || t.closest('#c,.mapc,[data-t],[data-b],[data-hot]')) { last = null; no(e); return; }
+      /* fast: წინა შეხება ახლახან იყო; ტექსტის ველს ის თვითონ სჭირდება. go: მოძრავი სიის გასაჩერებელი შეხება ღილაკს არ აჭერს */
+      const fast = n - up < 500 && !t.matches('input:not([type=checkbox],[type=radio],[type=range])'); tap = { t, x: f.clientX, y: f.clientY, v: t.value, fast, go: !runs || n - roll > 100 };
+      /* სიას თვითონ ბრაუზერი ფურცლავს და მხოლოდ შეხების ბოლო ჩერდება; იმავე ადგილას მაშინვე განმეორებულს კი ჩვენ მივყვებით (box) */
+      if (!fast || t.type === 'range') return; const box = rolls(t); if (box && !(last && n - up < 360 && far(f, last) < 45)) return; if ((tap.held = no(e))) { tap.box = box; tap.Y = f.clientY; }
+    });
+    on('touchend', e => { const q = tap, f = e.changedTouches[0]; tap = last = null; up = now(); if (!q || e.touches.length || far(f, q) > 12) return; if (q.go) last = q; if (!q.fast || q.t.value !== q.v || !(no(e) || q.held) || !q.go) return; (q.t.isConnected ? q.t : D.elementFromPoint(f.clientX, f.clientY))?.closest('button,input,label,[data-act],[data-key]')?.click(); });
   },
   /* თამაშისას ტელეფონის ეკრანი თავისით არ ქრება, თორემ სამყარო მეგობრებისთვისაც ჩერდება (აპში ამას გარსი უვლის). პაუზაზე მარტო მოთამაშის ეკრანი ისევ ისვენებს */
   async awake() {
