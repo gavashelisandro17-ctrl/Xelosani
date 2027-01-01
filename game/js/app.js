@@ -11,12 +11,13 @@ const App = {
 
   /* საიტიდან გახსნილი თამაში ტელეფონში რჩება (sw.js): მთავარ ეკრანზე დამატებული უინტერნეტოდაც იხსნება. claude.ai-ზე და http-ზე ეს აკრძალულია */
   keep() {
-    if (window.claude || location.protocol !== 'https:') return; const f = async () => { try { const S = navigator.serviceWorker, was = S.controller; S.addEventListener('controllerchange', () => { if (was) { this.fresh = 1; this.renew(); } }); const r = await S.register('sw.js'), go = w => { if (w?.state === 'installed' && S.controller) w.postMessage('go'); }; go(r.waiting); r.addEventListener('updatefound', () => { const w = r.installing; w?.addEventListener('statechange', () => go(w)); }); } catch { /* ამ ბრაუზერში არ არის */ } };
+    if (window.claude || location.protocol !== 'https:') return; const f = async () => { try { const S = navigator.serviceWorker, was = S.controller; S.addEventListener('controllerchange', () => { if (was) { this.fresh = 1; this.renew(); } }); const r = await S.register('sw.js'), go = w => { if (w?.state === 'installed' && S.controller) w.postMessage('go'); }; go(r.waiting); r.addEventListener('updatefound', () => { const w = r.installing; w?.addEventListener('statechange', () => go(w)); }); /* Chrome ახალ ვერსიას თვითონ მხოლოდ ნახევარი წუთის მერე ეძებს */ await r.update(); } catch { /* ამ ბრაუზერში არ არის */ } };
     if (document.readyState === 'complete') f(); else addEventListener('load', f); if (this.home || matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches) navigator.storage?.persist?.().catch(() => 0);
   },
 
-  /* ახალი ვერსია უკვე ჩამოტვირთულია: სათაურზე გვერდი თავისით ახლდება, თამაშს კი არავინ აწყვეტინებს */
-  renew() { if (!this.fresh || G.mode === 'play' || Menu.k !== 'title') return; this.fresh = 0; location.reload(); },
+  /* ახალი ვერსია უკვე ჩამოტვირთულია: სათაურზე გვერდი თავისით ახლდება, თამაშს კი არავინ აწყვეტინებს.
+     ორ წუთში მეორედ აღარ: საიტი შეცვლის პირველ წუთებში ხან ძველ ფაილს იძლევა და ხან ახალს */
+  renew() { if (!this.fresh || G.mode === 'play' || Menu.k !== 'title') return; this.fresh = 0; try { const n = Date.now(); if (n - sessionStorage.getItem('renew') < 120000) return; sessionStorage.setItem('renew', n); } catch { /* აკრძალულია */ } location.reload(); },
 
   /* iPhone-ზე App Store-ის გარეშე თამაში მხოლოდ ასე დგება: ბრაუზერის „Share“-დან მთავარ ეკრანზე. სათაურზე ღილაკი ნაბიჯებს აჩვენებს; claude.ai-ზე, http-ზე და სხვა გვერდის ჩარჩოში მას აზრი არ აქვს */
   ask() { return this.ios && !this.home && !window.claude && location.protocol === 'https:' && window === window.top; },

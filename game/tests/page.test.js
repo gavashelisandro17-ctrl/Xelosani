@@ -70,3 +70,10 @@ test('ღია ჩატს თამაშზე შეხება ხურ�
   const { ctx, run } = load(), on = {}; ctx.CV = { addEventListener: (k, f) => { on[k] = f; }, setPointerCapture() {} }; run("Input.init(CV); G.mode = 'play'; UI.outside = UI.touchMode = UI.stick = Snd.init = () => 0; UI.el.say = { hidden: false }; globalThis.N = 0; Online.talk = v => { N++; UI.el.say.hidden = !v; }");
   const tap = () => { on.pointerdown({ pointerType: 'touch', clientX: 900, clientY: 300, pointerId: 1, preventDefault() {} }); return [run('N'), run('Input.taps.size')]; }; assert.deepEqual(tap(), [1, 0]); assert.deepEqual(tap(), [1, 1]);
 });
+
+test('ახალი ვერსია თავისით ირთვება: მაშინვე იძებნება, თამაშს არ წყვეტს და გვერდს ზედიზედ არ ახლებს', async () => {
+  const { ctx, run } = load(), L = [], on = {}, box = new Map(), got = (...a) => assert.deepEqual(L.splice(0), a), reg = { addEventListener: (k, f) => { on[k] = f; }, update: async () => { L.push('update'); throw new Error('offline'); } }; ctx.navigator.serviceWorker = { controller: {}, addEventListener: (k, f) => { on[k] = f; }, register: async f => { L.push(f); return reg; } };
+  ctx.location.protocol = 'https:'; ctx.location.reload = () => { L.push('reload'); }; ctx.document.readyState = 'complete'; ctx.sessionStorage = { getItem: k => box.get(k) ?? null, setItem: (k, v) => { box.set(k, String(v)); } }; run('App.home = false; App.keep()'); await new Promise(setImmediate); got('sw.js', 'update');
+  const w = reg.installing = { state: 'installing', addEventListener: (k, f) => { w.f = f; }, postMessage: m => { L.push(m); } }; on.updatefound(); w.f(); got(); w.state = 'installed'; w.f(); got('go');
+  run("G.mode = 'play'; Menu.k = null"); on.controllerchange(); got(); run("G.mode = 'menu'; Menu.k = 'title'; App.renew()"); got('reload'); on.controllerchange(); got(); box.set('renew', String(Date.now() - 2e5)); on.controllerchange(); got('reload'); ctx.sessionStorage = null; on.controllerchange(); got('reload');
+});
